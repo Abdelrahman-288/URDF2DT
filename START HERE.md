@@ -2,7 +2,7 @@
 
 Your maintained project folder is:
 
-`C:\Users\abdel\OneDrive\Desktop\URDF2DT`
+`D:\URDF\URDF2DT`
 
 ## Run the application
 
@@ -28,11 +28,12 @@ Do not copy the executable alone.
 ## Which version is current?
 
 The installed application identifies its build in `Windows Application/build-info.json`.
-The recovery/portability update is **cd80b9f**. It retains the validation dashboard,
-symbolic output, curated body examples, mesh troubleshooting and guided workflow.
-See `docs/releases/stage23-recovery-portability.md` for the latest changes.
-The preceding application is preserved in
-`outputs/tmp/application-before-recovery-portability-cd80b9f`.
+The installed application was built from source commit **14f2ef6**. It retains the
+validation dashboard, symbolic output, curated body examples, mesh troubleshooting
+and guided workflow, with the current desktop workspace changes. The checkout had
+local changes at build time; see `Windows Application/build-info.json` for the
+build record. The previous installed application is preserved in
+`outputs/tmp/windows-application-before-current-rebuild-14f2ef6`.
 
 The root source now contains the retained Stage 23 improvements, including symbolic
 kinematics and the updated desktop workspace. Stages 24 onward were not restored.
