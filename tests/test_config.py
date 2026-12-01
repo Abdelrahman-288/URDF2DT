@@ -36,7 +36,7 @@ def test_invalid_tolerances(value):
 
 
 @pytest.mark.parametrize("kwargs", [
-    {"samples": 0}, {"samples": 2.5}, {"samples": True},
+    {"samples": 0}, {"samples": 10_001}, {"samples": 2.5}, {"samples": True},
     {"random_seed": -1}, {"random_seed": False}, {"random_seed": "42"},
 ])
 def test_sampling_contract(kwargs):

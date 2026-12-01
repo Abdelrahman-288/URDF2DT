@@ -48,8 +48,9 @@ class ValidationConfig:
     def __post_init__(self) -> None:
         _positive(self.position_tolerance_m, "position_tolerance_m")
         _positive(self.orientation_tolerance_rad, "orientation_tolerance_rad")
-        if type(self.samples) is not int or self.samples < 1:
-            raise ConfigError("samples must be a positive integer")
+        # Upper bound: session/project files from other people set this value.
+        if type(self.samples) is not int or not 1 <= self.samples <= 10_000:
+            raise ConfigError("samples must be an integer from 1 to 10000")
         if type(self.random_seed) is not int or self.random_seed < 0:
             raise ConfigError("random_seed must be a nonnegative integer")
 

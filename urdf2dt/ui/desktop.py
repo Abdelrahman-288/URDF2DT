@@ -89,7 +89,7 @@ class DesktopEditor:
         ll = qt.QVBoxLayout(left)
         left.setMinimumWidth(275)
         left.setMaximumWidth(500)
-        ll.addWidget(qt.QLabel("ROBOT STRUCTURE"))
+        ll.addWidget(qt.QLabel("Robot structure"))
         self.chain = qt.QComboBox()
         ll.addWidget(self.chain)
         self.chain.currentIndexChanged.connect(
@@ -158,7 +158,7 @@ class DesktopEditor:
         right.setMinimumWidth(300)
         right.setMaximumWidth(800)
         self.panel_title = qt.QLabel("Joint motion")
-        self.panel_title.setStyleSheet("font-size: 15px; font-weight: bold; padding: 5px;")
+        self.panel_title.setStyleSheet("font-size: 16px; font-weight: 600; padding: 4px;")
         rl.addWidget(self.panel_title)
         self.tabs = qt.QTabWidget()
         self.tabs.tabBar().hide()
@@ -267,24 +267,30 @@ class DesktopEditor:
     def set_theme(self, mode: str) -> None:
         """Apply and persist the requested light or dark presentation theme."""
         dark = mode == "Dark"
-        bg, panel, text, border = (
-            ("#111827", "#1e293b", "#e5edf7", "#3b4a60")
+        # Graphite neutrals; safety amber is the single accent and always means "selected".
+        bg, panel, raised, text, secondary, muted, border, line = (
+            ("#141415", "#19191b", "#232325", "#ededed", "#a1a1a6", "#85858b", "#2c2c2f", "#ffcb57")
             if dark
-            else ("#f4f6fa", "#ffffff", "#172b4d", "#cbd5e1")
+            else ("#fafafa", "#ffffff", "#f4f4f5", "#171717", "#525252", "#737373", "#e4e4e7", "#b7791f")
         )
         self.window.setStyleSheet(f"""
             QMainWindow, QWidget {{background:{bg};color:{text};font-family:'Segoe UI';font-size:12px;}}
-            QToolBar {{spacing:12px;padding:9px;border-bottom:1px solid {border};}}
-            QPushButton {{background:{panel};border:1px solid {border};border-radius:5px;padding:8px;}}
-            QPushButton:hover {{border:1px solid #3b82f6;}} QPushButton:disabled {{color:#8794a8;}}
-            QComboBox,QListWidget,QDoubleSpinBox,QTableWidget,QPlainTextEdit {{background:{panel};border:1px solid {border};padding:4px;}}
-            QCheckBox::indicator {{width:14px;height:14px;border:1px solid {text};border-radius:3px;background:{panel};}}
-            QCheckBox::indicator:checked {{background:#2689ee;border:1px solid #2689ee;}}
-            QHeaderView::section {{background:{panel};padding:6px;border:0;}}
-            QTreeWidget::item:selected {{background:#ffcb57;color:#172b4d;}}
-            QSlider::groove:horizontal {{height:5px;background:{border};border-radius:2px;}}
-            QSlider::handle:horizontal {{background:#2689ee;width:14px;margin:-5px 0;border-radius:6px;}}
-            QTabBar::tab {{padding:10px;background:{panel};}} QTabBar::tab:selected {{border-bottom:3px solid #2689ee;}}
+            QToolBar {{spacing:12px;padding:8px;border-bottom:1px solid {border};}}
+            QStatusBar {{color:{secondary};}} QLabel[role="secondary"] {{color:{secondary};}}
+            QPushButton {{background:{panel};border:1px solid {border};border-radius:6px;padding:8px 12px;}}
+            QPushButton:hover {{background:{raised};}} QPushButton:pressed {{background:{border};}}
+            QPushButton:focus {{border:1px solid {line};}} QPushButton:disabled {{color:{muted};}}
+            QComboBox,QListWidget,QDoubleSpinBox,QLineEdit,QTableWidget,QTreeWidget,QPlainTextEdit {{background:{panel};border:1px solid {border};border-radius:6px;padding:4px;}}
+            QComboBox:focus,QListWidget:focus,QDoubleSpinBox:focus,QLineEdit:focus,QTableWidget:focus,QTreeWidget:focus,QPlainTextEdit:focus {{border:1px solid {line};}}
+            QListWidget::item:selected,QTableWidget::item:selected,QTreeWidget::item:selected {{background:#ffcb57;color:#171717;}}
+            QCheckBox::indicator {{width:16px;height:16px;border:1px solid {secondary};border-radius:4px;background:{panel};}}
+            QCheckBox::indicator:checked {{background:{line};border:1px solid {line};}}
+            QHeaderView::section {{background:{panel};color:{secondary};padding:6px 8px;border:0;border-bottom:1px solid {border};}}
+            QSlider::groove:horizontal {{height:4px;background:{border};border-radius:2px;}}
+            QSlider::handle:horizontal {{background:{line};width:16px;margin:-6px 0;border-radius:8px;}}
+            QTabBar::tab {{padding:8px 12px;background:transparent;color:{secondary};border-bottom:2px solid transparent;}}
+            QTabBar::tab:selected {{color:{text};border-bottom:2px solid {line};}}
+            QMenu::item:selected {{background:{raised};color:{text};}}
         """)
         self.view.set_background(bg)
         self.settings.setValue("theme", mode)
@@ -437,6 +443,7 @@ class DesktopEditor:
             limits = self.qt.QLabel(f"{decimal(low)} to {decimal(high)} {unit}" +
                 (" - viewing range" if j.limit is None else " - URDF limits"))
             limits.setObjectName(f"pose-limits-{i}")
+            limits.setProperty("role", "secondary")
             limits.setToolTip(f"Full-precision limits: {low!r} to {high!r} {unit}")
             compact.addWidget(limits)
             slider = self.qt.QSlider(self.core.Qt.Horizontal)

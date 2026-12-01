@@ -49,6 +49,8 @@ def verify_recovery(folder, qt_app):
         assert panel.last_draft == draft
         panel.sync_status(); assert 'preview not saved' in panel.status.text()
         e.studio.preview_before = None
+        drafts = len(list(panel.recovery.iterdir())); panel.autosave()
+        assert panel.last_draft == draft and len(list(panel.recovery.iterdir())) == drafts, 'unchanged autosave duplicated'
         with patch.object(e.qt.QMessageBox, 'question', return_value=e.qt.QMessageBox.Cancel):
             assert not panel.confirm_discard()
         assert e.studio.dirty

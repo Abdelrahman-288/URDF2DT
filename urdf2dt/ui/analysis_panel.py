@@ -13,7 +13,7 @@ def table(editor, rows, columns):
     widget.horizontalHeader().setStretchLastSection(False)
     widget.setMinimumHeight(100)
     widget.verticalHeader().setDefaultSectionSize(24)
-    widget.setStyleSheet("QTableWidget { gridline-color: #63758b; } QTableWidget::item { padding: 2px; }")
+    widget.setStyleSheet("QTableWidget { gridline-color: #8a8a8e; } QTableWidget::item { padding: 2px; }")
     return widget
 
 

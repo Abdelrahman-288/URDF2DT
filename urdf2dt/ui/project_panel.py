@@ -233,7 +233,12 @@ class ProjectPanel:
                 self.recovery / datetime.now().strftime("%Y%m%d-%H%M%S-%f"),
                 True,
             )
-            data = json.loads((draft / 'project.json').read_text(encoding='utf-8'))
+            content = (draft / 'project.json').read_bytes()
+            if self.last_draft and (self.last_draft / 'project.json').is_file() and \
+                    (self.last_draft / 'project.json').read_bytes() == content:
+                shutil.rmtree(draft)  # Unchanged since the last draft; keep one copy, not one per minute.
+                return
+            data = json.loads(content)
             (draft / 'RECOVERY_DRAFT.json').write_text(json.dumps({
                 'kind': 'urdf2dt.recovery-draft', 'created_at': datetime.now().isoformat(),
                 'saved_project': str(self.folder) if self.folder else None,

@@ -65,7 +65,7 @@
           "properties": {
             "position_tolerance_m": {"$ref": "#/$defs/positive"},
             "orientation_tolerance_rad": {"$ref": "#/$defs/positive"},
-            "samples": {"type": "integer", "minimum": 1},
+            "samples": {"type": "integer", "minimum": 1, "maximum": 10000},
             "random_seed": {"type": "integer", "minimum": 0}
           }
         },
