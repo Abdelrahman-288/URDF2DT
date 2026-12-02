@@ -214,7 +214,7 @@ class DesktopEditor:
         edit_scroll.setWidget(edits)
         self.tabs.addTab(edit_scroll, "DH editor")
         splitter.addWidget(right)
-        splitter.setSizes([370, 790, 340])
+        splitter.setSizes([300, 700, 520])
         self.view.add_axes()
         mode = self.settings.value("theme", "Light")
         self.theme.setCurrentText(mode)

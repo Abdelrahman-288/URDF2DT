@@ -108,25 +108,16 @@ class SymbolicPanel:
             self.output.setPlainText(self.result[0] if self.result else "")
             self.matrix_view.set_data(self.result[2] if self.result else None)
             self.status.setText("Cached result ready." if self.result else "Generate on demand. Joint motion does not require regeneration.")
-        self.scope.setText(
-            f"{current[1]} relative to {current[0]}. Standard DH; q uses source joint coordinates.\n"
-            "This tab covers the selected chain endpoints, independently of the numerical FK link selectors.\n"
-            "Pending previews are excluded. Dimensions remain numeric constants."
-            if current else "Open a robot to generate " + self.title.lower() + ".")
-        if self.kind == "Jacobian" and current:
-            self.scope.setText(
-                f"Target: {current[1]} origin. Relative to / expressed in: {current[0]}.\n"
-                "[v; ω] = J(q) q̇; rows vx, vy, vz, ωx, ωy, ωz.\n"
-                "Source q: rad / m. Velocities: m/s, rad/s; not RPY rates. Pending previews excluded.")
         if current:
             from urdf2dt.ui.result_help import joint_key
-            self.scope.setText(self.scope.text() + '\n'
-                + ('Symbolic J(q) is a 6×n velocity map over joint coordinates; Numerical J(q) evaluates one live pose. '
-                   'Columns follow the order below. This tool uses chain endpoints, not the numerical FK selectors.'
-                   if self.kind == 'Jacobian' else
-                   'Symbolic T(q) is a 4×4 pose formula over joint coordinates; numerical FK evaluates one pose. '
-                   'The target point is the tip-frame origin; translation uses metres and rotation is unitless.')
-                + '\nJoint symbols: ' + joint_key(self.e.application.run.chain, symbolic=True))
+            if self.kind == "Jacobian":
+                head = (f"Target: {current[1]} origin, relative to {current[0]}. "
+                        "[v; ω] = J(q) q̇; velocities in m/s and rad/s, not RPY rates. Pending previews excluded.")
+            else:
+                head = f"{current[1]} relative to {current[0]}. Standard DH; q in source joint units. Pending previews excluded."
+            self.scope.setText(head + '\nJoint symbols: ' + joint_key(self.e.application.run.chain, symbolic=True))
+        else:
+            self.scope.setText("Open a robot to generate " + self.title.lower() + ".")
         self.generate.setEnabled(current is not None and self.process is None)
         self.cancel.setEnabled(self.process is not None)
         for button in (self.copy, self.latex, self.export_button, self.expand, self.publication_button):
