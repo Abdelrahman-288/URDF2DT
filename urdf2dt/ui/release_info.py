@@ -13,20 +13,23 @@ LIMITATIONS = (
     'Branched robots edit one active serial chain at a time; inactive branches stay at default pose.',
     'Symbolic generation has joint, time and expression-size limits. Publication LaTeX needs an external typesetter; PDF compilation is not bundled.',
     'Portable projects are checked locally after extraction; testing on the recipient computer remains necessary.',
-    'Recovery excludes pending previews. Large asset saves are synchronous; a power loss may require a retained checkpoint. Recovery storage is not automatically pruned.',
+    'Recovery excludes pending previews. Large asset saves are synchronous; a power loss may require a retained checkpoint. Only the 20 newest recovery drafts are kept.',
 )
+
+
+def build_data():
+    if getattr(sys, 'frozen', False):
+        try:
+            return json.loads(asset_path('build-info.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return {}
+    from urdf2dt.logging_config import git_provenance
+    return git_provenance()
 
 
 def release_details():
     frozen = bool(getattr(sys, 'frozen', False))
-    if frozen:
-        try:
-            data = json.loads(asset_path('build-info.json').read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            data = {}
-    else:
-        from urdf2dt.logging_config import git_provenance
-        data = git_provenance()
+    data = build_data()
     commit = data.get('git_commit') or 'unavailable'
     lines = ['URDF2DT — release candidate', f'Build: {commit[:7]}', f'Source revision: {commit}',
              f'Runtime: {"standalone Windows executable" if frozen else "Python source checkout"}',
@@ -34,16 +37,22 @@ def release_details():
              f'Build working tree clean: {data.get("working_tree_clean", "unknown")}',
              f'Platform: {platform.platform()}', f'Application: {sys.executable}', '', 'KNOWN LIMITATIONS']
     lines.extend(f'• {item}' for item in LIMITATIONS)
-    evidence = Path(sys.executable).parent / 'release-verification.json' if frozen else asset_path('outputs/tmp/release-verification.json')
     lines += ['', 'LOCAL RELEASE VERIFICATION']
-    try:
-        report = json.loads(evidence.read_text(encoding='utf-8'))
-        if report.get('git_commit') != commit:
-            raise ValueError('Evidence belongs to a different build')
-        lines.append(json.dumps(report, indent=2, ensure_ascii=False))
-    except (OSError, ValueError) as exc:
-        lines.append(f'No matching verification record is available ({exc}). This is not a PASS.')
+    if not frozen:
+        lines.append('Source checkout: no record is shipped. Run --verify-release to create one.')
+    else:
+        try:
+            report = json.loads((Path(sys.executable).parent / 'verification.json').read_text(encoding='utf-8'))
+            if report.get('git_commit') != commit:
+                raise ValueError('record belongs to a different build')
+            lines.append(f'Passed: {report.get("passed")} (local host; see the record for scope)')
+        except (OSError, ValueError) as exc:
+            lines.append(f'No matching verification record is inside this build ({exc}). Check the release evidence folder.')
     return '\n'.join(lines)
+
+
+def release_commit():
+    return build_data().get('git_commit') or 'unavailable'
 
 
 def show_release(e):

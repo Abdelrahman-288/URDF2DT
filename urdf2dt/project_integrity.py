@@ -3,6 +3,7 @@ from hashlib import sha256
 from pathlib import Path, PureWindowsPath
 from urllib.parse import unquote
 import json
+import shutil
 from defusedxml.ElementTree import fromstring
 
 
@@ -20,6 +21,41 @@ def local_file(folder: Path, name: str, parent: Path | None = None) -> Path:
 def file_inventory(folder: Path) -> dict[str, str]:
     return {p.relative_to(folder).as_posix(): sha256(p.read_bytes()).hexdigest()
             for p in sorted(folder.rglob('*')) if p.is_file() and p.name != 'project.json'}
+
+
+MTL_TEXTURE_KEYWORDS = ('bump', 'disp', 'decal', 'refl', 'norm')
+
+
+def mesh_references(path: Path) -> list[str]:
+    """Files an OBJ/MTL/DAE names. The one parser shared by project save and portable check."""
+    suffix = path.suffix.lower()
+    refs: list[str] = []
+    if suffix in ('.obj', '.mtl'):
+        for line in path.read_text(errors='replace').splitlines():
+            parts = line.strip().split(maxsplit=1)
+            if len(parts) != 2:
+                continue
+            keyword = parts[0].lower()
+            if suffix == '.obj' and keyword == 'mtllib':
+                refs.append(parts[1].strip())
+            elif suffix == '.mtl' and (keyword.startswith('map_') or keyword in MTL_TEXTURE_KEYWORDS):
+                ref = parts[1].strip()
+                if ref.startswith('-'):
+                    raise ValueError('MTL texture options need explicit dependency review before portable export: ' + str(path))
+                refs.append(ref)
+    elif suffix == '.dae':
+        xml = fromstring(path.read_bytes())
+        refs.extend(e.text.strip() for image in xml.iter() if image.tag.split('}')[-1] == 'image'
+                    for e in image.iter() if e.tag.split('}')[-1] == 'init_from' and e.text
+                    and not e.text.startswith('#'))
+    return refs
+
+
+def prune_recovery_drafts(recovery: Path, keep: int = 20) -> None:
+    """Keep the newest autosave drafts. Folder names are timestamps, so name order is time order."""
+    drafts = sorted(p for p in recovery.iterdir() if (p / 'RECOVERY_DRAFT.json').is_file()) if recovery.is_dir() else []
+    for old in drafts[:-keep] if keep else drafts:
+        shutil.rmtree(old)
 
 
 def check_integrity(folder: Path, data: dict) -> None:
@@ -53,26 +89,7 @@ def check_portable(folder: Path) -> dict:
         if path in visited:
             continue
         visited.add(path)
-        refs = []
-        suffix = path.suffix.lower()
-        if suffix in ('.obj', '.mtl'):
-            for line in path.read_text(errors='replace').splitlines():
-                parts = line.strip().split(maxsplit=1)
-                if len(parts) != 2:
-                    continue
-                if suffix == '.obj' and parts[0] == 'mtllib':
-                    refs.append(parts[1].strip())
-                elif suffix == '.mtl' and (parts[0].startswith('map_') or parts[0].lower() in ('bump', 'disp', 'decal', 'refl', 'norm')):
-                    ref = parts[1].strip()
-                    if ref.startswith('-'):
-                        raise ValueError('MTL options require explicit dependency review: ' + str(path))
-                    refs.append(ref)
-        elif suffix == '.dae':
-            xml = fromstring(path.read_bytes())
-            refs.extend(e.text.strip() for image in xml.iter() if image.tag.split('}')[-1] == 'image'
-                        for e in image.iter() if e.tag.split('}')[-1] == 'init_from' and e.text
-                        and not e.text.startswith('#'))
-        pending.extend(local_file(folder, ref, path.parent) for ref in refs)
+        pending.extend(local_file(folder, ref, path.parent) for ref in mesh_references(path))
     inventory = data.get('file_sha256', {})
     if any(p.relative_to(folder).as_posix() not in inventory for p in visited):
         raise ValueError('Required assets are missing from the integrity manifest')

@@ -7,6 +7,7 @@ import tempfile
 import os
 import json
 from urdf2dt.projects import save_project, load_project, portable_zip
+from urdf2dt.project_integrity import prune_recovery_drafts
 
 
 class ProjectPanel:
@@ -246,6 +247,7 @@ class ProjectPanel:
                 'scope': 'Committed state only; pending previews excluded. Save As to keep recovered work.'
             }, indent=2), encoding='utf-8')
             self.last_draft = draft
+            prune_recovery_drafts(self.recovery)
             self.recovery_error = None
             self.e.window.statusBar().showMessage(
                 "Recovery draft saved separately; explicit project save still required"

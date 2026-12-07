@@ -49,6 +49,7 @@ class Workspace:
                                ('Front', e.view.view_xz), ('Side', e.view.view_yz),
                                ('Top', e.view.view_xy), ('Isometric', e.view.view_isometric)]):
             button = qt.QPushButton(name)
+            button.setFixedHeight(28)
             button.clicked.connect(lambda checked=False, cb=callback: e.guard(cb))
             cameras.addWidget(button, index // 3, index % 3)
         vl.addWidget(e.view.interactor, 1)
@@ -61,7 +62,7 @@ class Workspace:
         dl.addWidget(self.dh_context)
         e.table.setMaximumHeight(16777215)
         e.table.horizontalHeader().setSectionResizeMode(qt.QHeaderView.ResizeToContents)
-        e.table.horizontalHeader().setStretchLastSection(True)
+        e.table.horizontalHeader().setStretchLastSection(False)  # θ column keeps its content width
         e.table.setColumnHidden(7, True)
         e.table.setSelectionBehavior(qt.QAbstractItemView.SelectRows)
         e.table.cellClicked.connect(self.select_dh_row)

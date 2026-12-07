@@ -38,7 +38,7 @@ class MatrixView:
         self.mode = qt.QComboBox()
         self.mode.addItems(['Matrix', 'Definitions', 'Original full-precision text'])
         layout.addWidget(self.mode)
-        self.note = qt.QLabel('Compact cells shorten decimal constants for readability. Expanded equations and the selected-entry inspector retain original precision; no terms are discarded.')
+        self.note = qt.QLabel('Compact cells round decimal constants; expanded equations and the inspector keep full precision.')
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
         self.key = qt.QLabel()

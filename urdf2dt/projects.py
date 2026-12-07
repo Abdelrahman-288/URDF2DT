@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 from defusedxml.ElementTree import fromstring
 
-from urdf2dt.project_integrity import check_integrity, check_portable, file_inventory
+from urdf2dt.project_integrity import check_integrity, check_portable, file_inventory, mesh_references
 from urdf2dt.app import Application
 from urdf2dt.config import config_from_mapping
 from urdf2dt.dh.editor_session import EditorSession
@@ -28,21 +28,7 @@ def copy_mesh(path: Path, folder: Path) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(path, target)
     dependencies = []
-    if path.suffix.lower() == ".obj":
-        for line in path.read_text(errors="replace").splitlines():
-            if line.strip().startswith("mtllib "):
-                dependencies.append(line.strip()[7:].strip())
-    if path.suffix.lower() == ".dae":
-        xml = fromstring(path.read_bytes())
-        dependencies.extend(
-            e.text.strip()
-            for image in xml.iter()
-            if image.tag.split("}")[-1] == "image"
-            for e in image
-            if e.tag.split("}")[-1] == "init_from"
-            and e.text
-            and not e.text.startswith("#")
-        )
+    dependencies = mesh_references(path)
     for relative in dependencies:
         dependency = (path.parent / relative).resolve()
         if (
@@ -53,24 +39,13 @@ def copy_mesh(path: Path, folder: Path) -> Path:
         dest = target.parent / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(dependency, dest)
-        if dependency.suffix.lower() == ".mtl":
-            for line in dependency.read_text(errors="replace").splitlines():
-                if line.strip().startswith(("map_", "bump ", "disp ", "decal ", "refl ", "norm ")):
-                    parts = line.split(maxsplit=1)
-                    ref = parts[1].strip()
-                    if ref.startswith("-"):
-                        raise ValueError(
-                            "MTL texture options need explicit dependency review before portable export"
-                        )
-                    texture = (dependency.parent / ref).resolve()
-                    if (
-                        not texture.is_relative_to(path.parent.resolve())
-                        or not texture.is_file()
-                    ):
-                        raise ValueError(f"Missing material texture: {ref}")
-                    destination = dest.parent / ref
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(texture, destination)
+        for ref in mesh_references(dependency) if dependency.suffix.lower() == ".mtl" else []:
+            texture = (dependency.parent / ref).resolve()
+            if not texture.is_relative_to(path.parent.resolve()) or not texture.is_file():
+                raise ValueError(f"Missing material texture: {ref}")
+            destination = dest.parent / ref
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(texture, destination)
     return target
 
 
@@ -349,7 +324,7 @@ def load_project(editor, path: str | Path):
     editor.chain.blockSignals(True)
     editor.chain.clear()
     for p in document.paths:
-        editor.chain.addItem(f"{p[0]} â†’ {p[-1]}")
+        editor.chain.addItem(f"{p[0]} → {p[-1]}")
     editor.chain.setCurrentIndex(editor._chain_index)
     editor.chain.blockSignals(False)
     editor.rebuild()

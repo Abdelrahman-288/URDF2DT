@@ -72,7 +72,8 @@ def verify_release(folder, app):
                 if name and Path(name).is_file() and not Path(name).resolve().is_relative_to(bundle):
                     external.append(name)
             assert not external,external
-        report={'passed':True,'frozen':bool(getattr(sys,'frozen',False)),
+        from urdf2dt.ui.release_info import release_commit
+        report={'passed':True,'git_commit':release_commit(),'frozen':bool(getattr(sys,'frozen',False)),
             'qt_scale_factor':os.environ.get('QT_SCALE_FACTOR','1'),
             'screen_available_logical':[e.window.screen().availableGeometry().width(),e.window.screen().availableGeometry().height()],
             'measurements':measurements,'external_module_files':external,
