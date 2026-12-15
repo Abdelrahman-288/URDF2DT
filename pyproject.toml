@@ -72,3 +72,8 @@ files = ["urdf2dt"]
 [[tool.mypy.overrides]]
 module = ["scipy.spatial.transform"]
 ignore_missing_imports = true
+
+# Qt is an optional desktop extra; CI installs only [dev,research], so its stubs are absent there.
+[[tool.mypy.overrides]]
+module = ["PySide6", "PySide6.*"]
+ignore_missing_imports = true

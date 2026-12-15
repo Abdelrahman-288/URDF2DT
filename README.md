@@ -1,41 +1,71 @@
 # URDF2DT
 
-## Start here
-
-This repository root is the maintained project home. Double-click **Launch URDF2DT.cmd**
-or **URDF2DT Desktop.lnk** to open **Windows Application/URDF2DT.exe**.
-Both use the standalone application; Python is not required to run it.
-The `Windows Application/` folder (about 580 MB) is not stored in git. Copy the
-distribution folder there before launching; the launcher reports it missing otherwise.
-
-Read [START HERE.md](START%20HERE.md) for the folder map, user manual, sharing
-instructions and the distinction between maintained source and historical builds.
-The retained Stage 23 source is now integrated here; do new development in this root,
-not in `outputs/tmp/desktop-improvements` or older Downloads folders.
-
 [![Tests](https://github.com/Abdelrahman-288/URDF2DT/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Abdelrahman-288/URDF2DT/actions/workflows/tests.yml?query=branch%3Amain)
 
-Constraint-aware Standard-DH frame editor for serial robots, with an immutable automatic reference model and local geometry/global forward-kinematics validation.
+URDF2DT turns a serial robot's URDF into a **Standard Denavit–Hartenberg (DH)** model,
+lets you edit frames under geometric constraints, and checks the result against the
+URDF forward kinematics by sampling poses.
 
-Includes a native desktop application with live robot motion and DH previews,
-notebook and scripted workflows, validated session persistence, and reproducible
-UR5 research ablations. Implementation now includes Stage 23 Windows packaging; external
-reference reconciliation and advisor acceptance remain pending.
-See [Stage 18 review](docs/stages/18_interface_review.md) for interface fixes and verification.
-The retained Stage 23 desktop revision adds body/asset inspection, a searchable
-robot hierarchy, geometric axis flips, a live FK calculator, portable projects,
-recovery and reporting. See the [desktop workflow and limitations](docs/desktop_improvements.md).
-See [the project plan](docs/URDF2DT_Final_Plan.md) and
-[Stage 3 decisions and contracts](docs/stages/03_dh_editor.md).
+- **Automatic baseline:** a DH model derived from the URDF, which is never changed in place.
+- **Constrained edits:** frame moves that keep the robot's motion, with adjacent or tool compensation.
+- **Validation:** local geometry checks plus sampled forward-kinematics (FK) checks.
+- **Desktop app:** live joint sliders, DH previews, portable project folders, recovery drafts and reports.
 
-See [Stage 4 behavior and limits](docs/stages/04_urdf_input.md) for input validation.
-See [Stage 5 conventions and evidence](docs/stages/05_parser_integration.md) for
-automatic DH construction, base/tool alignment, and current numerical limits.
+## Quick start
+
+### Windows (no Python needed)
+
+1. Copy the distribution folder `Windows Application/` into this repository root. It is
+   not stored in git because it is about 580 MB.
+2. Double-click **Launch URDF2DT.cmd**, then choose **Open URDF**.
+3. Try a bundled example from `examples/curated/` (serial arm, SCARA, two-branch robot).
+
+### From source (Python 3.10 or newer)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[desktop]"
+.\.venv\Scripts\python.exe -m urdf2dt.ui.desktop robots/ur5/ur5_serial.urdf
+```
+
+Command-line run for the UR5 example:
+
+```powershell
+.\.venv\Scripts\python.exe app.py robots/ur5/ur5_serial.urdf --output outputs/sessions/ur5_run
+```
+
+## Status
+
+| Area | State |
+|---|---|
+| Automated tests | 407 pass locally (Ubuntu 3.10/3.12, Windows 3.12 in CI) |
+| Type checks | mypy clean on 79 source files |
+| Windows application | Built from commit `48445bb`; release check passes on the build PC |
+| Clean-PC test | **Not yet done** (needs a Windows machine without Python) |
+| Reference comparison | UR5 table matches the MATLAB reference table in the report; MATLAB itself not run |
+| Accuracy tolerances | `1e-4 m` / `1e-4 rad`, **provisional** until an advisor decides |
+| Robot licences | Only MIT and BSD-3 assets ship; unlicensed and GPLv3 assets are excluded |
+
+A sampled FK pass is not a continuous-space proof, a physical accuracy claim, or a
+safety certificate. The [research record](docs/research_record.md) lists the limits.
+
+## Documentation
+
+- [Architecture](docs/architecture.md) · [Reproduction and failure modes](docs/reproducibility.md)
+- [Desktop workflow and limitations](docs/desktop_improvements.md)
+- [Research record: UR5 and SCARA results](docs/research_record.md)
+- [Handoff notes](HANDOFF.md) · [Start here](START%20HERE.md) · [Contributing](CONTRIBUTING.md)
+- [User manual](User%20Manual/URDF2DT_User_Manual.pdf)
+
+## Development history (stage notes)
+
+The sections below record each development stage. They are historical snapshots;
+the status table above is the current summary.
 
 ## Release candidate (Stage 21)
 
 See [the candidate notes and pinned-environment procedure](docs/releases/stage21-rc1.md).
-This is a source release candidate; a standalone Windows ZIP is not yet verified.
+(Historical.) This was the source release candidate at Stage 21; the Windows build status is in the Status table above.
 
 ## Handoff and maintenance (Stage 22)
 
