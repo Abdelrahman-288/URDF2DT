@@ -20,60 +20,18 @@ def batch_check(paths):
         try:
             filename = Path(filename)
             if filename.suffix.lower() == ".json":
-                import json
-                from hashlib import sha256
-                from urdf2dt.projects import validate_presentation
-                from urdf2dt.export.schemas import decode_state, decode_event
-                from urdf2dt.dh.editor_session import EditorSession
-                from urdf2dt.parser.urdf_input import URDFInput
-                from urdf2dt.config import config_from_mapping
+                # Same gate as opening a project: checksums, asset closure, baseline, FK, presentation.
+                from urdf2dt.projects import prepare_project
 
-                data = json.loads(filename.read_text(encoding="utf-8"))
-                if (
-                    data.get("kind") != "urdf2dt.project"
-                    or data.get("schema_version") != "1.0"
-                ):
-                    raise ValueError("Unsupported project schema")
-                document = RobotDocument.load(filename.parent / "source-original.urdf")
-                if sha256(document.source.content).hexdigest() != data["source_sha256"]:
-                    raise ValueError("Source checksum mismatch")
-                selected = document.select(data["chain_index"])
-                app = Application(
-                    URDFInput(
-                        data["source_name"], selected.content, data["source_path"]
-                    ),
-                    config_from_mapping(data["configuration"]),
-                )
-                state = decode_state(data["state"])
-                if state.automatic_model != app.run.automatic_model:
-                    raise ValueError("Project baseline differs from source")
-                events = tuple(decode_event(e) for e in data["events"])
-                if events:
-                    app.session = EditorSession.from_snapshot(
-                        state,
-                        events,
-                        tuple(data["geometric_frames"]),
-                        app.run.config.geometry,
-                    )
-                elif state != app.session.state:
-                    raise ValueError("Modified state requires audit history")
-                validate_presentation(data, app, document)
-                record["valid"] = validate_global_fk(
-                    app.run.chain, state.working_model, app.run.config
-                ).passed
-                for key, values in data["overrides"].items():
-                    if values.get("path"):
+                _folder, _data, _document, _app, overrides = prepare_project(filename)
+                record["valid"] = True  # prepare_project raises on any failed check
+                for key, values in overrides.items():
+                    if values.get("path"):  # prepare_project already resolved this path
                         path = Path(values["path"])
-                        if not path.is_absolute():
-                            path = filename.parent / path
                         record["assets"].append(
-                            {
-                                "element": key,
-                                "resolved": str(path),
-                                "exists": path.is_file(),
-                            }
+                            {"element": key, "resolved": str(path), "exists": path.is_file()}
                         )
-                record["scope"] = "Saved selected DH path and project asset references"
+                record["scope"] = "Project integrity, asset closure, baseline, edited FK and presentation"
                 records.append(record)
                 continue
             document = RobotDocument.load(filename)

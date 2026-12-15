@@ -5,6 +5,8 @@
 This repository root is the maintained project home. Double-click **Launch URDF2DT.cmd**
 or **URDF2DT Desktop.lnk** to open **Windows Application/URDF2DT.exe**.
 Both use the standalone application; Python is not required to run it.
+The `Windows Application/` folder (about 580 MB) is not stored in git. Copy the
+distribution folder there before launching; the launcher reports it missing otherwise.
 
 Read [START HERE.md](START%20HERE.md) for the folder map, user manual, sharing
 instructions and the distinction between maintained source and historical builds.

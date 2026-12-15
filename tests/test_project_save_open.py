@@ -71,3 +71,15 @@ def test_recovery_keeps_newest_drafts_only(tmp_path):
     kept = sorted(p.name for p in recovery.iterdir() if p.name != 'not-a-draft')
     assert len(kept) == 20 and kept[0] == '20261207-12005-000000'
     assert user_folder.is_dir()
+
+
+def test_batch_check_rejects_tampered_project(tmp_path):
+    from urdf2dt.engineering import batch_check
+    (tmp_path / 'source-original.urdf').write_text('<robot name="a"/>')
+    (tmp_path / 'robot.urdf').write_text('<robot name="a"/>')
+    data = {'schema_version': '1.0', 'kind': 'urdf2dt.project', 'include_assets': False}
+    data['file_sha256'] = file_inventory(tmp_path)
+    (tmp_path / 'project.json').write_text(json.dumps(data))
+    (tmp_path / 'robot.urdf').write_text('<robot name="edited"/>')
+    record = batch_check([tmp_path / 'project.json'])['robots'][0]
+    assert record['valid'] is False and 'checksum mismatch' in record['error']
