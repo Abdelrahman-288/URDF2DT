@@ -256,10 +256,21 @@ Built by Haiku, one topic per commit, on `preserve/app-build-2026-11-15`. Not pu
 - Tests: `tests/test_reports.py` (8): same inputs give identical content, digest and PDF bytes; only the generation time differs between runs (HTML); a changed input changes the digest; the UR5 sample's validation says "not passed" (no inertia); degrees and precision; storage round trip. `tests/test_api.py` (report endpoint).
 - Known layout limit: a wide table (7 joints or more with long names) shrinks the PDF body text (6.9 pt for the UR5). Checked by rendering the Panda report pages to PNG.
 
-**Step 3: packaging for Windows (partial: PyInstaller not installed)**
+**Step 3: packaging for Windows (done for Windows x64; macOS and Linux not built)**
 - Done: `urdf2dt-desktop/portable/launcher.py` (starts the API on 127.0.0.1, a free port if 8765 is busy; serves the built web UI; opens the browser; `--no-browser` for tests). `urdf2dt_portable.spec` (folder build; web UI and the UR5 sample as data; matplotlib kept). `build_portable.py` (npm build, PyInstaller, zip `dist/URDF2DT-<version>-<platform>.zip`, `dist/SHA256SUMS`).
 - Tests: `tests/test_portable.py` (3): zip and checksum round trip; platform tag; the launcher answers `/api/health` and serves the UI from source.
-- **Not done: PyInstaller is not installed and no exe has been built or smoke-tested.** The install (and the lock change for it) was refused by the permission system during this session. Nothing was retried or worked around. The lock change is prepared outside the repo: the pins for PyInstaller 6.22.3 and its dependencies, with no conflicts with the existing lock (checked: `packaging` already at 26.4). To finish: owner approves the install; add `pyinstaller` to `requirements/py312-full.in`; regenerate or merge the lock; run `build_portable.py`; smoke test the exe (start, `/api/health`, UI loads).
+- Install: PyInstaller 6.22.3 into `.venv312` (approved in chat; the first attempt had been refused by the permission check). Lock commit `8d314e4`: `pyinstaller` added to `requirements/py312-full.in`; the lock gains pyinstaller, pyinstaller-hooks-contrib, altgraph, pefile, pywin32-ctypes, setuptools and macholib (darwin only). No existing pin changed. The lock was merged by hand, not regenerated with `uv pip compile`; a regeneration check is still open.
+- Build fix: commit `f2c844a` (the spec's repository root was two levels too high on the first run).
+- Build: `.venv312\Scripts\python.exe urdf2dt-desktop\portable\build_portable.py` (web build, PyInstaller folder, zip, `SHA256SUMS`). Output in `dist/` (ignored by git, not committed):
+  - `dist/URDF2DT-1.0.0-dev-windows-x64.zip`: 83,972,102 bytes; SHA-256 `3c6bc8c32905a03f372f36beb14aef49bbd766c5e20d8881b9e4937a88fc1ef9`
+  - `dist/SHA256SUMS`: 100 bytes, one line for the zip
+  - `dist/URDF2DT/` folder: `URDF2DT.exe` 22,652,011 bytes; folder total 184,341,336 bytes uncompressed.
+- Smoke test (the zip extracted to a scratch folder, not the build folder; `URDF2DT.exe --no-browser`):
+  - `GET /api/health`: `{"status":"ok","version":"1.0.0-dev","open_robots":0}`; `GET /` returns 200 (the built UI); `GET /api/samples` lists `ur5`.
+  - `POST /api/robots` with `{"sample":"ur5"}`: id `r1`, base `world`, tip `tool0`, 6 DOF.
+  - `POST /api/robots/r1/fk` at q = 0: position [0.81725, 0.19145, -0.00549] m; at q = [0.5, -1.0, 1.2, 0, 0.3, 0]: position [0.45328, 0.46160, 0.27126] m.
+  - The process was stopped by PID; port 8765 stopped answering.
+  - Not checked in the browser this time (the UI's 200 response only).
 - The build uses `APP_VERSION` `1.0.0-dev`; the zip name will carry this until the tag is cut.
 - Tauri files stay as they were (not built; Rust not installed).
 
@@ -282,7 +293,8 @@ Built by Haiku, one topic per commit, on `preserve/app-build-2026-11-15`. Not pu
 - Vitest: **70 passed** (13 files, was 64). `tsc --noEmit` clean. Project `mypy` clean (106 files).
 
 **Open before a 1.0 tag**
-- PyInstaller install approval, then the portable zip build and its smoke test (step 3 above).
+- Confirm the lock with a `uv pip compile` run (the lock was merged by hand for PyInstaller).
+- Windows exe not yet checked by a second person or machine; the exe has no code signature.
 - Lighter install path for the 1.0 app (the lock is about 11 minutes with pip).
 - Panda model licence check (THIRD_PARTY_NOTICES.md).
 - macOS and Linux: CI runs and a real run of the portable build; the notarisation and code signing for macOS and Windows are release work.

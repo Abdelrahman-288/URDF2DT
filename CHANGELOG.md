@@ -31,7 +31,8 @@ listed here; the build log is in `docs/PROGRESS.md`.
   Auto-save with recovery after a crash.
 - **Tip choice.** A URDF with several ends asks which one is the tip (for example `robots/ur5/ur5_upstream.urdf`).
 - **Portable Windows app** (`urdf2dt-desktop/portable/`): the API serves the built web interface and
-  opens the browser. The build script writes a zip and `SHA256SUMS`. See `urdf2dt-desktop/BUILD.md`.
+  opens the browser. Built with PyInstaller 6.22.3 (locked). The build script writes a zip and `SHA256SUMS`.
+  See `urdf2dt-desktop/BUILD.md`.
 
 ### Changed
 
@@ -48,7 +49,8 @@ listed here; the build log is in `docs/PROGRESS.md`.
   but have not been run.
 - The desktop shell (Tauri) is not built; it waits for the Rust toolchain.
 - Installers and code signing are not done. The portable zip is unsigned.
-- The UR5 sample file has no inertia data, so its dynamics are not physical. Use a robot with `<inertial>` data.
+- The UR5 sample's inertias are cylinder-model estimates from thesis tables, not measurements. Use measured
+  inertial data for real dynamics.
 
 ### Upgrade note: projects from 0.4 (Qt)
 
