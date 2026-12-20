@@ -65,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"The web UI is missing from {web}. Build it first (see BUILD.md).", file=sys.stderr)
         return 1
 
+    if not getattr(sys, "frozen", False):  # from source: the packages are in the repository, not installed
+        sys.path[:0] = [str(root / "urdf2dt-core"), str(root / "urdf2dt-api")]
     # Imported here so that a missing module shows its name in the console, not a traceback at import.
     import uvicorn
 
