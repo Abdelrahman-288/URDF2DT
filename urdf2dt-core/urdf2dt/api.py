@@ -22,6 +22,8 @@ import numpy as np
 from urdf2dt.analysis.manipulability import Manipulability, manipulability
 from urdf2dt.analysis.workspace import WorkspaceSample, sample_workspace
 from urdf2dt.config import EditorConfig, load_config
+from urdf2dt.dynamics import serial as _serial
+from urdf2dt.dynamics.inertia import check_inertia
 from urdf2dt.dh.dh_solver import StandardDHSolver
 from urdf2dt.dh.types import DHModel, DHRow, JointType, KinematicChain
 from urdf2dt.ik import IKOptions, IKResult, get_backend
@@ -86,6 +88,33 @@ class Robot:
         lower = [joint.limit.lower if joint.limit is not None else -inf for joint in movable]
         upper = [joint.limit.upper if joint.limit is not None else inf for joint in movable]
         return np.array(lower, dtype=float), np.array(upper, dtype=float)
+
+    def inertia_issues(self) -> tuple[URDFIssue, ...]:
+        """Missing or physically invalid <inertial> data on the chain's moving-side links."""
+        issues: list[URDFIssue] = []
+        for joint in self.chain.joints:
+            issues.extend(check_inertia(joint.child_link, self.tree.inertia_of(joint.child_link)))
+        return tuple(issues)
+
+    def _serial_dynamics(self) -> _serial.SerialDynamics:
+        path = self.tree.path(self.chain.base_link, self.chain.tip_link)
+        return _serial.SerialDynamics.from_inertias(self.chain, [self.tree.inertia_of(j.child) for j in path])
+
+    def mass_matrix(self, q: Sequence[float]) -> np.ndarray:
+        """dof x dof mass matrix M(q), kg m^2 (joint space, SI)."""
+        return _serial.mass_matrix(self._serial_dynamics(), q)
+
+    def gravity(self, q: Sequence[float]) -> np.ndarray:
+        """Gravity torques g(q) that hold the chain at rest, N m (N for prismatic joints)."""
+        return _serial.gravity_torque(self._serial_dynamics(), q)
+
+    def inverse_dynamics(self, q: Sequence[float], qd: Sequence[float], qdd: Sequence[float]) -> np.ndarray:
+        """Joint torques tau = M(q) qdd + C(q, qd) qd + g(q); gravity along -z of the base frame."""
+        return _serial.inverse_dynamics(self._serial_dynamics(), q, qd, qdd)
+
+    def forward_dynamics(self, q: Sequence[float], qd: Sequence[float], tau: Sequence[float]) -> np.ndarray:
+        """Joint accelerations qdd = M^-1 (tau - C qd - g). Raises LinAlgError if M is singular."""
+        return _serial.forward_dynamics(self._serial_dynamics(), q, qd, tau)
 
     def ik(self, target: np.ndarray, seed: Sequence[float] | None = None, *, backend: str = "numeric",
            options: IKOptions | None = None) -> IKResult:
