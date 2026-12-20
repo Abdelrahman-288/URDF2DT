@@ -1,6 +1,6 @@
 # URDF2DT Rebuild Plan
 
-Status: decisions settled 15 Dec 2026; ready to start phase 0. Nothing here has been implemented.
+Status: decisions settled 15 Dec 2026. Phase 0 in progress since 20 Dec 2026 (see `docs/PROGRESS.md`). Improvements from 20 Dec 2026 are in section 4f and folded into the phases below.
 
 ## 1. Goal
 
@@ -48,7 +48,7 @@ Defaults chosen for the smaller gaps (change any of them before phase 0 starts):
 | Licence | MIT for the app; each engine's licence checked before bundling (MuJoCo Apache-2.0, Pinocchio BSD-2, hpp-fcl BSD-3) |
 | Repository | One GitHub repository with the folders in section 3; real account name still to be given |
 | Sample robots in 1.0 | Only the industrial arm (1.0 is arms only); the other five arrive with the features that use them |
-| Website | Static site built in phase 6, released with 1.0; reads GitHub Releases |
+| Website | After 1.0 has users (4f.8); for 1.0, the README and GitHub Releases are the download page |
 | Emails | With the team server, after 1.0 |
 | Language | English only in 1.0 |
 | Usage data | None collected; crash reports only if the user sends them |
@@ -60,12 +60,12 @@ Rough timeline, one person full-time (estimates, to be revised after phase 0):
 | Phase | Weeks |
 | --- | --- |
 | 0. Foundation | 2 |
-| 1. Storage and project model | 3 |
+| 1. Robot model, import, API and storage | 5 |
 | 2. Kinematics completion | 4 |
 | 3. Dynamics | 4 |
 | 5. Web UI for arms (with Tauri shell) | 7 |
-| 6. Reports, packaging, website, release | 4 |
-| **Release 1.0** | **about 24 weeks (6 months)** |
+| 6. Reports, packaging, release | 4 |
+| **Release 1.0** | **about 26 weeks (6 months)** |
 
 Still open: the GitHub account name, and who hosts the team server when it comes.
 
@@ -105,20 +105,26 @@ Each phase ends with tests passing on all three OS targets and a written accepta
 - Set up CI on Windows, macOS, and Linux.
 - Delete or archive the old environments and historical output folders (needs owner approval).
 
-**Phase 1: Storage and project model**
+**Phase 1: Robot model, import, API and storage** (in this order)
+- Clean environment first: one Python 3.12 environment built from a lock file, replacing `.venv-new`'s link to the old `.venv` (4f.6).
+- Kinematic tree model first: branches, fixed joints, mimic joints, several roots. The existing serial DH kernel reads a serial chain out of the tree. The full Panda (with hand) must load (4f.1).
+- Robust import: xacro expansion, `package://` and relative mesh paths, STL/DAE/OBJ meshes. Unsupported parts load as warnings, not rejections. Import test over every robot in `robots/` with a pass/warn/fail table (4f.2).
+- Public Python API `urdf2dt` as the main entry point: open a robot, get the tree, DH table, FK and Jacobian. Every later phase adds its feature to the API first, with tests, before any UI (4f.4).
 - SQLite schema: robots, models, sessions, validation runs, reports.
 - Migration from current JSON and ZIP projects, with a round-trip test.
 
 **Phase 2: Kinematics completion**
 - Inverse kinematics with joint limits and multiple-solution handling.
 - Singularity and manipulability metrics.
-- Workspace sampling.
+- Workspace sampling, batched so 100,000 poses run in seconds (4f.7).
+- Cross-checks against Pinocchio on the reference robots; property tests: FK then IK returns the pose, Jacobian matches finite differences (4f.3).
 
 **Phase 3: Dynamics**
+- Choose the published reference data at the start of the phase, before writing code (4f.3).
 - Inertia and mass from URDF, with checks for missing or invalid inertial data.
 - Gravity compensation and joint torques (inverse dynamics).
 - Forward dynamics for given torques.
-- Validation against a reference (for example, a published UR5 torque set or a hand-checked two-link case).
+- Validation against a reference (for example, a published UR5 torque set or a hand-checked two-link case), plus energy conservation with no friction.
 
 **Phase 4: Simulation and collision**
 - Time-stepped simulation with playback, pause, and step.
@@ -230,6 +236,8 @@ Mockup screens: three new rows with these 14 pages. The header gains a notificat
 
 ## 4e. Website, emails, database and sample robots
 
+**Note (20 Dec 2026):** per 4f.8, the website, emails and team database tables are off the roadmap until 1.0 has users. A README and GitHub Releases page serve as the download page for 1.0.
+
 **Website** (static site, built from the repo on each release):
 - Home page: what the app does, the six sample robots, download button for the visitor's system, link to the source code, latest releases.
 - Download page: files for Windows (installer, portable zip), macOS (Apple silicon, Intel), Linux (AppImage, .deb) and the Python package, each with size and SHA-256; full version list with stable and beta channels; release notes; upgrade note for 0.4 projects.
@@ -273,6 +281,21 @@ Phases: website in phase 6 (with 1.0); the arm sample in phase 0 (it is also a r
 
 Mockup screens: website home, download and versions, emails, database tables, sample robots.
 
+## 4f. Improvements (20 Dec 2026)
+
+Aim: hold URDF2DT to the standard of leading engineering tools (correct, opens real robots, scriptable, fast). Each item names where it lands.
+
+| # | Improvement | Why | Where |
+| --- | --- | --- | --- |
+| 1 | Kinematic tree model first | Every Panda URDF in `robots/` fails the serial parser (hand branch, mimic joints); most real robots are trees | Start of phase 1 |
+| 2 | Robust URDF import | Opening almost any robot without editing it is the baseline for a serious tool: xacro, `package://` paths, STL/DAE/OBJ, warnings instead of rejections | Phase 1 |
+| 3 | Independent validation | Snapshot tests catch changes, not errors. Cross-check against Pinocchio (or Peter Corke's Robotics Toolbox), add property tests (FK/IK round trip, Jacobian vs finite differences, energy conservation), and pick published torque data before phase 3 | Phases 2 and 3, kept in the benchmark suite |
+| 4 | Python API first | Engineers script before they click; the UI, notebooks and the paper call the same functions, and each phase is testable without a UI | Phase 1 onward; console stays in phase 5 |
+| 5 | Stronger model for hard numerics | IK, dynamics and the web UI core are where subtle bugs hide | Haiku builds phases 1 and 6; phases 2, 3 and 5 are written or reviewed by a stronger model (Opus) |
+| 6 | Clean, locked environment | `.venv-new` borrows packages from the old 1.9 GB `.venv`; CI and all three OS need identical packages | First step of phase 1 |
+| 7 | Performance | Workspace sampling and Monte Carlo need batched (vectorized) maths; the browser needs simplified meshes | Phase 2 (batching), phase 5 (mesh level of detail) |
+| 8 | Scope cut after 1.0 | 25+ features for one person is the largest risk | Accounts, team sync, emails, website and phone view are off the roadmap until 1.0 has users |
+
 ## 5. Acceptance checks
 
 - Every phase has reference-robot tests that compare outputs to stored expected values.
@@ -283,7 +306,7 @@ Mockup screens: website home, download and versions, emails, database tables, sa
 ## 6. Risks
 
 - **Engine licenses and versions:** check each engine's license before bundling it in installers.
-- **Scope size:** the plan now has more than 25 features. Release 1.0 is arms only (section 4); everything else waits until 1.0 ships.
+- **Scope size:** the plan now has more than 25 features. Release 1.0 is arms only (section 4); everything else waits until 1.0 ships, and accounts, team sync, emails, website and phone view wait until 1.0 has users (4f.8).
 - **Own physics code:** hydrodynamics, rotor and tether models are written by us, not taken from an engine. They stay labelled experimental until their benchmarks pass.
 - **Team database cost and hosting:** not yet decided.
 - **Validation gap:** dynamics results need an external reference, not only self-consistency.
