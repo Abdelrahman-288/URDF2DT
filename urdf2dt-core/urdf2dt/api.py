@@ -1,0 +1,109 @@
+"""Public Python API: open a robot, then read its tree, DH table, forward kinematics and Jacobian.
+
+Everything the GUI, notebooks and scripts use goes through here (plan 4f.4). Angles are
+radians and lengths are metres (SI). Matrices are numpy arrays. ``q`` lists one value per
+DH row, that is per movable joint of the chosen serial chain.
+
+    import urdf2dt
+    robot = urdf2dt.open_robot("robots/ur5/ur5_serial.urdf")
+    T = robot.fk([0.0] * 6)        # 4x4 tool pose, Standard DH
+    J = robot.jacobian([0.0] * 6)  # 6x6 geometric Jacobian, base frame
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+
+from urdf2dt.config import EditorConfig, load_config
+from urdf2dt.dh.dh_solver import StandardDHSolver
+from urdf2dt.dh.types import DHModel, DHRow, KinematicChain
+from urdf2dt.jacobian import geometric_jacobian
+from urdf2dt.kinematics import dh_fk, urdf_fk
+from urdf2dt.model.tree import KinematicTree
+from urdf2dt.parser.urdf_input import URDFInput, URDFIssue
+from urdf2dt.parser.urdf_parser import SerialURDFParser
+from urdf2dt.parser.urdf_tree import load_tree
+
+
+@dataclass(frozen=True)
+class Robot:
+    """One robot opened from a URDF: the whole tree plus the serial chain used for DH."""
+
+    name: str
+    source_path: str | None
+    tree: KinematicTree
+    chain: KinematicChain
+    model: DHModel
+    warnings: tuple[URDFIssue, ...]
+
+    @property
+    def joint_names(self) -> tuple[str, ...]:
+        """Names of the DH coordinates, in the order of ``q``."""
+        return self.model.joint_names
+
+    @property
+    def dof(self) -> int:
+        """Number of coordinates in ``q`` (movable joints on the chain)."""
+        return len(self.model.rows)
+
+    def dh_table(self) -> tuple[DHRow, ...]:
+        """Standard DH rows (a, alpha, d, theta offset in SI and radians), one per coordinate."""
+        return self.model.rows
+
+    def fk(self, q: Sequence[float]) -> np.ndarray:
+        """4x4 tool pose in the base frame from the Standard DH model."""
+        return np.array(dh_fk(self.model, q), dtype=float)
+
+    def fk_urdf(self, q: Sequence[float]) -> np.ndarray:
+        """4x4 tip pose from the URDF joint origins, independent of the DH rows."""
+        return np.array(urdf_fk(self.chain, q), dtype=float)
+
+    def jacobian(self, q: Sequence[float]) -> np.ndarray:
+        """6 x dof geometric Jacobian (linear rows first) in the base frame."""
+        return np.array(geometric_jacobian(self.model, q), dtype=float)
+
+
+def open_robot(source: str | Path | URDFInput, *, base: str | None = None, tip: str | None = None,
+               config: EditorConfig | None = None) -> Robot:
+    """Open a URDF file and build the Standard DH model of the chain ``base`` -> ``tip``.
+
+    ``base`` defaults to the root above ``tip``. ``tip`` defaults to the only leaf link below
+    the root; a robot with several leaves needs ``tip`` (the error lists them). Raises
+    ``URDFTreeError`` for invalid files and ``ValueError`` for a bad selection.
+    """
+    tree = load_tree(source)
+    selected_tip = tip if tip is not None else _default_tip(tree, base)
+    document = tree.serial_document(base, selected_tip)
+    effective = config if config is not None else load_config()
+    chain = SerialURDFParser().parse(document, effective)
+    model = StandardDHSolver().solve(chain, effective)
+    return Robot(
+        name=tree.robot_name,
+        source_path=tree.source.source_path,
+        tree=tree,
+        chain=chain,
+        model=model,
+        warnings=tree.warnings,
+    )
+
+
+def _default_tip(tree: KinematicTree, base: str | None) -> str:
+    """The single leaf below ``base`` (or below the first root); several leaves need an explicit tip."""
+    start = base if base is not None else tree.roots[0]
+    leaves: list[str] = []
+    pending = [start]
+    while pending:
+        link = pending.pop()
+        children = tree.children(link)
+        if not children:
+            leaves.append(link)
+        pending.extend(j.child for j in children)
+    if len(leaves) != 1:
+        raise ValueError(
+            f"Choose tip= from the leaves below '{start}': {', '.join(sorted(leaves))}."
+        )
+    return leaves[0]

@@ -30,6 +30,15 @@
 - Test result in `.venv312`: 754 passed, 4 xfailed; snapshots unchanged; `mypy` clean.
 - **Not done: xacro expansion.** The `xacro` package install and the lock change were blocked by the auto-mode permission check, so nothing was installed and the lock was not changed. Files with xacro macros or `${...}` fail with `unexpanded_xacro` or `invalid_number`. Expansion needs: `xacro` in `requirements/py312-full.in` and the lock recompiled, plus a decision on security. xacro evaluates `${...}` expressions as Python, so expanding an untrusted file runs its code; this needs a subprocess or an explicit trust choice before it is on by default.
 - Mesh bodies are not parsed (only existence and format are checked).
+- Commit: `2749d4c`.
+
+## Phase 1 — step 4: public Python API (done)
+
+- New `urdf2dt/api.py`: `open_robot(source, base=None, tip=None, config=None) -> Robot`. The `Robot` has `name`, `source_path`, `tree`, `chain`, `model`, `warnings`, `dof`, `joint_names`, `dh_table()`, `fk(q)` (Standard DH, numpy 4x4), `fk_urdf(q)` (URDF joint origins), `jacobian(q)` (numpy 6 x dof). Tip defaults to the single leaf below the root; with several leaves, the error lists them.
+- `urdf2dt/__init__.py` now exports `open_robot`, `Robot`, `import_robot`, `ImportResult`, `KinematicTree`, `TreeJoint`, `Mimic`, `URDFTreeError`. The package still imports no UI code.
+- Example: `examples/api_quickstart.py` (UR5 DH table, FK, Jacobian, full Panda arm chain).
+- Tests: `tests/test_public_api.py` (31 + 1 example run). DH table equals the pipeline rows exactly (tolerance 0). DH and URDF FK agree to 1e-9. Jacobian linear rows match central finite differences (step 1e-6, tolerance 1e-7). Bad `q` lengths raise `ValueError`.
+- Test result in `.venv312`: 786 passed, 4 xfailed; snapshots unchanged; `mypy` clean.
 
 ## 2026-12-20 — Phase 0 (Foundation): done, with the caveats below
 
