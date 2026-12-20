@@ -29,6 +29,8 @@ ROBOTS = {
 }
 TOLERANCE = 1e-9
 REFERENCE = getattr(pin, "ReferenceFrame", pin).LOCAL_WORLD_ALIGNED
+pytestmark = pytest.mark.benchmark
+
 
 
 def _pinocchio_configuration(model, names, q) -> np.ndarray:

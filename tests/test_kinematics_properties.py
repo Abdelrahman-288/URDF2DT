@@ -28,6 +28,8 @@ ROBOTS = {
 FD_STEP = 1e-6
 FD_TOLERANCE = 1e-7
 POSE_TOLERANCE = 1e-9
+pytestmark = pytest.mark.benchmark
+
 
 
 @pytest.fixture(scope="module", params=sorted(ROBOTS))

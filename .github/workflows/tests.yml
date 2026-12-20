@@ -56,7 +56,9 @@ jobs:
       - name: Record installed versions
         run: python -m pip freeze > installed-dependencies.txt
       - name: Run regression and headless integration tests
-        run: python -m pytest -q -ra --junitxml=test-results.xml
+        run: python -m pytest -q -ra -m "not benchmark" --junitxml=test-results.xml
+      - name: Run benchmark suite (known answers, property checks, 100k workspace timing)
+        run: python -m pytest -q -ra -s -m benchmark --junitxml=benchmark-results.xml
       - name: Type check package
         run: python -m mypy
       - name: Keep test results and dependency versions
@@ -66,6 +68,7 @@ jobs:
           name: tests-${{ matrix.os }}-py${{ matrix.python }}
           path: |
             test-results.xml
+            benchmark-results.xml
             installed-dependencies.txt
           if-no-files-found: warn
           retention-days: 14

@@ -28,6 +28,7 @@ def _planar_2r(length_1: float, length_2: float) -> DHModel:
     return DHModel("planar_2r", rows, "test fixture")
 
 
+@pytest.mark.benchmark
 def test_yoshikawa_equals_sqrt_det_jjt_for_six_joint_arm() -> None:
     robot = urdf2dt.open_robot(UR5)
     rng = np.random.default_rng(0)
@@ -46,6 +47,7 @@ def test_yoshikawa_fewer_joints_equals_sqrt_det_jtj() -> None:
 
 
 @pytest.mark.parametrize("q2", [0.1, 0.5, 1.2, 2.0, 2.9])
+@pytest.mark.benchmark
 def test_planar_2r_closed_form_yoshikawa(q2: float) -> None:
     # det(J^T J) = l1^2 (1 + l2^2 sin^2 q2) for a planar 2R arm with the 6-row Jacobian.
     length_1, length_2 = 1.0, 0.7

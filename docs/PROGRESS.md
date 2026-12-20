@@ -116,3 +116,10 @@
 - `requirements/py312-full.in` and the lock are NOT changed. Adding `pin` now would make the Windows job of `pip install -r requirements/py312-full.lock.txt` fail. A marker such as `pin; sys_platform != "win32"` would fit Linux and macOS, but that lock was not verified here, so it is left for a run on those systems.
 - `tests/test_pinocchio_crosscheck.py` is written and skips with `pytest.importorskip("pinocchio")` when the package is missing. It compares the tool pose (fk_urdf) and the 6 x n Jacobian with Pinocchio for UR5, SCARA and Panda serial at 1e-9 absolute, at 10 random configurations each. Pinocchio's continuous joints (cos, sin) are mapped. **The test has not been run**: it needs `pin` installed.
 - Pinocchio optional IK backend: not built (depends on the same install).
+
+## Phase 2 — step 6: benchmark group in CI (done)
+
+- `pytest -m benchmark` selects 41 tests: the property checks (`test_kinematics_properties.py`), the planar 2R closed forms and FK-then-IK round trips (`test_inverse_kinematics.py`), the Yoshikawa closed forms (`test_manipulability.py`), the 100,000-sample UR5 workspace timing (`test_benchmark_workspace.py`) and the Pinocchio cross-check (skipped here).
+- `.github/workflows/tests.yml`: the main step runs `-m "not benchmark"`, so each test runs once in CI; a new step runs `-m benchmark -s` and writes `benchmark-results.xml`, which is uploaded with the test results. The workspace time is printed in that step's log.
+- Result here: benchmark group 41 passed, 1 skipped (Pinocchio); non-benchmark group 826 passed, 1 skipped, 4 xfailed. Full suite (both groups) 867 passed, 1 skipped, 4 xfailed.
+- Not verified on Ubuntu or macOS (CI has not run; nothing pushed).

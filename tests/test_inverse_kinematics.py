@@ -99,6 +99,7 @@ def test_batched_kinematics_rejects_wrong_width_and_nonfinite_q() -> None:
 # --- forward then inverse: the pose comes back -------------------------------------------
 
 @pytest.mark.parametrize("seed", range(5))
+@pytest.mark.benchmark
 def test_fk_then_ik_returns_the_pose(robot, seed: int) -> None:
     name, obj = robot
     q_true = _random_q(obj, 1, seed=100 + seed)[0]
@@ -178,6 +179,7 @@ LENGTH_1, LENGTH_2 = 1.0, 0.7
 TARGET_XY = (1.2, 0.5)
 
 
+@pytest.mark.benchmark
 def test_planar_2r_matches_closed_form_both_elbows() -> None:
     model = _planar_2r(LENGTH_1, LENGTH_2)
     expected = _planar_closed_form(LENGTH_1, LENGTH_2, *TARGET_XY)
@@ -191,6 +193,7 @@ def test_planar_2r_matches_closed_form_both_elbows() -> None:
         assert np.min(np.linalg.norm(found - np.array(solution), axis=1)) <= 1e-7
 
 
+@pytest.mark.benchmark
 def test_planar_2r_seed_ranks_the_nearer_elbow_first() -> None:
     model = _planar_2r(LENGTH_1, LENGTH_2)
     expected = _planar_closed_form(LENGTH_1, LENGTH_2, *TARGET_XY)
@@ -201,6 +204,7 @@ def test_planar_2r_seed_ranks_the_nearer_elbow_first() -> None:
     assert np.allclose(result.best, seed, rtol=0, atol=1e-7)
 
 
+@pytest.mark.benchmark
 def test_planar_2r_joint_limit_removes_the_excluded_elbow() -> None:
     model = _planar_2r(LENGTH_1, LENGTH_2)
     expected = _planar_closed_form(LENGTH_1, LENGTH_2, *TARGET_XY)
@@ -213,6 +217,7 @@ def test_planar_2r_joint_limit_removes_the_excluded_elbow() -> None:
     assert np.allclose(result.best, expected[0], rtol=0, atol=1e-7)
 
 
+@pytest.mark.benchmark
 def test_planar_2r_outside_reach_is_unreachable() -> None:
     model = _planar_2r(LENGTH_1, LENGTH_2)
     result = get_backend("numeric").solve(
