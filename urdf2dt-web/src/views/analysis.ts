@@ -1,5 +1,5 @@
 import { WorkspaceResponse } from "../lib/api";
-import { formatNumber } from "../lib/format";
+import { formatCondition, formatNumber } from "../lib/format";
 import { button, stateBlock, table } from "../ui/dom";
 import { colourAt, legendGradient } from "../viewport/colormap";
 import { errorState, linkCountLine, Mount, needRobot } from "./context";
@@ -47,7 +47,7 @@ export const mountAnalysis: Mount = (root, ctx) => {
         ["Measure", "Value", "Unit"],
         [
           ["Yoshikawa measure w", formatNumber(m.yoshikawa, p), "—"],
-          ["Condition number", m.condition_number === null ? "∞" : formatNumber(m.condition_number, p), "—"],
+          ["Condition number", formatCondition(m.condition_number, m.singular, p), "—"],
           ["Smallest singular value σmin", formatNumber(m.smallest_singular_value, p), "—"],
           ["Singular", m.singular ? "yes" : "no", `threshold ${formatNumber(m.threshold, 4)}`],
         ],

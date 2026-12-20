@@ -16,6 +16,16 @@ export function formatNumber(value: number, precision: number = DEFAULT_PRECISIO
   return Number(text) === 0 ? (0).toFixed(precision) : text;
 }
 
+/** Above this, a singular Jacobian's condition number is just "very large" (plan 4f review). */
+export const SINGULAR_CONDITION_CAP = 1e12;
+
+/** Condition number: "∞" when the smallest singular value is zero; a singular value above the cap reads "≥ 1e12 (singular)". */
+export function formatCondition(value: number | null, singular: boolean, precision: number = DEFAULT_PRECISION): string {
+  if (value === null) return "∞";
+  if (singular && value > SINGULAR_CONDITION_CAP) return "≥ 1e12 (singular)";
+  return formatNumber(value, precision);
+}
+
 /** An angle given in radians, shown in the chosen unit. */
 export function formatAngle(valueRad: number, unit: AngleUnit, precision: number = DEFAULT_PRECISION): string {
   return formatNumber(unit === "deg" ? (valueRad * 180) / Math.PI : valueRad, precision);

@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { angleFromUnit, angleToUnit, coordinateUnit, formatAngle, formatNumber } from "./format";
+import { angleFromUnit, angleToUnit, coordinateUnit, formatAngle, formatCondition, formatNumber } from "./format";
+
+describe("formatCondition", () => {
+  it("shows a singular condition number above 1e12 as a bound, not 1.24e18", () => {
+    expect(formatCondition(1.24203533811281536e18, true)).toBe("≥ 1e12 (singular)");
+  });
+
+  it("keeps a large but non-singular value as a number", () => {
+    expect(formatCondition(3e5, false)).toBe(formatNumber(3e5));
+  });
+
+  it("shows infinity when there is no finite condition number", () => {
+    expect(formatCondition(null, true)).toBe("∞");
+  });
+});
 
 describe("formatNumber", () => {
   it("shows four decimals by default (plan 4c: -0.0825 is not rounded to -0.083)", () => {
