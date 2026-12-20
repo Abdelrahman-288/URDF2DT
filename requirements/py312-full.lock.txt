@@ -6,6 +6,10 @@ aiohttp==3.14.5
     # via wslink
 aiosignal==1.4.0
     # via aiohttp
+altgraph==0.17.5
+    # via
+    #   macholib
+    #   pyinstaller
 annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
@@ -205,6 +209,8 @@ librt==0.17.0 ; platform_python_implementation != 'PyPy'
     # via mypy
 loguru==0.8.0
     # via trame-dataclass
+macholib==1.16.4 ; sys_platform == 'darwin'
+    # via pyinstaller
 markdown-it-py==4.4.0
     # via rich
 markupsafe==3.0.4
@@ -301,12 +307,16 @@ packaging==26.4
     #   qtpy
     #   trame-rca
     #   trame-vtklocal
+    #   pyinstaller
+    #   pyinstaller-hooks-contrib
 pandocfilters==1.5.1
     # via nbconvert
 parso==0.8.8
     # via jedi
 pathspec==1.1.1
     # via mypy
+pefile==2024.8.26 ; sys_platform == 'win32'
+    # via pyinstaller
 pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
     # via ipython
 pillow==13.0.0
@@ -354,6 +364,10 @@ pygments==2.21.0
     #   pytest
     #   rich
     #   rich-rst
+pyinstaller==6.22.3
+    # via -r requirements/py312-full.in
+pyinstaller-hooks-contrib==2026.11
+    # via pyinstaller
 pyobjc-core==13.1 ; sys_platform == 'darwin'
     # via pyobjc-framework-cocoa
 pyobjc-framework-cocoa==13.1 ; sys_platform == 'darwin'
@@ -400,6 +414,8 @@ pyvista-validation==0.2.2
     # via pyvista
 pyvistaqt==0.14.2
     # via urdf2dt
+pywin32-ctypes==0.2.3 ; sys_platform == 'win32'
+    # via pyinstaller
 pywinpty==3.1.2 ; os_name == 'nt'
     # via
     #   jupyter-server
@@ -455,6 +471,8 @@ scooby==0.12.1
     #   pyvistaqt
 send2trash==2.2.0
     # via jupyter-server
+setuptools==84.2.1
+    # via pyinstaller
 shiboken6==6.12.1
     # via pyside6-essentials
 six==1.17.0
