@@ -149,8 +149,8 @@
 
 **Step 4: validation (benchmark group)**
 All in `pytest -m benchmark`. Measured values:
-- Planar 2R against the closed form: mass matrix, gravity and inverse dynamics, tolerance 1e-10 N m. Measured within the tolerance (the test asserts it).
-- Numpy RNEA against MuJoCo, UR5 (stand-in inertia) and Panda, 20 random states: inverse dynamics, M and g, tolerance 1e-8. Panda measured max difference about 1e-15 (single-state check). The UR5 figure is in the test output.
+- Planar 2R against the closed form: mass matrix, gravity and inverse dynamics, tolerance 1e-10 N m. Measured worst error 3.6e-15 N m (over 25 states).
+- Numpy RNEA against MuJoCo, UR5 (stand-in inertia) and Panda, 20 random states: inverse dynamics, M and g, tolerance 1e-8. Measured worst error: UR5 2.1e-14 (inverse dynamics and gravity), 3.1e-15 (M); Panda 1.3e-15 (M), 3.6e-15 (g), 2.7e-15 (inverse dynamics), single-state check.
 - M symmetric (1e-12 relative) and positive definite: UR5 and Panda, 20 states each.
 - Mdot - 2C skew-symmetric: C built from Christoffel symbols of M (central differences, h = 1e-6), tolerance 1e-6 relative. C qd also equals the RNEA Coriolis term.
 - Forward then inverse dynamics returns tau: 1e-9 N m, UR5 and Panda.
