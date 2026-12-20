@@ -118,7 +118,9 @@ def _numbers(raw: str | None, count: int, errors: list[URDFIssue], context: str)
         return None
 
 
-def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue]) -> ValidatedJoint | None:
+def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue], *,
+           tree: bool = False) -> ValidatedJoint | None:
+    """Check one <joint>. tree=True (kinematic tree) keeps <mimic> and warns on unknown children."""
     start = len(errors)
     name = element.get("name", "")
     context = f"joint '{name}'"
@@ -126,7 +128,10 @@ def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue])
     allowed_children = {"parent", "child", "origin", "axis", "limit", "mimic", "dynamics", "calibration", "safety_controller"}
     for nested in element:
         if nested.tag not in allowed_children:
-            errors.append(URDFIssue("unsupported_element", f"{context} has an unsupported <{nested.tag}> element.", context))
+            if tree:
+                warnings.append(URDFIssue("ignored_element", f"{context} ignores <{nested.tag}>.", context))
+            else:
+                errors.append(URDFIssue("unsupported_element", f"{context} has an unsupported <{nested.tag}> element.", context))
     try:
         kind = JointType(element.get("type", ""))
     except ValueError:
@@ -143,7 +148,7 @@ def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue])
             errors.append(URDFIssue("missing_reference", f"{context} requires a {tag} link name.", context))
     if parent_name and parent_name == child_name:
         errors.append(URDFIssue("self_loop", f"{context} connects a link to itself.", context))
-    if element.find("mimic") is not None:
+    if element.find("mimic") is not None and not tree:
         errors.append(URDFIssue("unsupported_mimic", f"{context} uses mimic coupling, unsupported in v1.", context))
     origin = _one(element, "origin", errors, context)
     _attributes(origin, {"xyz", "rpy"}, errors, f"{context} origin")

@@ -10,6 +10,16 @@
 - Not verified: the lock on Ubuntu and macOS (CI has not run; nothing pushed).
 - Installs: all lock packages installed into `.venv312` (approved); `uv` 0.11.7 was already on this machine.
 
+## Phase 1 — step 2: kinematic tree model (done)
+
+- New `urdf2dt/model/tree.py`: `KinematicTree` (links, joints, roots, actuated joints, `children`, `parent_joint`, `path`, `serial_document`), `TreeJoint` (wraps the same normalized `ValidatedJoint` the serial validator uses, plus `Mimic`), `URDFTreeError`. Placed inside the package, not at top-level `urdf2dt-core/model/` (that folder now only holds a pointer README), so the import name and packaging are unchanged.
+- New `urdf2dt/parser/urdf_tree.py`: `load_tree` accepts branches, several roots, fixed joints and mimic joints. Same XML security rules as `validate_urdf`. Unknown joint children and top-level elements are warnings.
+- `urdf_validator._joint` got a `tree=True` flag (keeps `<mimic>`, warns instead of erroring on unknown children). The serial validator's behavior is unchanged; it still rejects branches and mimic joints.
+- `serial_document(base, tip)` reads a serial chain out of the tree; mimic joints on the path are rejected. The DH kernel (`StandardDHSolver`, `SerialURDFParser`) is untouched.
+- Tests: `tests/test_kinematic_tree.py` (20 tests). Serial chains from UR5, SCARA and `panda_serial` equal `validate_urdf`'s document exactly and give the same DH rows and base/tool transforms (tolerance 0). The full `robots/franka_panda/panda.urdf` (world root, 14 links, 13 joints, hand branch, end-effector branch) loads as a tree; its arm chain `world -> panda_link8` gives the same DH rows as `panda_serial.urdf` (tolerance 0). Synthetic tests cover branches, fixed joints, mimic joints, two roots, cycles, two parents, bad mimic references and XML entities.
+- Test result in `.venv312`: 431 passed, 4 xfailed (411 before + 20 new). Snapshots unchanged. `mypy` clean.
+- Not in this step: the full Panda's `<mimic>`-free finger joints are plain prismatic joints in this file (no mimic in `robots/`), so the mimic path is covered by synthetic tests only. Meshes, xacro and `package://` are not resolved by the tree (step 3).
+
 ## 2026-12-20 — Phase 0 (Foundation): done, with the caveats below
 
 **Done**
