@@ -1,26 +1,29 @@
 # URDF2DT rebuild progress
 
-## 2026-12-20 — Phase 0 (Foundation), in progress and stopped at step 4
+## 2026-12-20 — Phase 0 (Foundation): done, with the caveats below
 
 **Done**
-- Baseline commit `93b2621` on branch `preserve/app-build-2026-11-15`: records the untracked project files, ignores `.venv-new/` and leaves out the `robots/youbot_description` clone (it has its own `.git`). No tracked file changed and nothing was deleted; `outputs/` is still in place.
-- Existing test suite before any change with `.venv-new`: 407 passed.
-- Reference snapshots for UR5 (`robots/ur5/ur5_serial.urdf`) and SCARA (`robots/scara/scara_rrpr.urdf`): DH rows, base and tool transforms, DH frames, DH FK, URDF FK and geometric Jacobians at four fixed joint sets. Test `tests/test_reference_snapshots.py`, tolerance 1e-12 absolute. Generator `tests/reference/generate_snapshots.py`.
-- Current-app bugs from plan section 4c as strict expected-failures in `tests/test_current_app_bugs.py` (4 xfail).
-- CI workflow `.github/workflows/tests.yml`: macOS (Python 3.12) added to the existing Ubuntu and Windows matrix. Not pushed and not run: no GitHub account name yet and the repository has an `origin` remote that was not added by this work.
+- Baseline commit `93b2621` on branch `preserve/app-build-2026-11-15`: records the untracked project files, ignores `.venv-new/`, and leaves out the `robots/youbot_description` clone (it has its own `.git`). No tracked file changed and nothing was deleted.
+- Reference snapshots (`tests/reference/snapshots/`) for UR5 (`robots/ur5/ur5_serial.urdf`), SCARA (`robots/scara/scara_rrpr.urdf`) and Panda (`robots/panda/panda_serial.urdf`): DH rows, base and tool transforms, DH frames, DH and URDF forward kinematics, and geometric Jacobians at four fixed joint sets. Tests in `tests/test_reference_snapshots.py` compare at 1e-12 absolute. Generator: `tests/reference/generate_snapshots.py`.
+- Panda reference: a serial-only derived file, `robots/panda/panda_serial.urdf`. It runs from world to the flange (`panda_link8`) with 7 joints. The hand, fingers, `end_effector_frame` branch and its gazebo block are removed; a header names the source. Meshes are referenced in `robots/franka_panda/meshes`, not copied. The original Panda URDFs are still rejected by the v1 parser.
+- Package move: the whole `urdf2dt/` package now lives at `urdf2dt-core/urdf2dt/` (`git mv`), with the import name unchanged, so the 58 importers did not change. Path lookups that counted from the package were fixed (runtime assets, git provenance, the manual on the welcome page, and the code fingerprint in `research/ablations.py`). `pyproject.toml`, the Windows PyInstaller spec, `app.py`, five scripts and one test were updated. The Qt UI moved with the package and stays legacy until phase 5. `mypy` is clean on the moved package.
+- The editable link for `.venv-new` (`Lib/site-packages/urdf2dt_source.pth`) now points at `urdf2dt-core`. This is an environment file, not in git; no package was installed.
+- Current-app bugs from plan section 4c as strict expected failures in `tests/test_current_app_bugs.py` (4 xfail). Each xfail is limited to the failure expected today.
+- CI workflow `.github/workflows/tests.yml`: macOS (Python 3.12) added to the Ubuntu and Windows matrix.
 - Empty layout created: `urdf2dt-core/` (model, kinematics, dynamics, simulation, collision, analysis, reports, storage), `urdf2dt-api/`, `urdf2dt-web/`, `urdf2dt-desktop/`. Each has a README only.
-- Test result after these changes: 409 passed, 4 xfailed (`.venv-new`, Windows 11 only).
+- Cleanup proposal (step 7): `outputs/tmp` is 28.7 GB (28,708,001,350 bytes) and is the only large leftover. The rest of `outputs` is about 5 MB. `.venv` (1.92 GB) stays because `.venv-new` links to it. Nothing more was deleted.
 
-**Not done**
-- Step 4: move the DH kernel into `urdf2dt-core/model/`. Stopped. `urdf2dt/dh/` (1,269 lines) imports `urdf2dt.kinematics`, `urdf2dt.config`, `urdf2dt._numeric`, `urdf2dt._transforms` and `urdf2dt.logging_config`, and 58 files import `urdf2dt.dh`. Moving it cleanly means also moving or re-homing those shared modules, which changes the package layout. Needs an owner decision.
-- Panda reference: every Panda URDF in `robots/` is rejected by the v1 parser (branching hand links or mimic joints). A serial-only Panda would be a derived file; needs an owner decision.
-- CI on macOS and Windows: not run (no push, no remote decision).
-- Mypy step in CI was not run locally.
+**Test result**: 411 passed, 4 xfailed with `.venv-new` on Windows 11 (407 passed before the work started, plus 3 snapshot tests for UR5, SCARA and Panda and 1 Panda structure test).
 
-**Next (not started; phase 1 needs owner OK)**
-- Owner decisions: DH kernel move strategy, Panda reference file, GitHub account name.
+**Caveats, not blocking phase 0 completion**
+- `outputs/tmp` (28.7 GB) is still in place. The Recycle Bin on D: is capped at 34,211 MB, so it cannot be moved there in one go. A permanent delete needs the owner's explicit approval.
+- CI is untested on all three systems. Nothing was pushed, and the repository has an `origin` remote that this work did not add. The GitHub account name is still to be given.
+- The Windows application in `Windows Application/` was not rebuilt from the moved package.
+- Docs and README still mention the old `urdf2dt/` folder in places; not updated in phase 0.
+
+**Next**: phase 1 (storage and project model) waits for the owner's OK.
 
 **Open questions**
-- Which Panda reference to use (serial-only derived file, or drop Panda from phase 0).
-- How to move the DH kernel while keeping `urdf2dt.dh` working for the 58 importers.
-- Whether to commit the phase 0 changes to `preserve/app-build-2026-11-15` or a new branch.
+- Permanent delete of `outputs/tmp`: approve or keep.
+- GitHub account name, and whether to push phase 0 for CI.
+- Whether to keep the baseline and phase-0 commits on `preserve/app-build-2026-11-15` or move them to a new branch.
