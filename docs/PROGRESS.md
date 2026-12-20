@@ -109,3 +109,10 @@
 
 - `tests/test_kinematics_properties.py` (15): the Jacobian (all 6 rows) equals central differences of `fk_urdf` on UR5, SCARA and Panda serial, step 1e-6, absolute tolerance 1e-7 per entry. Standard-DH FK equals the URDF FK at 30 random configurations per robot, absolute tolerance 1e-9.
 - FK then IK returns the pose (1e-6 m, 1e-6 rad) and the closed-form planar 2R check are in `tests/test_inverse_kinematics.py` (step 1).
+
+## Phase 2 — step 5: Pinocchio cross-check (partial: not installed, test skipped)
+
+- Install attempt: `uv pip install pin` into `.venv312` failed. `pin` 3.4.0 (the version uv chose) has no Windows wheel, so it built from source and the CMake build failed. A wheel-only check shows `pin` 3.7.0 has wheels only for Linux x86_64 and aarch64 and macOS, not Windows. Nothing was installed and no build tools were added.
+- `requirements/py312-full.in` and the lock are NOT changed. Adding `pin` now would make the Windows job of `pip install -r requirements/py312-full.lock.txt` fail. A marker such as `pin; sys_platform != "win32"` would fit Linux and macOS, but that lock was not verified here, so it is left for a run on those systems.
+- `tests/test_pinocchio_crosscheck.py` is written and skips with `pytest.importorskip("pinocchio")` when the package is missing. It compares the tool pose (fk_urdf) and the 6 x n Jacobian with Pinocchio for UR5, SCARA and Panda serial at 1e-9 absolute, at 10 random configurations each. Pinocchio's continuous joints (cos, sin) are mapped. **The test has not been run**: it needs `pin` installed.
+- Pinocchio optional IK backend: not built (depends on the same install).
