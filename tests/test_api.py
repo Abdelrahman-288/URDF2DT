@@ -212,7 +212,7 @@ def test_workspace_returns_a_capped_cloud(api, ur5_id):
 
 
 def test_dynamics_matches_core(api):
-    """Panda has inertial data in its URDF; the UR5 sample has none, so its mass matrix is zero."""
+    """Panda has inertial data in its URDF, as does the UR5 sample (thesis values)."""
     panda = open_robot(PANDA)
     rid = api.post("/api/robots", json={"path": str(PANDA)}).json()["id"]
     q, qd, qdd = np.array([0.3, -0.6, 0.2, -1.8, 0.4, 1.4, 0.6]), np.full(7, 0.2), np.full(7, 0.1)
@@ -226,10 +226,10 @@ def test_dynamics_matches_core(api):
     assert np.max(np.abs(np.asarray(body["forward_dynamics"]) - qdd)) < 1e-6
 
 
-def test_forward_dynamics_on_massless_sample_is_reported_not_crashed(api, ur5_id):
+def test_forward_dynamics_on_sample_with_thesis_inertia(api, ur5_id):
     response = api.post(f"/api/robots/{ur5_id}/dynamics", json={"q": Q0, "tau": [0.0] * 6})
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "singular_mass_matrix"
+    assert response.status_code == 200
+    assert len(response.json()["forward_dynamics"]) == 6
 
 
 def test_dynamics_defaults_and_length_check(api, ur5_id):

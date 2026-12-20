@@ -165,7 +165,7 @@ All in `pytest -m benchmark`. Measured values:
 
 **Open questions**
 - UR5 tensors are cylinder estimates from the thesis, not measured. A measured or identified set would replace them; the mapping stays the same. Kovincic et al. (2019) and Raviola et al. (2021) could not be read: research.jku.at returned 403 and iris.polito.it returned 403 for the PDF. The thesis convention is confirmed by its eq. (3.8): the tensor is about the centre of mass Gi.
-- The UR5 sample in the app has no inertia; whether to add the thesis values to it is the owner's decision (not done).
+- The UR5 sample in the app now carries the thesis inertials (added on the owner's OK). Its dynamics are no longer zero; the tensors are cylinder estimates, see robots/ur5/README.md.
 - The energy test now runs in about 16 s (earlier 5 min, before the phase 5 faster mass matrix); it passes.
 - The Panda URDF's `panda_link8` has no inertial (treated as massless, warned).
 
@@ -288,4 +288,4 @@ Built by Haiku, one topic per commit, on `preserve/app-build-2026-11-15`. Not pu
 - macOS and Linux: CI runs and a real run of the portable build; the notarisation and code signing for macOS and Windows are release work.
 - Rust and Tauri: not installed (owner approval still needed; not attempted).
 - Version string stays `1.0.0-dev` until the tag.
-- UR5 sample has no inertia data, so its dynamics are zero (an open question from phase 5, unchanged).
+- UR5 sample had no inertia data (dynamics were zero). Resolved in phase 3 follow-up: the sample now carries the thesis inertials (estimates, not measured).

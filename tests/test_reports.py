@@ -67,11 +67,13 @@ def test_content_records_inputs_versions_and_results(robot):
 
 
 def test_validation_reports_the_missing_inertia_of_the_sample(robot):
-    # robots/ur5/ur5_serial.urdf has no <inertial>: its mass matrix is zero, and the report says so.
+    # robots/ur5/ur5_serial.urdf carries thesis inertials (phase 3), so the mass matrix is no longer zero.
     content = build_content(robot, Q, versions=_versions())
     validation = content.sections[-1]
-    assert dict(validation.items)["Status"] == "not passed"
-    assert any("positive definite" in note for note in validation.notes)
+    assert dict(validation.items)["Status"] == "passed with warnings"
+    # Only the massless base_link and tool0 are still warned about; the six arm links have inertia.
+    assert len(validation.notes) == 2
+    assert all("inertial_missing" in note for note in validation.notes)
 
 
 def test_degrees_and_precision_are_chosen(robot):

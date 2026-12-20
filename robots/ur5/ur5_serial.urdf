@@ -3,12 +3,12 @@
 <robot name="ur5_serial">
   <link name="world" />
   <link name="base_link" />
-  <link name="shoulder_link" />
-  <link name="upper_arm_link" />
-  <link name="forearm_link" />
-  <link name="wrist_1_link" />
-  <link name="wrist_2_link" />
-  <link name="wrist_3_link" />
+  <link name="shoulder_link"><inertial><origin xyz="0.0 0.00193 -0.02561" rpy="0 0 0"/><mass value="3.7"/><inertia ixx="0.0067" ixy="0.0" ixz="0.0" iyy="0.0067" iyz="0.0" izz="0.0064"/></inertial></link>
+  <link name="upper_arm_link"><inertial><origin xyz="0.0 -0.02249 0.2125" rpy="0 0 0"/><mass value="8.393"/><inertia ixx="0.3564" ixy="0.0" ixz="0.0" iyy="0.3553" iyz="0.0" izz="0.0149"/></inertial></link>
+  <link name="forearm_link"><inertial><origin xyz="0.0 0.01035 0.24225" rpy="0 0 0"/><mass value="2.33"/><inertia ixx="0.0551" ixy="0.0" ixz="0.0" iyy="0.0546" iyz="-0.0034" izz="0.0025"/></inertial></link>
+  <link name="wrist_1_link"><inertial><origin xyz="0.0 0.0912 0.01634" rpy="0 0 0"/><mass value="1.219"/><inertia ixx="0.0012" ixy="0.0" ixz="0.0" iyy="0.0012" iyz="0.0" izz="0.0009"/></inertial></link>
+  <link name="wrist_2_link"><inertial><origin xyz="0.0 0.01634 0.09285" rpy="0 0 0"/><mass value="1.219"/><inertia ixx="0.0012" ixy="0.0" ixz="0.0" iyy="0.0009" iyz="0.0" izz="0.0012"/></inertial></link>
+  <link name="wrist_3_link"><inertial><origin xyz="0.0 0.083459 0.0" rpy="0 0 0"/><mass value="0.1879"/><inertia ixx="0.0001" ixy="0.0" ixz="0.0" iyy="0.0001" iyz="0.0" izz="0.0001"/></inertial></link>
   <link name="tool0" />
   <joint name="world_joint" type="fixed">
     <parent link="world" />

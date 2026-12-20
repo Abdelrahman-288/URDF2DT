@@ -66,7 +66,8 @@ def test_ur5_fixture_provenance_and_retained_joint_fields():
     upstream = (folder / "ur5_upstream.urdf").read_bytes()
     derived = (folder / "ur5_serial.urdf").read_bytes()
     assert sha256(upstream).hexdigest() == "cede880fc2a987ef9dd23bbcda3e0ad1e7b1df8b58d638d100cfbff8ebc806cb"
-    assert sha256(derived).hexdigest() == "2dc91dafb13f23beadb867f81880db1de4baa963973e768521ab7abbc5314882"
+    # Changed in phase 3: the sample now carries the thesis UR5 inertials (see tests/test_dynamics_reference.py).
+    assert sha256(derived).hexdigest() == "6810b6420ce67b69c1a4b2bc3efa57550a8812f69e2637f10ea7c4a71fa873e0"
     source_joints = {j.attrib["name"]: j for j in fromstring(upstream, forbid_dtd=True).findall("joint")}
     for joint in fromstring(derived, forbid_dtd=True).findall("joint"):
         original = source_joints[joint.attrib["name"]]

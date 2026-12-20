@@ -2,7 +2,8 @@
 
 Reference data
 - Panda: the inertial data in robots/panda/panda_serial.urdf (Franka's published URDF values).
-- UR5: the URDF has no <inertial>. Masses (3.7, 8.393, 2.33, 1.219, 1.219, 0.1879 kg) and
+- UR5: robots/ur5/ur5_serial.urdf carries the thesis values below (test checks they match the
+  mapping). Masses (3.7, 8.393, 2.33, 1.219, 1.219, 0.1879 kg) and
   centres of mass come from Politecnico di Torino, "Dynamic parameters identification of a UR5",
   Tables 2.3 and 2.4 (masses agree with the Universal Robots article). Table 2.4 inertia tensors
   are cylinder-model estimates, not measurements, given in the UR default DH frame of each link.
@@ -15,7 +16,6 @@ Tolerances are stated per test. MuJoCo runs with armature, damping and friction 
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import numpy as np
@@ -81,27 +81,13 @@ def _ur5_link_inertials():
         urdf_frame = urdf_frame @ urdf_joints[i]
         m = np.linalg.inv(urdf_frame) @ dh_frame
         R, t = m[:3, :3], m[:3, 3]
-        out.append((R @ np.array(UR5_COM_DH[i]) + t, R @ UR5_INERTIA_DH[i] @ R.T))
+        out.append((np.round(R @ np.array(UR5_COM_DH[i]) + t, 6), np.round(R @ UR5_INERTIA_DH[i] @ R.T, 6)))
     return out
 
 
-def _ur5_with_inertials(tmp_path) -> str:
-    text = (ROOT / "robots/ur5/ur5_serial.urdf").read_text(encoding="utf-8")
-    for link, mass, (com, inertia) in zip(LINKS, UR5_MASS, _ur5_link_inertials()):
-        block = (f'<link name="{link}"><inertial><origin xyz="{com[0]} {com[1]} {com[2]}" rpy="0 0 0"/>'
-                 f'<mass value="{mass}"/><inertia ixx="{inertia[0, 0]}" ixy="{inertia[0, 1]}" '
-                 f'ixz="{inertia[0, 2]}" iyy="{inertia[1, 1]}" iyz="{inertia[1, 2]}" '
-                 f'izz="{inertia[2, 2]}"/></inertial></link>')
-        text, count = re.subn(rf'<link name="{link}"\s*/>', block, text)
-        assert count == 1, link
-    path = tmp_path / "ur5_inertial.urdf"
-    path.write_text(text, encoding="utf-8")
-    return str(path)
-
-
 @pytest.fixture(scope="module")
-def ur5(tmp_path_factory):
-    return open_robot(_ur5_with_inertials(tmp_path_factory.mktemp("ur5")))
+def ur5():
+    return open_robot(ROOT / "robots/ur5/ur5_serial.urdf")
 
 
 @pytest.fixture(scope="module")
@@ -132,6 +118,15 @@ def engine(robot):
     mujoco_adapter = pytest.importorskip("urdf2dt.dynamics.mujoco_adapter")
     pytest.importorskip("mujoco")
     return mujoco_adapter.MuJoCoDynamics(robot)
+
+
+def test_ur5_sample_carries_the_thesis_inertials(ur5):
+    """The sample file holds the mapped thesis values (see _ur5_link_inertials)."""
+    for link, (com, inertia), mass in zip(LINKS, _ur5_link_inertials(), UR5_MASS):
+        inertial = ur5.tree.inertia_of(link)
+        assert inertial.mass == pytest.approx(mass, abs=0)
+        assert np.allclose(inertial.com, com, atol=1e-6)
+        assert np.allclose(inertial.inertia_matrix(), inertia, atol=1e-6)
 
 
 def test_ur5_loads_published_masses(ur5):

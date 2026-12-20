@@ -30,7 +30,8 @@ are never fetched, loaded or executed by the validator.
 Modifications from the original are explicit:
 
 - Removed the `base` and `ee_link` auxiliary leaves and their fixed joints.
-- Removed visual, collision, inertial, transmission, dynamics and Gazebo content.
+- Removed visual, collision, transmission, dynamics and Gazebo content.
+- Added `<inertial>` to each link (phase 3): masses and centres of mass from Politecnico di Torino, "Dynamic parameters identification of a UR5", Tables 2.3 and 2.4, with the link tensors mapped into the URDF link frames. Tables 2.4 values are cylinder-model estimates, not measurements. See `docs/PROGRESS.md`.
 - Kept every selected joint's name, type, parent, child, origin, axis and limits
   unchanged. No angle, offset, axis or joint-limit values were adjusted.
 - Renamed the robot `ur5_serial` and formatted the resulting XML.
