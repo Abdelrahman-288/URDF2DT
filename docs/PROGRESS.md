@@ -88,3 +88,10 @@
 - Orientation error uses atan2 on the skew part. arccos of the trace stalled at about 1.5e-8 rad near zero angle (found by SCARA tests).
 - Tests: `tests/test_inverse_kinematics.py` (33). Batched FK and Jacobian equal the scalar code at 1e-12. FK then IK returns the pose at 1e-6 m and 1e-6 rad (UR5, SCARA, Panda serial). Panda: solutions are within limits, distinct, and sorted by distance from the seed. Planar 2R equals the closed form at 1e-7 rad (both elbows, seed ranking, a limit that removes one elbow, unreachable target).
 - Test result in `.venv312`: 833 passed, 4 xfailed (800 + 33); snapshots unchanged; `mypy` clean.
+
+## Phase 2 — step 2: manipulability and singularity (done)
+
+- New `urdf2dt/analysis/manipulability.py`: `manipulability(J)` gives Yoshikawa w, condition number sigma_max / sigma_min (inf at sigma_min = 0), the smallest singular value and a singular flag. The flag is `sigma_min < SINGULAR_THRESHOLD = 1e-3`. The threshold is on the 6 x n Jacobian, whose rows mix metres and radians; this is stated in the module docstring. For fewer joints than 6 (SCARA), w is the product of the n singular values, which equals sqrt(det(J^T J)).
+- `Robot.manipulability(q)` returns `Manipulability`. `manipulability_batch` does the same for (N, 6, n) stacks.
+- Tests: `tests/test_manipulability.py` (11). Yoshikawa equals sqrt(det(J J^T)) at 1e-9 relative (UR5). SCARA equals sqrt(det(J^T J)) at 1e-9. Planar 2R equals the closed form l1 sqrt(1 + (l2 sin q2)^2) at 1e-9 for five q2. The UR5 wrist singularity (wrist-2 at zero) is flagged; a generic pose is not. The batch equals the single pose at 1e-12.
+- Note for the record: a planar 2R arm's 6-row Jacobian never loses rank (the angular z row keeps it full rank), so the planar singularities are position-only; the test uses the 6-row case.
