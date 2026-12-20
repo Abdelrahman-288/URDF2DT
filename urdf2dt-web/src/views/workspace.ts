@@ -1,7 +1,7 @@
 import { ApiError, DhRow } from "../lib/api";
 import { angleFromUnit, angleToUnit, coordinateUnit, formatAngle, formatNumber } from "../lib/format";
 import { button, esc, stateBlock, table } from "../ui/dom";
-import { createViewport, Viewport } from "../viewport/scene";
+import type { Viewport } from "../viewport/scene";
 import { errorState, linkCountLine, Mount, needRobot } from "./context";
 
 /** Workspace: viewport with robot and frames, joint sliders, DH table and the structure summary. */
@@ -167,6 +167,9 @@ export const mountWorkspace: Mount = (root, ctx) => {
       root.querySelector('[data-role="warnings"]')!.innerHTML = warnings
         ? `<p class="notice">${warnings} import warnings and inertia notes. See Structure.</p>` : "";
       const viewportEl = root.querySelector<HTMLElement>('[data-role="viewport"]')!;
+      // three.js is loaded when a robot is shown, so the start page and the other screens stay small.
+      const { createViewport } = await import("../viewport/scene");
+      if (disposed) return;
       viewport = createViewport(viewportEl);
       const visualResult = await viewport.setVisuals(visuals.visuals, (u) => u);
       setStatus(`${visualResult.meshes} meshes${visualResult.simplified ? `, ${visualResult.simplified} simplified` : ""} · ${robot.dof} joints`);
