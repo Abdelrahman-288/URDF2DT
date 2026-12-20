@@ -54,7 +54,7 @@ export interface DynamicsResponse {
   inverse_dynamics_Nm?: number[]; forward_dynamics?: number[];
 }
 export interface WorkspaceResponse {
-  count: number; points_m: number[][]; points_returned: number;
+  count: number; points_m: number[][]; points_returned: number; manipulability_points: number[];
   manipulability: { min: number; median: number; max: number }; singular_fraction: number; reach_m: number;
 }
 export interface FramesResponse { links: Array<{ name: string; matrix: number[][] }>; dh: Array<{ name: string; matrix: number[][] }> }
