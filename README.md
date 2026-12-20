@@ -14,9 +14,12 @@ Mobile robots, drones, simulation and collision are on the roadmap, not in this 
 
 ## Install from source
 
-You need Python 3.12, Node.js 20 or later, and git. The steps below take about **TIME_TO_FILL
-minutes** on the development computer (Windows 11, a warm package cache, 100 Mbit/s); times on
-your computer will differ.
+You need Python 3.12, Node.js 20 or later, and git. Run `py -0p` on Windows to see the Python
+versions the launcher knows; if 3.12 is not in the list, install it from python.org first (or
+`uv python install 3.12`) and use its `python.exe` path in place of `py -3.12`.
+
+The package install took about **11 minutes** in a fresh clone on the development computer (Windows 11,
+empty pip cache). The web build takes about 40 seconds. Times on your computer will differ.
 
 **Windows (PowerShell):**
 
@@ -46,7 +49,8 @@ python3.12 -m venv .venv312
 macOS and Linux are not tested for 1.0 yet; see [BUILD.md](urdf2dt-desktop/BUILD.md).
 
 The lock file pins every package the tests and the app use. It is large because it also holds
-the research and notebook tools. A lighter environment is not yet made for 1.0.
+the research and notebook tools (Qt, VTK, Jupyter), and that is most of the install time. A lighter
+environment is not yet made for 1.0.
 
 ## Run the app
 
