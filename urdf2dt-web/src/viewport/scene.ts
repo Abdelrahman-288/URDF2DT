@@ -141,7 +141,13 @@ export function createViewport(container: HTMLElement): Viewport {
       } else if (visual.kind === "mesh" && visual.url) {
         meshes++;
         const response = await fetch(meshUrl(visual.url));
-        if (response.ok) {
+        if (response.ok && (visual.format === "obj" || visual.format === "dae")) {
+          // Loaded on first use, so the OBJ and COLLADA loaders stay out of the main bundle.
+          const { parseTextMesh } = await import("./meshes");
+          const parsed = parseTextMesh(visual.format, await response.text(), material);
+          if (parsed.simplified) simplified++;
+          origin.add(parsed.object);
+        } else if (response.ok) {
           if (response.headers.get("X-Simplified") === "true") simplified++;
           const geometry = loader.parse(await response.arrayBuffer());
           origin.add(new THREE.Mesh(geometry, material));

@@ -60,7 +60,7 @@ export interface WorkspaceResponse {
 export interface FramesResponse { links: Array<{ name: string; matrix: number[][] }>; dh: Array<{ name: string; matrix: number[][] }> }
 export interface Visual {
   link: string; kind: "mesh" | "box" | "cylinder" | "sphere" | "unsupported"; origin_xyz_m: number[]; origin_rpy_rad: number[];
-  size_m: number[]; note: string; url?: string;
+  size_m: number[]; note: string; url?: string; format?: "stl" | "obj" | "dae";
 }
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
