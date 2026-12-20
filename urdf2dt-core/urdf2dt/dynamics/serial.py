@@ -115,8 +115,8 @@ def _rnea(dyn: SerialDynamics, frames: tuple[np.ndarray, np.ndarray], qd: np.nda
 
     # Backward pass: forces and couples transmitted to each link from its parent.
     tau = np.zeros(dyn.dof)
-    f_next = np.zeros(3)
-    n_next = np.zeros(3)
+    f_next: np.ndarray = np.zeros(3)
+    n_next: np.ndarray = np.zeros(3)
     motion = dyn.dof
     for k in range(n, 0, -1):
         i = k - 1
