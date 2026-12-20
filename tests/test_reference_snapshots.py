@@ -36,3 +36,13 @@ def test_kernel_reproduces_reference_snapshot(name):
     assert expected["source"] == ROBOTS[name]
     assert (Path(__file__).resolve().parents[1] / expected["source"]).exists()
     _compare(snapshot(expected["source"]), expected)
+
+
+def test_panda_serial_is_a_serial_arm_to_the_flange():
+    from urdf2dt.pipeline import generate_automatic_model
+
+    result = generate_automatic_model(Path(__file__).resolve().parents[1] / ROBOTS["panda"])
+    assert result.chain.base_link == "world"
+    assert result.chain.tip_link == "panda_link8"
+    assert len(result.automatic_model.rows) == 7
+    assert "panda_hand" not in {j.child_link for j in result.chain.joints}

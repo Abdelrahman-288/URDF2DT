@@ -21,11 +21,12 @@ ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT_DIR = Path(__file__).resolve().parent / "snapshots"
 ABS_TOL = 1e-12
 
-# Robot name -> URDF path under the repository root. Panda is not listed:
-# every Panda URDF in robots/ has a branch or mimic joint that the v1 parser rejects.
+# Robot name -> URDF path under the repository root. The Panda entry is a serial-only
+# derived file (robots/panda/panda_serial.urdf); the original Panda URDFs are rejected by the v1 parser.
 ROBOTS = {
     "ur5": "robots/ur5/ur5_serial.urdf",
     "scara": "robots/scara/scara_rrpr.urdf",
+    "panda": "robots/panda/panda_serial.urdf",
 }
 SEEDS = (1, 2, 3)
 
