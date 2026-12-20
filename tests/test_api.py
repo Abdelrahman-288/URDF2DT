@@ -299,3 +299,34 @@ def test_web_ui_is_served_at_root_when_built(tmp_path):
 
 def test_no_web_ui_without_a_build(api):
     assert api.get("/").status_code == 404
+
+
+def _mesh_robot(tmp_path, name: str, text: str):
+    (tmp_path / "meshes").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "meshes" / name).write_bytes(text.encode("utf-8"))
+    urdf = tmp_path / "robot.urdf"
+    urdf.write_text(
+        '<robot name="m"><link name="base"/>'
+        f'<link name="arm"><visual><geometry><mesh filename="meshes/{name}"/></geometry></visual></link>'
+        '<joint name="j" type="revolute"><parent link="base"/><child link="arm"/><axis xyz="0 0 1"/>'
+        '<limit lower="-1" upper="1" effort="1" velocity="1"/></joint></robot>',
+        encoding="utf-8",
+    )
+    return urdf
+
+
+def test_obj_and_dae_meshes_are_served_as_they_are(api, tmp_path):
+    obj = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
+    urdf = _mesh_robot(tmp_path, "part.obj", obj)
+    rid = api.post("/api/robots", json={"path": str(urdf)}).json()["id"]
+    visual = next(v for v in api.get(f"/api/robots/{rid}/visuals").json()["visuals"] if v["kind"] == "mesh")
+    assert visual["format"] == "obj"
+    response = api.get(visual["url"])
+    assert response.status_code == 200 and response.text == obj
+    assert response.headers["X-Simplified"] == "false"
+
+    urdf = _mesh_robot(tmp_path / "dae", "part.dae", "<COLLADA/>")
+    rid = api.post("/api/robots", json={"path": str(urdf)}).json()["id"]
+    visual = next(v for v in api.get(f"/api/robots/{rid}/visuals").json()["visuals"] if v["kind"] == "mesh")
+    assert visual["format"] == "dae"
+    assert api.get(visual["url"]).headers["content-type"].startswith("model/vnd.collada+xml")

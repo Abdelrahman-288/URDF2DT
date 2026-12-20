@@ -366,6 +366,7 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
                                     "origin_rpy_rad": list(v.origin_rpy), "size_m": list(v.size), "note": v.note}
             if v.kind == "mesh":
                 item["url"] = f"/api/robots/{rid}/meshes/{mesh_index}"
+                item["format"] = (v.mesh_path.suffix.lower() if v.mesh_path else ".stl")[1:]
                 mesh_index += 1
             items.append(item)
         return {"visuals": items, "units": {"origin_xyz": "m", "origin_rpy": "rad", "size": "m"}}
@@ -378,6 +379,10 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         path = meshes[index].mesh_path
         if path is None:
             raise ApiError(404, "unknown_mesh", "The mesh file is missing.")
+        if path.suffix.lower() != ".stl":
+            # OBJ and COLLADA are parsed and simplified in the browser (three.js loaders); the bytes go as they are.
+            media = "model/vnd.collada+xml" if path.suffix.lower() == ".dae" else "text/plain"
+            return Response(content=path.read_bytes(), media_type=media, headers={"X-Simplified": "false"})
         triangles = read_stl(path.read_bytes())
         simplified = simplify(triangles, MAX_TRIANGLES)
         return Response(content=write_stl(simplified), media_type="model/stl",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from defusedxml import ElementTree as SafeET
 
@@ -25,6 +26,9 @@ def _floats(text: str | None, default: tuple[float, ...]) -> tuple[float, ...]:
     return default if not text else tuple(float(v) for v in text.split())
 
 
+MESH_SUFFIXES = {".stl", ".obj", ".dae"}
+
+
 def read_visuals(content: bytes, urdf_path: Path | None, links: tuple[str, ...]) -> tuple[Visual, ...]:
     """Every <visual> of the given links, in document order. Missing or unknown geometry is reported in ``note``."""
     root = SafeET.fromstring(content, forbid_dtd=True, forbid_entities=True, forbid_external=True)
@@ -42,7 +46,7 @@ def read_visuals(content: bytes, urdf_path: Path | None, links: tuple[str, ...])
             child = None if geometry is None else next(iter(geometry), None)
             if child is None:
                 continue
-            base = dict(link=name, origin_xyz=xyz[:3], origin_rpy=rpy[:3])
+            base: dict[str, Any] = dict(link=name, origin_xyz=xyz[:3], origin_rpy=rpy[:3])
             if child.tag == "box":
                 found.append(Visual(kind="box", size=_floats(child.get("size"), (0.0, 0.0, 0.0)), **base))
             elif child.tag == "cylinder":
@@ -52,8 +56,8 @@ def read_visuals(content: bytes, urdf_path: Path | None, links: tuple[str, ...])
             elif child.tag == "mesh":
                 filename = child.get("filename", "")
                 path = _mesh_file(filename, urdf_path)
-                if path is None or path.suffix.lower() != ".stl":
-                    found.append(Visual(kind="unsupported", note=f"mesh {filename} is not an STL file or is missing", **base))
+                if path is None or path.suffix.lower() not in MESH_SUFFIXES:
+                    found.append(Visual(kind="unsupported", note=f"mesh {filename} is not an STL, OBJ or DAE file, or is missing", **base))
                 else:
                     found.append(Visual(kind="mesh", mesh_path=path, **base))
     return tuple(found)
