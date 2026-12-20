@@ -20,6 +20,7 @@ from urdf2dt.dynamics.inertia import LinkInertia, usable
 from urdf2dt.kinematics import urdf_link_transforms
 
 GRAVITY_BASE = np.array([0.0, 0.0, -9.81])
+Vec = Sequence[float] | np.ndarray
 
 
 @dataclass(frozen=True)
@@ -56,14 +57,14 @@ class SerialDynamics:
         )
 
 
-def rnea(dyn: SerialDynamics, q: Sequence[float], qd: Sequence[float], qdd: Sequence[float],
+def rnea(dyn: SerialDynamics, q: Vec, qd: Vec, qdd: Vec,
          *, gravity: bool = True) -> np.ndarray:
     """Joint torques (or forces) for accelerations ``qdd``: tau = M qdd + C qd + g.
 
     With ``gravity=False`` the gravity term is dropped; with ``qd=0, qdd=0`` the result is g(q).
     """
     q, qd, qdd = _vector(q, dyn.dof, "q"), _vector(qd, dyn.dof, "qd"), _vector(qdd, dyn.dof, "qdd")
-    frames = [np.asarray(T, dtype=float) for T in urdf_link_transforms(dyn.chain, q)]
+    frames = [np.asarray(T, dtype=float) for T in urdf_link_transforms(dyn.chain, q.tolist())]
     n = len(dyn.chain.joints)
     origins = [T[:3, 3] for T in frames]
     rotations = [T[:3, :3] for T in frames]
@@ -128,7 +129,7 @@ def rnea(dyn: SerialDynamics, q: Sequence[float], qd: Sequence[float], qdd: Sequ
     return tau
 
 
-def mass_matrix(dyn: SerialDynamics, q: Sequence[float]) -> np.ndarray:
+def mass_matrix(dyn: SerialDynamics, q: Vec) -> np.ndarray:
     """M(q) by RNEA column by column: column i is tau(q, 0, e_i) without gravity."""
     dof = dyn.dof
     M = np.zeros((dof, dof))
@@ -140,32 +141,32 @@ def mass_matrix(dyn: SerialDynamics, q: Sequence[float]) -> np.ndarray:
     return M
 
 
-def gravity_torque(dyn: SerialDynamics, q: Sequence[float]) -> np.ndarray:
+def gravity_torque(dyn: SerialDynamics, q: Vec) -> np.ndarray:
     """g(q): torques that hold the chain at rest against gravity."""
     zero = np.zeros(dyn.dof)
     return rnea(dyn, q, zero, zero, gravity=True)
 
 
-def coriolis_torque(dyn: SerialDynamics, q: Sequence[float], qd: Sequence[float]) -> np.ndarray:
+def coriolis_torque(dyn: SerialDynamics, q: Vec, qd: Vec) -> np.ndarray:
     """C(q, qd) qd: Coriolis and centrifugal torques (no gravity)."""
     zero = np.zeros(dyn.dof)
     return rnea(dyn, q, qd, zero, gravity=False)
 
 
-def inverse_dynamics(dyn: SerialDynamics, q, qd, qdd) -> np.ndarray:
+def inverse_dynamics(dyn: SerialDynamics, q: Vec, qd: Vec, qdd: Vec) -> np.ndarray:
     return rnea(dyn, q, qd, qdd, gravity=True)
 
 
-def forward_dynamics(dyn: SerialDynamics, q, qd, tau) -> np.ndarray:
+def forward_dynamics(dyn: SerialDynamics, q: Vec, qd: Vec, tau: Vec) -> np.ndarray:
     """qdd = M^-1 (tau - C qd - g). Raises numpy.linalg.LinAlgError when M is singular."""
     tau = _vector(tau, dyn.dof, "tau")
     rhs = tau - coriolis_torque(dyn, q, qd) - gravity_torque(dyn, q)
     return np.linalg.solve(mass_matrix(dyn, q), rhs)
 
 
-def potential_energy(dyn: SerialDynamics, q: Sequence[float]) -> float:
+def potential_energy(dyn: SerialDynamics, q: Vec) -> float:
     """V(q) = -sum m_k g . c_k, with c_k the COM in the base frame."""
-    frames = [np.asarray(T, dtype=float) for T in urdf_link_transforms(dyn.chain, _vector(q, dyn.dof, "q"))]
+    frames = [np.asarray(T, dtype=float) for T in urdf_link_transforms(dyn.chain, _vector(q, dyn.dof, "q").tolist())]
     energy = 0.0
     for k in range(1, len(frames)):
         com = frames[k][:3, 3] + frames[k][:3, :3] @ dyn.coms[k - 1]
@@ -173,7 +174,7 @@ def potential_energy(dyn: SerialDynamics, q: Sequence[float]) -> float:
     return float(energy)
 
 
-def _vector(values: Sequence[float], size: int, name: str) -> np.ndarray:
+def _vector(values: Vec, size: int, name: str) -> np.ndarray:
     array = np.asarray(values, dtype=float)
     if array.shape != (size,):
         raise ValueError(f"{name} must have {size} values, got shape {array.shape}")

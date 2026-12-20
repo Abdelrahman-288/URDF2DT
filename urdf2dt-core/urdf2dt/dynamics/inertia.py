@@ -24,8 +24,8 @@ class LinkInertia:
     """Mass, centre of mass and 3x3 inertia about the centre of mass, all in the link frame."""
 
     mass: float
-    com: tuple[float, float, float]
-    inertia: tuple[tuple[float, float, float], ...]
+    com: tuple[float, ...]
+    inertia: tuple[tuple[float, ...], ...]
 
     def inertia_matrix(self) -> np.ndarray:
         return np.array(self.inertia, dtype=float)
@@ -91,10 +91,10 @@ def check_inertia(link: str, inertia: LinkInertia | None) -> tuple[URDFIssue, ..
 def usable(inertia: LinkInertia | None) -> LinkInertia:
     """The values used in the dynamics: zero for absent, invalid or negative-mass data."""
     if inertia is None:
-        return LinkInertia(0.0, (0.0, 0.0, 0.0), ((0.0,) * 3,) * 3)
+        return LinkInertia(0.0, (0.0, 0.0, 0.0), ((0.0, 0.0, 0.0),) * 3)
     values = np.concatenate([[inertia.mass], inertia.com, inertia.inertia_matrix().ravel()])
     if not np.all(np.isfinite(values)) or inertia.mass < 0:
-        return LinkInertia(0.0, (0.0, 0.0, 0.0), ((0.0,) * 3,) * 3)
+        return LinkInertia(0.0, (0.0, 0.0, 0.0), ((0.0, 0.0, 0.0),) * 3)
     return inertia
 
 
