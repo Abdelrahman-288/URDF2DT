@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UI = "http://127.0.0.1:5173/"
 PORT = 9333
 PANDA = (ROOT / "robots/panda/panda_serial.urdf").as_posix()
+SCARA = (ROOT / "robots/scara/scara_rrpr.urdf").as_posix()
 DEFAULT_BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -115,6 +116,11 @@ async def run(args) -> None:
             await page.js("document.querySelector('form[data-form=ws] button').click()")
             await settle(page, 5.0)
             await page.shot(out / "05-analysis.png")
+            await page.js("document.querySelector('input[name=view][value=\"2d\"]').click()")
+            await settle(page, 1.0)
+            await page.shot(out / "05b-analysis-2d.png")
+            await page.js("document.querySelector('input[name=view][value=\"3d\"]').click()")
+            await settle(page, 1.0)
 
             await page.js("location.hash = '#/structure'")
             await settle(page, 1.5)
@@ -150,6 +156,12 @@ async def run(args) -> None:
             await page.js(f"document.querySelector('#path-input').value = {json.dumps(PANDA)}; document.querySelector('form[data-form=open-path] button').click()")
             await settle(page, 5.0)
             await page.shot(out / "11-workspace-panda-meshes.png")
+
+            await page.js("location.hash = '#/start'")
+            await settle(page, 1.5)
+            await page.js(f"document.querySelector('#path-input').value = {json.dumps(SCARA)}; document.querySelector('form[data-form=open-path] button').click()")
+            await settle(page, 4.0)
+            await page.shot(out / "12-workspace-scara.png")
     finally:
         browser.terminate()
         shutil.rmtree(profile, ignore_errors=True)
