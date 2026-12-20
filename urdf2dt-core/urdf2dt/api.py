@@ -157,6 +157,15 @@ def open_robot(source: str | Path | URDFInput, *, base: str | None = None, tip: 
     )
 
 
+class TipChoiceError(ValueError):
+    """Several leaves below the base: the caller must pick one (``leaves``, sorted)."""
+
+    def __init__(self, base: str, leaves: list[str]):
+        self.base = base
+        self.leaves = sorted(leaves)
+        super().__init__(f"Choose tip= from the leaves below '{base}': {', '.join(self.leaves)}.")
+
+
 def _default_tip(tree: KinematicTree, base: str | None) -> str:
     """The single leaf below ``base`` (or below the first root); several leaves need an explicit tip."""
     start = base if base is not None else tree.roots[0]
@@ -169,7 +178,5 @@ def _default_tip(tree: KinematicTree, base: str | None) -> str:
             leaves.append(link)
         pending.extend(j.child for j in children)
     if len(leaves) != 1:
-        raise ValueError(
-            f"Choose tip= from the leaves below '{start}': {', '.join(sorted(leaves))}."
-        )
+        raise TipChoiceError(start, leaves)
     return leaves[0]

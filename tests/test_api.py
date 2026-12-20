@@ -85,6 +85,17 @@ def test_open_by_absolute_path(api):
     assert body["dof"] == 7 and body["base_link"] == "world"
 
 
+def test_several_leaves_ask_for_a_tip_and_the_tip_opens(api):
+    upstream = ROOT / "robots/ur5/ur5_upstream.urdf"
+    refused = api.post("/api/robots", json={"path": str(upstream)})
+    assert refused.status_code == 422
+    error = refused.json()["error"]
+    assert error["code"] == "invalid_input" and len(error["leaves"]) > 1
+    assert "tool0" in error["leaves"]
+    body = api.post("/api/robots", json={"path": str(upstream), "tip": "tool0"}).json()
+    assert body["tip_link"] == "tool0"
+
+
 def test_open_rejects_bad_requests(api, tmp_path):
     assert api.post("/api/robots", json={}).status_code == 422
     assert api.post("/api/robots", json={"sample": "ur5", "path": str(UR5)}).status_code == 422

@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from urdf2dt import Robot, open_robot
+from urdf2dt.api import TipChoiceError
 from urdf2dt.counts import link_count
 from urdf2dt.kinematics import dh_frame_transforms, urdf_link_transforms
 from urdf2dt.model.tree import URDFTreeError
@@ -168,7 +169,10 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
 
     @app.exception_handler(ValueError)
     async def _value_error(_: Request, exc: ValueError) -> JSONResponse:
-        return JSONResponse(status_code=422, content={"error": {"code": "invalid_input", "message": str(exc)}})
+        error: dict[str, Any] = {"code": "invalid_input", "message": str(exc)}
+        if isinstance(exc, TipChoiceError):
+            error["leaves"] = exc.leaves  # the UI offers these as the tip choice
+        return JSONResponse(status_code=422, content={"error": error})
 
     @app.exception_handler(np.linalg.LinAlgError)
     async def _singular(_: Request, exc: np.linalg.LinAlgError) -> JSONResponse:
