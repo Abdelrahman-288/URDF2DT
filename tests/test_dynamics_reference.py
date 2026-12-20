@@ -2,12 +2,13 @@
 
 Reference data
 - Panda: the inertial data in robots/panda/panda_serial.urdf (Franka's published URDF values).
-- UR5: the URDF has no <inertial>. Masses and centres of mass come from the Universal Robots
-  article "DH Parameters for calculations of kinematics and dynamics" (UR5 table: links 1-6 =
-  3.7, 8.393, 2.33, 1.219, 1.219, 0.1879 kg). That article gives NO inertia tensor for UR5, so
-  each link gets a stand-in inertia of a uniform solid sphere of radius 0.05 m (I = 0.4 m r^2).
-  The UR5 checks therefore test the algorithms, not the UR5 physics; the stand-in is applied to
-  both our code and MuJoCo.
+- UR5: the URDF has no <inertial>. Masses (3.7, 8.393, 2.33, 1.219, 1.219, 0.1879 kg) and
+  centres of mass come from Politecnico di Torino, "Dynamic parameters identification of a UR5",
+  Tables 2.3 and 2.4 (masses agree with the Universal Robots article). Table 2.4 inertia tensors
+  are cylinder-model estimates, not measurements, given in the UR default DH frame of each link.
+  They are mapped into the URDF link frames by the constant rotation and offset of
+  _ur5_link_inertials(). The UR5 checks test the algorithms on these values; they are not a
+  measured UR5 model. Both our code and MuJoCo use the same values.
 
 Tolerances are stated per test. MuJoCo runs with armature, damping and friction at 0.
 """
@@ -26,24 +27,71 @@ from urdf2dt.dynamics.serial import potential_energy, rnea
 pytestmark = pytest.mark.benchmark
 
 ROOT = Path(__file__).resolve().parents[1]
-UR5_PUBLISHED = {  # link -> (mass kg, centre of mass in the link frame, m)
-    "shoulder_link": (3.7, (0.0, -0.02561, 0.00193)),
-    "upper_arm_link": (8.393, (0.2125, 0.0, 0.11336)),
-    "forearm_link": (2.33, (0.15, 0.0, 0.0265)),
-    "wrist_1_link": (1.219, (0.0, -0.0018, 0.01634)),
-    "wrist_2_link": (1.219, (0.0, 0.0018, 0.01634)),
-    "wrist_3_link": (0.1879, (0.0, 0.0, -0.001159)),
-}
-SPHERE_RADIUS = 0.05
+LINKS = ["shoulder_link", "upper_arm_link", "forearm_link", "wrist_1_link", "wrist_2_link", "wrist_3_link"]
+# Thesis Table 2.3 (mass kg; centre of mass in the UR default DH frame i, m).
+UR5_MASS = [3.7, 8.393, 2.33, 1.219, 1.219, 0.1879]
+UR5_COM_DH = [(0.0, -0.02561, 0.00193), (0.2125, 0.0, 0.11336), (0.15, 0.0, 0.0265),
+              (0.0, -0.0018, 0.01634), (0.0, 0.0018, 0.01634), (0.0, 0.0, 0.001159)]
+# Thesis Table 2.4 (kg m^2 about the centre of mass, in DH frame i). Table 2.4 prints link 5 zz as
+# 0.009 and link 4 zz as 0.0.0009; 0.0009 is used for both, the only value that satisfies the
+# triangle inequality for these links.
+UR5_INERTIA_DH = [
+    np.diag([0.0067, 0.0064, 0.0067]),
+    np.diag([0.0149, 0.3564, 0.3553]),
+    np.array([[0.0025, 0.0, 0.0034], [0.0, 0.0551, 0.0], [0.0034, 0.0, 0.0546]]),
+    np.diag([0.0012, 0.0012, 0.0009]),
+    np.diag([0.0012, 0.0012, 0.0009]),
+    np.diag([0.0001, 0.0001, 0.0001]),
+]
+# UR default DH (Universal Robots article; thesis Table 2.2). Base rotated by Rz(pi) to match the URDF.
+UR_DH_D = [0.089159, 0.0, 0.0, 0.10915, 0.09465, 0.0823]
+UR_DH_A = [0.0, -0.425, -0.39225, 0.0, 0.0, 0.0]
+UR_DH_ALPHA = [np.pi / 2, 0.0, 0.0, np.pi / 2, -np.pi / 2, 0.0]
+
+
+def _homog(rot, xyz) -> np.ndarray:
+    m = np.eye(4)
+    m[:3, :3] = rot
+    m[:3, 3] = xyz
+    return m
+
+
+def _ur5_link_inertials():
+    """Thesis COM and inertia mapped into each URDF link frame at q = 0.
+
+    The UR default DH frame i and the URDF link frame i are fixed relative to link i, so the
+    map M_i = inv(URDF_i) @ Rz(pi) @ DH_i is the same for all q. Only the q = 0 map is used here
+    (the joint axes of both descriptions agree; the frame origins differ by the URDF offsets).
+    """
+    rz_pi = _homog(np.diag([-1.0, -1.0, 1.0]), [0.0, 0.0, 0.0])
+    c, s = 0.0, 1.0  # rpy (0, pi/2, 0)
+    ry90 = np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
+    urdf_joints = [
+        _homog(np.eye(3), [0, 0, 0.089159]), _homog(ry90, [0, 0.13585, 0]),
+        _homog(np.eye(3), [0, -0.1197, 0.425]), _homog(ry90, [0, 0, 0.39225]),
+        _homog(np.eye(3), [0, 0.093, 0]), _homog(np.eye(3), [0, 0, 0.09465]),
+    ]
+    dh_frame = rz_pi
+    urdf_frame = np.eye(4)
+    out = []
+    for i in range(6):
+        ca, sa = np.cos(UR_DH_ALPHA[i]), np.sin(UR_DH_ALPHA[i])
+        dh_link = np.array([[1, 0, 0, UR_DH_A[i]], [0, ca, -sa, 0], [0, sa, ca, UR_DH_D[i]], [0, 0, 0, 1]])
+        dh_frame = dh_frame @ dh_link
+        urdf_frame = urdf_frame @ urdf_joints[i]
+        m = np.linalg.inv(urdf_frame) @ dh_frame
+        R, t = m[:3, :3], m[:3, 3]
+        out.append((R @ np.array(UR5_COM_DH[i]) + t, R @ UR5_INERTIA_DH[i] @ R.T))
+    return out
 
 
 def _ur5_with_inertials(tmp_path) -> str:
     text = (ROOT / "robots/ur5/ur5_serial.urdf").read_text(encoding="utf-8")
-    for link, (mass, com) in UR5_PUBLISHED.items():
-        inertia = 0.4 * mass * SPHERE_RADIUS**2
+    for link, mass, (com, inertia) in zip(LINKS, UR5_MASS, _ur5_link_inertials()):
         block = (f'<link name="{link}"><inertial><origin xyz="{com[0]} {com[1]} {com[2]}" rpy="0 0 0"/>'
-                 f'<mass value="{mass}"/><inertia ixx="{inertia}" ixy="0" ixz="0" iyy="{inertia}" '
-                 f'iyz="0" izz="{inertia}"/></inertial></link>')
+                 f'<mass value="{mass}"/><inertia ixx="{inertia[0, 0]}" ixy="{inertia[0, 1]}" '
+                 f'ixz="{inertia[0, 2]}" iyy="{inertia[1, 1]}" iyz="{inertia[1, 2]}" '
+                 f'izz="{inertia[2, 2]}"/></inertial></link>')
         text, count = re.subn(rf'<link name="{link}"\s*/>', block, text)
         assert count == 1, link
     path = tmp_path / "ur5_inertial.urdf"
@@ -89,7 +137,7 @@ def engine(robot):
 def test_ur5_loads_published_masses(ur5):
     dyn = ur5._serial_dynamics()
     masses = {joint.child_link: m for joint, m in zip(ur5.chain.joints, dyn.masses)}
-    for link, (mass, _) in UR5_PUBLISHED.items():
+    for link, mass in zip(LINKS, UR5_MASS):
         assert masses[link] == pytest.approx(mass, abs=0)
     assert not [i for i in ur5.inertia_issues() if i.code != "inertial_missing"]
 

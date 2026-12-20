@@ -128,8 +128,11 @@
 
 **Step 0: reference data (chosen before code, plan 4f.3)**
 - Closed form, two-link planar arm: Spong, Hutchinson and Vidyasagar, *Robot Modeling and Control* (2006), two-link planar example in the Lagrangian dynamics chapter. Section number not checked offline. Used in `tests/test_dynamics_planar.py` at 1e-10 N m.
-- UR5 masses and centres of mass: Universal Robots, "DH Parameters for calculations of kinematics and dynamics" (article last modified 4 Oct 2018). UR5 links 1 to 6: 3.7, 8.393, 2.33, 1.219, 1.219, 0.1879 kg, with the CoM offsets in the joint frame. **The article gives no inertia tensor for UR5** (its inertia tables cover UR3e, UR5e, UR7e, UR8 Long, UR10e and larger). So UR5 uses a stand-in inertia: a uniform solid sphere of radius 0.05 m on each link. Results on UR5 test the algorithms, not the UR5 physics; both our code and MuJoCo use the same stand-in.
-- Published UR5 torques or identified inertias: none used. Found but not used: Raviola et al. (Politecnico di Torino) UR5 identification work, and Clochiatti et al. (2024) on the UR5e. Their full text was not read, so they are not cited as data.
+- UR5 masses and centres of mass: Universal Robots, "DH Parameters for calculations of kinematics and dynamics" (article last modified 4 Oct 2018). UR5 links 1 to 6: 3.7, 8.393, 2.33, 1.219, 1.219, 0.1879 kg, with the CoM offsets in the joint frame. **The article gives no inertia tensor for UR5** (its inertia tables cover UR3e, UR5e, UR7e, UR8 Long, UR10e and larger).
+- UR5 inertia tensors: Politecnico di Torino thesis "Dynamic parameters identification of a UR5" (tesi.pdf, webthesis.biblio.polito.it/15519), Table 2.4, the link inertia matrices. Masses and COMs are Table 2.3 (same numbers as the article). **The tensors are cylinder-model estimates, not measurements** (the thesis says they are evaluated "with good approximation" as cylinders of varying density, citing a reference it does not name in that section). Table 2.4 prints link 5 zz as 0.009 and link 4 zz as 0.0.0009; 0.0009 is used for both (0.009 breaks the triangle inequality). Tensors are about the centre of mass (thesis eq. on p. 'IGi').
+- Frame mapping: the thesis gives COMs and tensors in the UR default DH frames (article DH, base rotated by Rz(pi) to match the URDF). The map M_i = inv(URDF_i) Rz(pi) DH_i is constant in q (checked to 1e-16 for all six links; the article DH rows give the same rotations as the project's DH model in `outputs/releases/stage21-rc1/ur5/session/dh_model.json`). COM and tensor are mapped with M_i (`_ur5_link_inertials` in the test). Earlier, the article COMs were put into the URDF frames unmapped; the mapped COMs now differ (e.g. upper arm (0, -0.0225, 0.2125) m instead of (0.2125, 0, 0.1134) m).
+- Not verified: the thesis's own frame convention beyond the DH frame, and the article-vs-URDF offsets (the URDF has 25 mm offsets in links 2 and 3 relative to the article DH; the rotations agree exactly, the translations are taken at q = 0 only).
+- Other UR5 sources checked: the UR article (masses, COM, no tensors); the UTS mirror of `ur5.urdf.xacro` (placeholder inertias ixx = 1.0); the ROS 2 and ROS 1 description files (404 at the paths tried). Clochiatti et al. (2024) and Gnad et al. (2026) are for other UR models or were not read.
 - Panda: the inertial values in `robots/panda/panda_serial.urdf` (Franka's URDF). The source identification paper is not checked here.
 - Deviation from plan section 3: the dynamics code lives in `urdf2dt/dynamics/` inside the package (like `ik/`), not in the top-level `urdf2dt-core/dynamics/` README folder.
 
@@ -150,7 +153,7 @@
 **Step 4: validation (benchmark group)**
 All in `pytest -m benchmark`. Measured values:
 - Planar 2R against the closed form: mass matrix, gravity and inverse dynamics, tolerance 1e-10 N m. Measured worst error 3.6e-15 N m (over 25 states).
-- Numpy RNEA against MuJoCo, UR5 (stand-in inertia) and Panda, 20 random states: inverse dynamics, M and g, tolerance 1e-8. Measured worst error: UR5 2.1e-14 (inverse dynamics and gravity), 3.1e-15 (M); Panda 1.3e-15 (M), 3.6e-15 (g), 2.7e-15 (inverse dynamics), single-state check.
+- Numpy RNEA against MuJoCo, UR5 (thesis inertias, mapped) and Panda, 20 random states: inverse dynamics, M and g, tolerance 1e-8. Measured worst error with the thesis values: UR5 2.8e-14 (inverse dynamics), 2.1e-14 (gravity), 2.2e-15 (M). Earlier with the stand-in sphere inertia: 2.1e-14, 2.1e-14, 3.1e-15. Panda 1.3e-15 (M), 3.6e-15 (g), 2.7e-15 (inverse dynamics), single-state check. These check the algorithms; the UR5 values are estimates (see above).
 - M symmetric (1e-12 relative) and positive definite: UR5 and Panda, 20 states each.
 - Mdot - 2C skew-symmetric: C built from Christoffel symbols of M (central differences, h = 1e-6), tolerance 1e-6 relative. C qd also equals the RNEA Coriolis term.
 - Forward then inverse dynamics returns tau: 1e-9 N m, UR5 and Panda.
@@ -161,7 +164,7 @@ All in `pytest -m benchmark`. Measured values:
 - `Robot.mass_matrix(q)`, `Robot.gravity(q)`, `Robot.inverse_dynamics(q, qd, qdd)`, `Robot.forward_dynamics(q, qd, tau)`, `Robot.inertia_issues()`. Units SI and conventions in the docstrings.
 
 **Open questions**
-- UR5 needs a real inertia tensor for physics-level validation (the UR article has none). Candidate sources: the UR forum, the Raviola et al. identification papers (full text not read), or a measured identification.
+- UR5 tensors are cylinder estimates from the thesis, not measured. A measured or identified set (Kovincic et al. 2019 for the UR5 itself, full text not read) would replace them; the mapping stays the same.
 - The energy test takes about 5 minutes (python RNEA in RK4). It is in the benchmark group; a faster engine or a shorter dt would cut it.
 - The Panda URDF's `panda_link8` has no inertial (treated as massless, warned).
 
