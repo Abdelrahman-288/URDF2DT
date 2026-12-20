@@ -1,0 +1,4 @@
+﻿# Input for requirements/py312-full.lock.txt. Regenerate: uv pip compile requirements/py312-full.in --universal --python-version 3.12 -o requirements/py312-full.lock.txt
+.[dev,research,desktop,ui]
+ipywidgets
+pythreejs

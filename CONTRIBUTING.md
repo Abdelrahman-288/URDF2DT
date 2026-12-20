@@ -13,6 +13,26 @@ the problem, resulting behavior, relevant validation, and any remaining limits.
 Update the stage record alongside code. Do not describe planned capabilities as
 implemented or reference comparisons as passing without measured evidence.
 
+## Environment
+
+Development and CI use one locked Python 3.12 environment, `.venv312`, built from
+`requirements/py312-full.lock.txt` (phase 1, step 1). The lock file is generated from
+`requirements/py312-full.in`, which points at `pyproject.toml` extras `dev`, `research`,
+`desktop` and `ui`, plus `ipywidgets` and `pythreejs`:
+
+```powershell
+uv pip compile requirements/py312-full.in --universal --python-version 3.12 -o requirements/py312-full.lock.txt
+```
+
+Install it with `python -m pip install -r requirements/py312-full.lock.txt` followed by
+`python -m pip install --no-deps -e .`. Do not link an environment to another one's
+packages (the old `.venv-new` was linked to `.venv` through a `.pth` file). CI on Python
+3.12 installs the same lock; the Python 3.10 job installs `.[dev,research]` unlocked
+because the lock is 3.12 only.
+
+`.venv` and `.venv-new` are older environments kept for reference. They are not used by
+tests, CI or scripts any more.
+
 ## Architecture
 
 - Keep geometry, editor state, and FK validation independent of notebook widgets.

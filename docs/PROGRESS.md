@@ -1,5 +1,15 @@
 # URDF2DT rebuild progress
 
+## Phase 1 — step 1: clean environment (done)
+
+- New environment `.venv312` (Python 3.12.13, created with `uv venv`). Only link: `__editable__.urdf2dt-0.1.0.pth` pointing at `urdf2dt-core/`. No `.pth` into the old `.venv`.
+- Lock: `requirements/py312-full.lock.txt`, generated from `requirements/py312-full.in` (`.[dev,research,desktop,ui]`, `ipywidgets`, `pythreejs`) with `uv pip compile --universal --python-version 3.12`. 549 lines.
+- Switched: CI (`.github/workflows/tests.yml`; 3.12 jobs install the lock, the 3.10 job stays unlocked), `.vscode/settings.json`, README development section, `.gitignore` (`.venv312/`), CONTRIBUTING "Environment" section.
+- Not deleted: `.venv`, `.venv-new`, `requirements-windows-py312.lock.txt` and the other older lock files.
+- Test result in `.venv312`: 411 passed, 4 xfailed. Reference snapshots pass at 1e-12 (part of the suite).
+- Not verified: the lock on Ubuntu and macOS (CI has not run; nothing pushed).
+- Installs: all lock packages installed into `.venv312` (approved); `uv` 0.11.7 was already on this machine.
+
 ## 2026-12-20 — Phase 0 (Foundation): done, with the caveats below
 
 **Done**

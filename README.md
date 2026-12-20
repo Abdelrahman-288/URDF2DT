@@ -261,24 +261,22 @@ For the exact verified Windows/Python 3.12 environment, install
 
 ## Development environment (Windows PowerShell)
 
-With Python 3.10 or newer installed:
+With Python 3.12 installed (`py -3.12`):
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m mypy
+py -3.12 -m venv .venv312
+.\.venv312\Scripts\python.exe -m pip install -r requirements\py312-full.lock.txt
+.\.venv312\Scripts\python.exe -m pip install --no-deps -e .
+.\.venv312\Scripts\python.exe -m pytest -q
+.\.venv312\Scripts\python.exe -m mypy
 ```
 
+The lock file `requirements/py312-full.lock.txt` pins every package used by the tests,
+CI and the desktop app. See [CONTRIBUTING.md](CONTRIBUTING.md#environment) for how it
+is generated and how to upgrade it.
+
 Activation is optional; invoking the environment's Python directly avoids shell
-execution-policy changes. Select `.venv\Scripts\python.exe` in your editor.
-
-The first setup used the Python 3.12 runtime bundled with Codex to create `.venv`.
-Recreate the environment with an independently installed Python if that runtime
-is removed or relocated.
-
-For notebook/3-D dependencies, install `.[dev,ui]`. For the complete original
-development environment (including pandas), use `requirements-dev.txt`.
+execution-policy changes. Select `.venv312\Scripts\python.exe` in your editor.
 
 ## Stage 3 usage
 
