@@ -22,7 +22,7 @@ from urdf2dt.dh.types import DHModel, JointType
 TWO_PI = 2.0 * pi
 # Sampling range for joints without a limit (continuous joints).
 UNLIMITED_SAMPLE_RANGE = (-pi, pi)
-DAMPING_MIN = 1e-8
+DAMPING_MIN = 1e-6  # damping**2 must stay above float eps next to O(1) J J^T entries, or the solve can go singular
 DAMPING_MAX = 1e3
 
 
@@ -146,7 +146,7 @@ def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions
 
     q = np.clip(starts, low, high)
     dimensions = 3 if options.position_only else 6
-    damping = np.full(options.restarts, 1e-3)
+    damping: np.ndarray = np.full(options.restarts, 1e-3)
     identity = np.eye(dimensions)
     poses = dh_fk_batch(model, q)
     error, position_norm, angle = _errors(poses, pose_target, options.position_only)
