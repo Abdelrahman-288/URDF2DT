@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import type { FramesResponse, Visual } from "../lib/api";
+import { floorGrid } from "./grid";
 
 export interface Viewport {
   setFrames(frames: FramesResponse, showDh: boolean): void;
@@ -42,14 +43,14 @@ export function createViewport(container: HTMLElement): Viewport {
   sun.position.set(2, 3, 2);
   scene.add(sun);
 
-  // URDF is z-up; three.js is y-up. Everything of the robot lives in this group, rotated -90° about x,
+  // URDF is z-up; three.js is y-up. The floor grid is rotated on its own, so it lies in the URDF x-y plane. Everything of the robot lives in this group, rotated -90° about x,
   // so URDF coordinates (metres) are used unchanged and the floor grid lies on the URDF x-y plane.
   const robot = new THREE.Group();
   robot.rotation.x = -Math.PI / 2;
   scene.add(robot);
   const frameGroup = new THREE.Group();
   const linkGroup = new THREE.Group();
-  robot.add(new THREE.GridHelper(2, 20, 0x30363d, 0x21262d), new THREE.AxesHelper(0.2), frameGroup, linkGroup);
+  robot.add(floorGrid(), new THREE.AxesHelper(0.2), frameGroup, linkGroup);
   const linkObjects = new Map<string, THREE.Group>();
   const linkMatrices = new Map<string, number[][]>();
 

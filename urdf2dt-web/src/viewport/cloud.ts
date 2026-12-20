@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { colourAt } from "./colormap";
+import { floorGrid } from "./grid";
 
 /**
  * Workspace cloud in 3D: one point per sampled tool position (base frame, URDF axes, z up), coloured
@@ -17,7 +18,7 @@ export function createCloudViewer(container: HTMLElement, points: number[][], va
   const controls = new OrbitControls(camera, renderer.domElement);
   const robot = new THREE.Group();
   robot.rotation.x = -Math.PI / 2;
-  robot.add(new THREE.GridHelper(2, 20, 0x30363d, 0x21262d), new THREE.AxesHelper(0.2));
+  robot.add(floorGrid(), new THREE.AxesHelper(0.2));
   scene.add(robot);
 
   const low = Math.min(...values);
