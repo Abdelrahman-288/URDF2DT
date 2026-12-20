@@ -2,7 +2,7 @@
 # The launcher starts the API, serves the built web UI and opens the browser. Matplotlib stays in: PDF reports use it.
 from pathlib import Path
 
-ROOT = Path(SPECPATH).resolve().parents[2]  # noqa: F821  (SPECPATH is set by PyInstaller)
+ROOT = Path(SPECPATH).resolve().parents[1]  # noqa: F821  (SPECPATH is the spec's folder, portable/)
 
 a = Analysis(  # noqa: F821
     [str(ROOT / "urdf2dt-desktop" / "portable" / "launcher.py")],
