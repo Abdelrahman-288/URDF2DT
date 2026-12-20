@@ -39,6 +39,16 @@
 - Example: `examples/api_quickstart.py` (UR5 DH table, FK, Jacobian, full Panda arm chain).
 - Tests: `tests/test_public_api.py` (31 + 1 example run). DH table equals the pipeline rows exactly (tolerance 0). DH and URDF FK agree to 1e-9. Jacobian linear rows match central finite differences (step 1e-6, tolerance 1e-7). Bad `q` lengths raise `ValueError`.
 - Test result in `.venv312`: 786 passed, 4 xfailed; snapshots unchanged; `mypy` clean.
+- Commit: `4026b27`.
+
+## Phase 1 — step 5: SQLite library and migration from JSON/ZIP projects (done)
+
+- New `urdf2dt/storage/`: `schema.py` (ordered migrations; migration 1 creates `schema_migrations`, `blobs`, `robots`, `models`, `sessions`, `session_files`, `validation_runs`, `reports`), `store.py` (`ProjectStore`), `legacy.py` (`import_legacy_project`, `export_legacy_project`), `errors.py`.
+- Models are immutable: `models` rows cannot be updated or deleted (triggers). A model is `source` or `presentation` (the presentation is the project's `robot.urdf`); the same content of the same kind returns the same version. Every file is stored once by SHA-256 in `blobs`; `get` re-checks the hash.
+- Migration reads a project folder, a `project.json` or a portable ZIP through the app's own reader, `prepare_project`. Only projects the app accepts enter the library; a ZIP with path traversal is refused before extraction. Export writes a folder that `prepare_project` reads again.
+- Tests: `tests/test_project_library.py` (14). Covers migration once and idempotence, a newer schema refused, a failed migration rolling back, immutability, content dedupe, session-robot ownership, validation runs and reports, file hashes, folder round trip (`project.json` equal as parsed JSON, tolerance 0; source and robot bytes equal), ZIP import, unsafe ZIP refused, invalid project refused with nothing written, export refused for a non-empty folder. The fixture is a UR5 project with all six frames accepted, so events are real.
+- Not covered: legacy projects with meshes, textures or overrides (the fixture has none); `session.json` DH archives from `export/persistence.py` are not migrated; the app is not yet switched to the library (phase 5).
+- Test result in `.venv312`: 800 passed, 4 xfailed (snapshots included); `mypy` clean.
 
 ## 2026-12-20 — Phase 0 (Foundation): done, with the caveats below
 
