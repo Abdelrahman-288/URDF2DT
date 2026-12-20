@@ -1,0 +1,343 @@
+"""HTTP routes. SI units everywhere: metres, radians, kg, N m, s; every response names its units.
+
+Robots opened through the API live in memory for this process and get an id (``r1``, ``r2``...).
+Projects are SQLite files written by the core storage layer (``urdf2dt.storage``).
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from urdf2dt import Robot, open_robot
+from urdf2dt.counts import link_count
+from urdf2dt.dh.types import JointType
+from urdf2dt.model.tree import URDFTreeError
+from urdf2dt.parser.urdf_input import URDFInput
+from urdf2dt.storage.errors import StorageError
+from urdf2dt.storage.store import ProjectStore
+from urdf2dt_api.display import DEFAULT_PRECISION, MAX_PRECISION, decimal
+from urdf2dt_api.recent import visible_recent
+
+ROOT = Path(__file__).resolve().parents[2]
+VERSION = "1.0.0-dev"
+SAMPLES = {"ur5": {"name": "Industrial arm (UR5)", "path": "robots/ur5/ur5_serial.urdf"}}
+MAX_WORKSPACE_SAMPLES = 100_000
+MAX_WORKSPACE_POINTS = 20_000
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, code: str, message: str):
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class OpenRequest(_Body):
+    sample: str | None = None
+    path: str | None = None
+    base: str | None = None
+    tip: str | None = None
+
+
+class Q(_Body):
+    q: list[float]
+
+
+class PrecisionQuery(_Body):
+    precision: int = Field(DEFAULT_PRECISION, ge=0, le=MAX_PRECISION)
+
+
+class IKRequest(_Body):
+    target: list[list[float]] = Field(min_length=4, max_length=4)
+    seed: list[float] | None = None
+    position_only: bool = False
+
+
+class WorkspaceRequest(_Body):
+    count: int = Field(10_000, ge=1, le=MAX_WORKSPACE_SAMPLES)
+    seed: int = 0
+    max_points: int = Field(2_000, ge=1, le=MAX_WORKSPACE_POINTS)
+
+
+class DynamicsRequest(_Body):
+    q: list[float]
+    qd: list[float] | None = None
+    qdd: list[float] | None = None
+    tau: list[float] | None = None
+
+
+class ProjectSave(_Body):
+    robot_id: str
+    path: str
+    name: str = "project"
+    q: list[float] | None = None
+
+
+class ProjectOpen(_Body):
+    path: str
+    session_id: int
+
+
+class FileCheck(_Body):
+    paths: list[str] = Field(max_length=200)
+
+
+def _num(value: float) -> float | None:
+    """JSON has no infinity: unbounded limits become null."""
+    return None if not math.isfinite(value) else float(value)
+
+
+def _matrix(values: Any) -> list[list[float]]:
+    return np.asarray(values, dtype=float).tolist()
+
+
+def _link_names(robot: Robot) -> tuple[str, ...]:
+    return (robot.chain.base_link,) + tuple(joint.child_link for joint in robot.chain.joints)
+
+
+def _robot_info(rid: str, robot: Robot) -> dict[str, Any]:
+    lower, upper = robot.joint_limits
+    links = _link_names(robot)
+    return {
+        "id": rid,
+        "name": robot.name,
+        "source_path": robot.source_path,
+        "base_link": robot.chain.base_link,
+        "tip_link": robot.chain.tip_link,
+        "dof": robot.dof,
+        "joint_names": list(robot.joint_names),
+        "joint_limits": {"lower": [_num(v) for v in lower], "upper": [_num(v) for v in upper],
+                         "units": "rad or m per joint"},
+        "link_count": link_count(links),
+        "link_count_note": "Base link, every link of the chain to the tip, and links behind fixed joints.",
+        "warnings": [{"code": w.code, "message": w.message} for w in robot.warnings],
+        "inertia_issues": [{"code": i.code, "message": i.message} for i in robot.inertia_issues()],
+    }
+
+
+def _checked(values: list[float] | None, dof: int, name: str) -> list[float]:
+    """A joint vector of the right length; None means all zeros."""
+    if values is None:
+        return [0.0] * dof
+    if len(values) != dof:
+        raise ApiError(422, "invalid_length", f"{name} needs {dof} values, got {len(values)}.")
+    return [float(v) for v in values]
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="URDF2DT API", version=VERSION)
+    robots: dict[str, Robot] = {}
+    ids = itertools.count(1)
+
+    def robot_of(rid: str) -> Robot:
+        if rid not in robots:
+            raise ApiError(404, "unknown_robot", f"No open robot with id '{rid}'.")
+        return robots[rid]
+
+    def register(robot: Robot) -> dict[str, Any]:
+        rid = f"r{next(ids)}"
+        robots[rid] = robot
+        return _robot_info(rid, robot)
+
+    @app.exception_handler(ApiError)
+    async def _api_error(_: Request, exc: ApiError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status, content={"error": {"code": exc.code, "message": exc.message}})
+
+    @app.exception_handler(URDFTreeError)
+    async def _urdf_error(_: Request, exc: URDFTreeError) -> JSONResponse:
+        issues = [{"code": i.code, "message": i.message} for i in exc.errors]
+        return JSONResponse(status_code=422, content={"error": {"code": "invalid_urdf", "message": "The URDF was rejected.",
+                                                                "issues": issues}})
+
+    @app.exception_handler(ValueError)
+    async def _value_error(_: Request, exc: ValueError) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"error": {"code": "invalid_input", "message": str(exc)}})
+
+    @app.exception_handler(np.linalg.LinAlgError)
+    async def _singular(_: Request, exc: np.linalg.LinAlgError) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"error": {"code": "singular_mass_matrix",
+                                                                "message": "The mass matrix is singular at this pose."}})
+
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        return {"status": "ok", "version": VERSION, "open_robots": len(robots)}
+
+    @app.get("/api/samples")
+    def samples() -> dict[str, Any]:
+        items = [{"id": key, "name": value["name"], "path": value["path"]} for key, value in SAMPLES.items()]
+        return {"samples": items}
+
+    @app.post("/api/robots")
+    def open_one(body: OpenRequest) -> dict[str, Any]:
+        if (body.sample is None) == (body.path is None):
+            raise ApiError(422, "invalid_input", "Give exactly one of sample or path.")
+        if body.sample is not None:
+            if body.sample not in SAMPLES:
+                raise ApiError(404, "unknown_sample", f"No sample '{body.sample}'.")
+            source: str | Path = ROOT / SAMPLES[body.sample]["path"]
+        else:
+            source = Path(body.path or "")
+            if source.suffix.lower() not in {".urdf", ".xml"}:
+                raise ApiError(422, "invalid_input", "Only .urdf or .xml files can be opened.")
+            if not source.is_file():
+                raise ApiError(404, "file_missing", f"File not found: {source}")
+        return register(open_robot(source, base=body.base, tip=body.tip))
+
+    @app.get("/api/robots/{rid}")
+    def info(rid: str) -> dict[str, Any]:
+        return _robot_info(rid, robot_of(rid))
+
+    @app.get("/api/robots/{rid}/tree")
+    def tree(rid: str) -> dict[str, Any]:
+        robot = robot_of(rid)
+        joints = [{
+            "name": tj.name, "parent": tj.parent, "child": tj.joint.child,
+            "type": tj.joint.joint_type.value,
+            "xyz_m": list(tj.joint.xyz), "rpy_rad": list(tj.joint.rpy), "axis": list(tj.joint.axis),
+            "limit": None if tj.joint.limit is None else {"lower": _num(tj.joint.limit.lower),
+                                                          "upper": _num(tj.joint.limit.upper)},
+            "mimic": tj.mimic is not None,
+        } for tj in robot.tree.joints]
+        return {"links": list(robot.tree.links), "roots": list(robot.tree.roots), "joints": joints,
+                "chain": {"base": robot.chain.base_link, "tip": robot.chain.tip_link,
+                          "links": list(_link_names(robot))},
+                "units": {"xyz": "m", "rpy": "rad", "limit": "rad or m"}}
+
+    @app.get("/api/robots/{rid}/dh")
+    def dh(rid: str, precision: int = DEFAULT_PRECISION) -> dict[str, Any]:
+        robot = robot_of(rid)
+        p = PrecisionQuery(precision=precision).precision
+        rows = []
+        for name, row in zip(robot.joint_names, robot.dh_table()):
+            rows.append({
+                "joint": name, "joint_type": row.joint_type.value,
+                "a_m": row.a, "alpha_rad": row.alpha, "d_m": row.d, "theta_offset_rad": row.theta_offset,
+                "display": {"a": decimal(row.a, p), "alpha": decimal(row.alpha, p),
+                            "d": decimal(row.d, p), "theta_offset": decimal(row.theta_offset, p)},
+            })
+        return {"convention": "standard", "precision": p, "rows": rows,
+                "units": {"a": "m", "d": "m", "alpha": "rad", "theta_offset": "rad"}}
+
+    @app.post("/api/robots/{rid}/fk")
+    def forward(rid: str, body: Q) -> dict[str, Any]:
+        robot = robot_of(rid)
+        T = np.asarray(robot.fk(body.q), dtype=float)
+        R = T[:3, :3]
+        roll = math.atan2(R[2, 1], R[2, 2])
+        pitch = math.atan2(-R[2, 0], math.hypot(R[2, 1], R[2, 2]))
+        yaw = math.atan2(R[1, 0], R[0, 0])
+        return {"matrix": _matrix(T), "position_m": T[:3, 3].tolist(), "rpy_rad": [roll, pitch, yaw],
+                "units": {"matrix": "m (translation), unitless rotation", "rpy": "rad"}}
+
+    @app.post("/api/robots/{rid}/jacobian")
+    def jacobian(rid: str, body: Q) -> dict[str, Any]:
+        robot = robot_of(rid)
+        J = robot.jacobian(body.q)
+        return {"matrix": _matrix(J), "rows": ["vx", "vy", "vz", "wx", "wy", "wz"],
+                "units": {"linear_rows": "m per unit of q", "angular_rows": "rad per unit of q",
+                          "unit_of_q": "rad for revolute, m for prismatic"}}
+
+    @app.post("/api/robots/{rid}/ik")
+    def inverse(rid: str, body: IKRequest) -> dict[str, Any]:
+        from urdf2dt.ik import IKOptions
+
+        robot = robot_of(rid)
+        target = np.asarray(body.target, dtype=float)
+        if target.shape != (4, 4):
+            raise ApiError(422, "invalid_input", "target must be a 4x4 homogeneous matrix.")
+        seed = None if body.seed is None else _checked(body.seed, robot.dof, "seed")
+        result = robot.ik(target, seed=seed, options=IKOptions(position_only=body.position_only))
+        return {"status": result.status, "success": result.success, "reason": result.reason,
+                "solutions": [list(s) for s in result.solutions], "distances": list(result.distances),
+                "position_error_m": result.position_error, "rotation_error_rad": result.rotation_error,
+                "units": {"solutions": "rad or m per joint", "distances": "rad or m (joint space)"}}
+
+    @app.post("/api/robots/{rid}/manipulability")
+    def manipulability(rid: str, body: Q) -> dict[str, Any]:
+        m = robot_of(rid).manipulability(body.q)
+        return {"yoshikawa": m.yoshikawa, "condition_number": _num(m.condition_number),
+                "smallest_singular_value": m.smallest_singular_value, "singular": m.singular,
+                "threshold": m.threshold}
+
+    @app.post("/api/robots/{rid}/workspace")
+    def workspace(rid: str, body: WorkspaceRequest) -> dict[str, Any]:
+        sample = robot_of(rid).sample_workspace(body.count, seed=body.seed)
+        n = min(body.max_points, len(sample))
+        reach = np.linalg.norm(sample.points, axis=1)
+        return {"count": len(sample), "points_m": _matrix(sample.points[:n]),
+                "points_returned": n,
+                "manipulability": {"min": float(sample.manipulability.min()),
+                                   "median": float(np.median(sample.manipulability)),
+                                   "max": float(sample.manipulability.max())},
+                "singular_fraction": float(np.mean(sample.singular)),
+                "reach_m": float(reach.max()), "seed": body.seed,
+                "units": {"points": "m, base frame", "reach": "m"}}
+
+    @app.post("/api/robots/{rid}/dynamics")
+    def dynamics(rid: str, body: DynamicsRequest) -> dict[str, Any]:
+        robot = robot_of(rid)
+        q = _checked(body.q, robot.dof, "q")
+        qd = _checked(body.qd, robot.dof, "qd")
+        out: dict[str, Any] = {
+            "mass_matrix": _matrix(robot.mass_matrix(q)),
+            "gravity_Nm": robot.gravity(q).tolist(),
+            "coriolis_Nm": robot.coriolis(q, qd).tolist(),
+            "units": {"mass_matrix": "kg m^2 (kg for prismatic-prismatic)", "gravity": "N m or N",
+                      "coriolis": "N m or N", "inverse_dynamics": "N m or N",
+                      "forward_dynamics": "rad/s^2 or m/s^2"},
+        }
+        if body.qdd is not None:
+            out["inverse_dynamics_Nm"] = robot.inverse_dynamics(q, qd, _checked(body.qdd, robot.dof, "qdd")).tolist()
+        if body.tau is not None:
+            out["forward_dynamics"] = robot.forward_dynamics(q, qd, _checked(body.tau, robot.dof, "tau")).tolist()
+        return out
+
+    @app.post("/api/projects/save")
+    def save(body: ProjectSave) -> dict[str, Any]:
+        robot = robot_of(body.robot_id)
+        q = _checked(body.q, robot.dof, "q")
+        with ProjectStore(body.path) as store:
+            rid_db = store.add_robot(body.name)
+            model_id = store.add_model(rid_db, "source", robot.tree.source.content)
+            session_id = store.add_session(rid_db, model_id, "session", {
+                "robot_name": robot.name, "source_path": robot.source_path, "base": robot.chain.base_link,
+                "tip": robot.chain.tip_link, "q": q})
+        return {"path": body.path, "model_id": model_id, "session_id": session_id,
+                "units": {"q": "rad or m"}}
+
+    @app.post("/api/projects/open")
+    def open_project(body: ProjectOpen) -> dict[str, Any]:
+        if not Path(body.path).is_file():
+            raise ApiError(404, "file_missing", f"Project not found: {body.path}")
+        with ProjectStore(body.path) as store:
+            try:
+                session = store.session(body.session_id)
+            except StorageError as exc:
+                raise ApiError(404, "unknown_session", str(exc)) from exc
+            content = store.model_content(session.model_id)
+        payload = session.payload
+        source = URDFInput(name=f"{payload['robot_name']}.urdf", content=content,
+                           source_path=payload.get("source_path"))
+        robot = open_robot(source, base=payload["base"], tip=payload["tip"])
+        info = register(robot)
+        info["q"] = payload["q"]
+        return info
+
+    @app.post("/api/files/check")
+    def check(body: FileCheck) -> dict[str, Any]:
+        present = visible_recent({"path": p} for p in body.paths)
+        existing = [r["path"] for r in present]
+        return {"existing": existing, "missing": [p for p in body.paths if p not in existing]}
+
+    return app

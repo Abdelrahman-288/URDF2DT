@@ -1,0 +1,257 @@
+"""HTTP tests for urdf2dt_api (phase 5, step 2). Every endpoint is called through httpx's ASGI transport.
+
+Values are checked against the core library called directly, so the API adds no physics of its own.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+import httpx
+import numpy as np
+import pytest
+
+from urdf2dt import open_robot
+from urdf2dt_api.app import create_app
+
+ROOT = Path(__file__).resolve().parents[1]
+UR5 = ROOT / "robots/ur5/ur5_serial.urdf"
+PANDA = ROOT / "robots/panda/panda_serial.urdf"
+
+
+class Api:
+    """Synchronous wrapper: each call runs one request on the same app (and so the same robots)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    def request(self, method: str, url: str, **kwargs) -> httpx.Response:
+        async def run() -> httpx.Response:
+            transport = httpx.ASGITransport(app=self.app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+                return await client.request(method, url, **kwargs)
+        return asyncio.run(run())
+
+    def get(self, url: str, **kwargs) -> httpx.Response:
+        return self.request("GET", url, **kwargs)
+
+    def post(self, url: str, **kwargs) -> httpx.Response:
+        return self.request("POST", url, **kwargs)
+
+
+@pytest.fixture()
+def api():
+    return Api(create_app())
+
+
+@pytest.fixture()
+def ur5_id(api):
+    return api.post("/api/robots", json={"sample": "ur5"}).json()["id"]
+
+
+@pytest.fixture()
+def ur5():
+    return open_robot(UR5)
+
+
+Q0 = [0.3, -1.1, 0.8, -0.4, 0.9, 0.2]
+
+
+def test_health(api):
+    body = api.get("/api/health").json()
+    assert body["status"] == "ok" and body["open_robots"] == 0
+
+
+def test_samples_lists_the_industrial_arm(api):
+    samples = api.get("/api/samples").json()["samples"]
+    assert [s["id"] for s in samples] == ["ur5"]
+
+
+def test_open_sample_reports_size_and_units(api, ur5):
+    info = api.post("/api/robots", json={"sample": "ur5"})
+    assert info.status_code == 200
+    body = info.json()
+    assert body["id"] == "r1"
+    assert body["dof"] == ur5.dof == 6
+    assert body["joint_names"] == list(ur5.joint_names)
+    assert body["link_count"] == 9  # world, base, six joints' links and tool0 (fixed joints count)
+    assert body["joint_limits"]["units"] == "rad or m per joint"
+    assert len(body["joint_limits"]["lower"]) == 6
+
+
+def test_open_by_absolute_path(api):
+    body = api.post("/api/robots", json={"path": str(PANDA)}).json()
+    assert body["dof"] == 7 and body["base_link"] == "world"
+
+
+def test_open_rejects_bad_requests(api, tmp_path):
+    assert api.post("/api/robots", json={}).status_code == 422
+    assert api.post("/api/robots", json={"sample": "ur5", "path": str(UR5)}).status_code == 422
+    assert api.post("/api/robots", json={"sample": "nope"}).status_code == 404
+    assert api.post("/api/robots", json={"path": str(tmp_path / "gone.urdf")}).status_code == 404
+    text = tmp_path / "notes.txt"
+    text.write_text("x", encoding="utf-8")
+    assert api.post("/api/robots", json={"path": str(text)}).status_code == 422
+    assert api.post("/api/robots", json={"sample": "ur5", "extra": 1}).status_code == 422
+
+
+def test_open_rejects_invalid_urdf(api, tmp_path):
+    bad = tmp_path / "bad.urdf"
+    bad.write_text("<robot name='x'><link name='a'/></robot>", encoding="utf-8")
+    response = api.post("/api/robots", json={"path": str(bad), "base": "missing"})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] in {"invalid_urdf", "invalid_input"}
+
+
+def test_unknown_robot_is_404_everywhere(api):
+    for method, url, body in [
+        ("GET", "/api/robots/r9", None),
+        ("GET", "/api/robots/r9/tree", None),
+        ("GET", "/api/robots/r9/dh", None),
+        ("POST", "/api/robots/r9/fk", {"q": Q0}),
+        ("POST", "/api/robots/r9/jacobian", {"q": Q0}),
+        ("POST", "/api/robots/r9/ik", {"target": np.eye(4).tolist()}),
+        ("POST", "/api/robots/r9/manipulability", {"q": Q0}),
+        ("POST", "/api/robots/r9/workspace", {"count": 10}),
+        ("POST", "/api/robots/r9/dynamics", {"q": Q0}),
+    ]:
+        response = api.request(method, url, json=body)
+        assert response.status_code == 404, url
+        assert response.json()["error"]["code"] == "unknown_robot"
+
+
+def test_tree_lists_joints_and_chain(api, ur5_id):
+    body = api.get(f"/api/robots/{ur5_id}/tree").json()
+    assert len(body["joints"]) >= 6
+    assert body["chain"]["base"] == "world" and body["chain"]["tip"] == "tool0"
+    assert len(body["chain"]["links"]) == 9
+    assert body["units"]["xyz"] == "m"
+    assert all(j["type"] in {"revolute", "continuous", "prismatic", "fixed"} for j in body["joints"])
+
+
+def test_dh_table_default_four_decimals(api, ur5_id, ur5):
+    body = api.get(f"/api/robots/{ur5_id}/dh").json()
+    assert body["precision"] == 4 and len(body["rows"]) == 6
+    row = body["rows"][0]
+    assert row["a_m"] == pytest.approx(ur5.dh_table()[0].a, abs=0)
+    assert row["display"]["d"] == f"{ur5.dh_table()[0].d:.4f}"
+    assert body["units"] == {"a": "m", "d": "m", "alpha": "rad", "theta_offset": "rad"}
+
+
+def test_dh_precision_is_chosen_and_checked(api, ur5_id):
+    assert api.get(f"/api/robots/{ur5_id}/dh?precision=2").json()["rows"][0]["display"]["d"].count(".") == 1
+    assert len(api.get(f"/api/robots/{ur5_id}/dh?precision=2").json()["rows"][0]["display"]["d"].split(".")[1]) == 2
+    assert api.get(f"/api/robots/{ur5_id}/dh?precision=13").status_code == 422
+
+
+def test_fk_matches_core(api, ur5_id, ur5):
+    body = api.post(f"/api/robots/{ur5_id}/fk", json={"q": Q0}).json()
+    T = np.asarray(body["matrix"])
+    assert np.max(np.abs(T - ur5.fk(Q0))) < 1e-12
+    assert np.max(np.abs(np.asarray(body["position_m"]) - T[:3, 3])) == 0
+    assert len(body["rpy_rad"]) == 3
+
+
+def test_fk_rejects_wrong_length(api, ur5_id):
+    response = api.post(f"/api/robots/{ur5_id}/fk", json={"q": [0.0, 0.0]})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_input"
+
+
+def test_jacobian_matches_core(api, ur5_id, ur5):
+    body = api.post(f"/api/robots/{ur5_id}/jacobian", json={"q": Q0}).json()
+    assert np.max(np.abs(np.asarray(body["matrix"]) - ur5.jacobian(Q0))) < 1e-12
+    assert body["rows"][0] == "vx"
+
+
+def test_ik_round_trip_and_unreachable(api, ur5_id, ur5):
+    target = ur5.fk(Q0).tolist()
+    seed = [q + 0.05 for q in Q0]
+    body = api.post(f"/api/robots/{ur5_id}/ik", json={"target": target, "seed": seed}).json()
+    assert body["status"] == "solved" and body["success"] is True
+    best = np.asarray(body["solutions"][0])
+    assert np.max(np.abs(ur5.fk(best) - ur5.fk(Q0))) < 1e-6
+    assert body["distances"] == sorted(body["distances"])
+    far = np.eye(4)
+    far[0, 3] = 10.0
+    unreachable = api.post(f"/api/robots/{ur5_id}/ik", json={"target": far.tolist()}).json()
+    assert unreachable["status"] == "unreachable" and unreachable["solutions"] == []
+
+
+def test_ik_rejects_bad_target(api, ur5_id):
+    assert api.post(f"/api/robots/{ur5_id}/ik", json={"target": [[1.0, 0.0]]}).status_code == 422
+
+
+def test_manipulability_matches_core(api, ur5_id, ur5):
+    body = api.post(f"/api/robots/{ur5_id}/manipulability", json={"q": Q0}).json()
+    expected = ur5.manipulability(Q0)
+    assert body["yoshikawa"] == pytest.approx(expected.yoshikawa, rel=1e-12)
+    assert body["singular"] is expected.singular
+
+
+def test_workspace_returns_a_capped_cloud(api, ur5_id):
+    body = api.post(f"/api/robots/{ur5_id}/workspace", json={"count": 500, "seed": 3, "max_points": 100}).json()
+    assert body["count"] == 500 and body["points_returned"] == 100
+    assert len(body["points_m"]) == 100 and len(body["points_m"][0]) == 3
+    assert 0.0 <= body["singular_fraction"] <= 1.0
+    assert 0.5 < body["reach_m"] < 1.5  # UR5 reach is about 0.85 m plus the tool
+    assert api.post(f"/api/robots/{ur5_id}/workspace", json={"count": 0}).status_code == 422
+
+
+def test_dynamics_matches_core(api):
+    """Panda has inertial data in its URDF; the UR5 sample has none, so its mass matrix is zero."""
+    panda = open_robot(PANDA)
+    rid = api.post("/api/robots", json={"path": str(PANDA)}).json()["id"]
+    q, qd, qdd = np.array([0.3, -0.6, 0.2, -1.8, 0.4, 1.4, 0.6]), np.full(7, 0.2), np.full(7, 0.1)
+    tau = panda.inverse_dynamics(q, qd, qdd)
+    body = api.post(f"/api/robots/{rid}/dynamics",
+                    json={"q": q.tolist(), "qd": qd.tolist(), "qdd": qdd.tolist(), "tau": tau.tolist()}).json()
+    assert np.max(np.abs(np.asarray(body["mass_matrix"]) - panda.mass_matrix(q))) < 1e-12
+    assert np.max(np.abs(np.asarray(body["gravity_Nm"]) - panda.gravity(q))) < 1e-12
+    assert np.max(np.abs(np.asarray(body["coriolis_Nm"]) - panda.coriolis(q, qd))) < 1e-12
+    assert np.max(np.abs(np.asarray(body["inverse_dynamics_Nm"]) - tau)) < 1e-9
+    assert np.max(np.abs(np.asarray(body["forward_dynamics"]) - qdd)) < 1e-6
+
+
+def test_forward_dynamics_on_massless_sample_is_reported_not_crashed(api, ur5_id):
+    response = api.post(f"/api/robots/{ur5_id}/dynamics", json={"q": Q0, "tau": [0.0] * 6})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "singular_mass_matrix"
+
+
+def test_dynamics_defaults_and_length_check(api, ur5_id):
+    body = api.post(f"/api/robots/{ur5_id}/dynamics", json={"q": Q0}).json()
+    assert "forward_dynamics" not in body and "inverse_dynamics_Nm" not in body
+    assert api.post(f"/api/robots/{ur5_id}/dynamics", json={"q": Q0, "qd": [1.0]}).status_code == 422
+
+
+def test_project_save_then_open_restores_robot_and_pose(api, ur5_id, tmp_path):
+    path = str(tmp_path / "arm.u2dt")
+    saved = api.post("/api/projects/save", json={"robot_id": ur5_id, "path": path, "q": Q0}).json()
+    assert saved["model_id"] >= 1 and saved["session_id"] >= 1
+    reopened = api.post("/api/projects/open", json={"path": path, "session_id": saved["session_id"]})
+    assert reopened.status_code == 200
+    body = reopened.json()
+    assert body["id"] != ur5_id and body["dof"] == 6
+    assert body["q"] == Q0
+    fk = api.post(f"/api/robots/{body['id']}/fk", json={"q": Q0}).json()["matrix"]
+    original = api.post(f"/api/robots/{ur5_id}/fk", json={"q": Q0}).json()["matrix"]
+    assert np.max(np.abs(np.asarray(fk) - np.asarray(original))) < 1e-12
+
+
+def test_project_open_refuses_missing_file_and_unknown_session(api, ur5_id, tmp_path):
+    missing = api.post("/api/projects/open", json={"path": str(tmp_path / "none.u2dt"), "session_id": 1})
+    assert missing.status_code == 404
+    path = str(tmp_path / "p.u2dt")
+    api.post("/api/projects/save", json={"robot_id": ur5_id, "path": path})
+    response = api.post("/api/projects/open", json={"path": path, "session_id": 99})
+    assert response.status_code == 404 and response.json()["error"]["code"] == "unknown_session"
+
+
+def test_file_check_keeps_existing_only(api, tmp_path):
+    present = tmp_path / "here.urdf"
+    present.write_text("<robot name='x'/>", encoding="utf-8")
+    gone = str(tmp_path / "gone.urdf")
+    body = api.post("/api/files/check", json={"paths": [str(present), gone]}).json()
+    assert body == {"existing": [str(present)], "missing": [gone]}

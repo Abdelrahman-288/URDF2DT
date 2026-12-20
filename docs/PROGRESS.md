@@ -172,3 +172,14 @@ All in `pytest -m benchmark`. Measured values:
 - Energy test (Panda, RK4, 2 s): about 5 min -> 14.3 s. Drift bound 1e-6 unchanged.
 - Validation unchanged at the stated tolerances (MuJoCo 1e-8, closed-form planar 1e-10, skew-symmetry, forward-then-inverse 1e-9). New test: the Jacobian-form mass matrix equals the RNEA column reference at 1e-12.
 - Full suite: 895 passed, 1 skipped, 4 xfailed (`.venv312`, all groups).
+
+## Phase 5 — step 2: FastAPI service (done)
+
+- Packages approved by the owner, added to `requirements/py312-full.in` and the lock (`uv pip compile`, same command as before): `fastapi` 0.168.3, `uvicorn` 0.58.0, `httpx` 0.29.0 (with starlette, pydantic 2.14.4 and their dependencies). The lock diff only adds lines; no existing version changed.
+- `urdf2dt-api/urdf2dt_api/`: `app.py` (routes), `display.py` (decimal, degree/radian display), `recent.py` (existing-only recent items), `__main__.py` (`python -m urdf2dt_api`, bound to 127.0.0.1). Pytest finds it through `pythonpath` in `pyproject.toml`.
+- Endpoints: health, samples, open (sample or path), robot info, tree, DH (precision), FK, Jacobian, IK, manipulability, workspace (capped cloud), dynamics, project save and open (SQLite, through `ProjectStore`), file check. Every response has a `units` entry. Errors use `{"error": {code, message}}`.
+- Core additions: `urdf2dt/counts.py` (`link_count`, one count for every screen) and `Robot.coriolis(q, qd)`.
+- Tests: `tests/test_api.py` (23 httpx tests through `httpx.ASGITransport`, every endpoint, values equal to the core called directly).
+- Phase-0 bug tests (`tests/test_current_app_bugs.py`): the four strict xfails now call the rebuild's code (`urdf2dt_api.display.decimal`, `urdf2dt_api.display.angle_display`, `urdf2dt_api.recent.visible_recent`, `urdf2dt.counts.link_count`). The xfail marks are removed. They no longer test the legacy Qt modules, which keep their own behaviour.
+- Note: the UR5 sample (`robots/ur5/ur5_serial.urdf`) has no `<inertial>`, so its mass matrix is zero and forward dynamics returns 422 `singular_mass_matrix`. The UI must show this state. Open question for the owner: which inertia source the 1.0 industrial-arm sample uses (the phase-3 stand-in is only in the test).
+- Full suite (`.venv312`): 922 passed, 1 skipped, 0 xfailed.
