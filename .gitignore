@@ -20,3 +20,8 @@ robots/youbot_description/
 
 # Web UI packages (urdf2dt-web/node_modules)
 urdf2dt-web/node_modules/
+# Desktop shell build output (urdf2dt-desktop)
+urdf2dt-desktop/src-tauri/target/
+urdf2dt-desktop/src-tauri/gen/
+urdf2dt-desktop/src-tauri/binaries/urdf2dt-api*
+urdf2dt-desktop/sidecar/build/

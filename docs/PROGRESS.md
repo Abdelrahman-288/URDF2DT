@@ -190,3 +190,30 @@ All in `pytest -m benchmark`. Measured values:
 - Simplification is a shortcut: vertex clustering keeps sharp edges poorly; it is for display only, never for measurement.
 - Tests: `tests/test_api.py` (frames, visuals, mesh endpoint) and `tests/test_api_meshes.py` (STL round trip, ASCII, budget and bounds on an 80,000-triangle sphere).
 - Not done: DAE and OBJ meshes (the UR5 sample has no meshes; the Panda sample uses STL).
+
+## Phase 5 — step 3: web UI (done, with the gaps listed)
+
+- `urdf2dt-web/`: Vite 6.3.5, TypeScript 5.8.3, three 0.170.0 (approved packages, pinned exact), Vitest 3.1.4 with jsdom 26.1.0. Screens: Start, Workspace (viewport with robot meshes and DH frames, joint sliders, DH table, chain summary), Structure (read only), Kinematics (FK pose, Jacobian, IK target with solutions), Dynamics (gravity, Coriolis, mass matrix, inverse and forward dynamics), Analysis (manipulability and a workspace sample, top view), Settings. Menu groups Model, Simulate, Verify, Share; Simulate and Share entries show "after 1.0" and do not link.
+- Must-haves from plan 4c: precision (default 4) and degree/radian toggle; a unit on every value; one link count from the API (`urdf2dt.counts.link_count`); designed empty, loading, error and warning states; undo and redo of joint poses; autosave with crash recovery (banner on next start); command palette (Ctrl K) and shortcuts (Ctrl Z, Ctrl Shift Z, Alt 1 to 7); light theme; layout from 1024 px.
+- Tests: 56 Vitest tests (format, settings, history, session, autosave and recovery, recent list, routes, commands, palette, API client with mock fetch, Start screen and Dynamics warning in jsdom). `npm run typecheck` clean, `npm run build` clean.
+- Gaps (not done in this step): undo and redo cover joint poses only, not settings or other edits; the workspace cloud is drawn as a 2D top view, not in the 3D viewport; the DAE and OBJ meshes are not drawn; no keyboard focus trap in the palette beyond Escape; the Kinematics IK target fields show raw numbers, not the chosen precision; the bundle is 544 kB (three.js), no code splitting yet.
+- Phase-0 bug tests (`tests/test_current_app_bugs.py`) now pass against the rebuild (see step 2 above). The Vitest tests repeat the same cases for the web UI.
+
+## Phase 5 — step 4: run it (done)
+
+- `python scripts/dev.py` starts the API (127.0.0.1:8765) and the Vite dev server (127.0.0.1:5173). Checked here: both answered; stopped afterwards.
+- `python scripts/capture_screens.py` drives headless Edge through the DevTools protocol and saves `docs/design/screens/01-start.png` ... `11-workspace-panda-meshes.png` (1440 x 900; light theme and 1024 px variants included). Screens 01 to 11: Start, Workspace (UR5), Kinematics, Dynamics, Analysis, Structure, Settings, command palette, light theme with degrees, 1024 px, and the Panda with meshes.
+- The UR5 sample has no meshes, so its Workspace shows frames and links only. The Panda, opened by path, shows its STL meshes.
+
+## Phase 5 — step 5: Tauri shell (blocked: Rust not installed)
+
+- Blocked on the Rust install. `rustup-init` was refused by the permission system (auto mode), so the install was not retried. No Rust or Cargo on this computer; nothing compiled.
+- Written: `urdf2dt-desktop/src-tauri/` (Cargo.toml, build.rs, lib.rs and main.rs, tauri.conf.json, capabilities/default.json), `urdf2dt-desktop/sidecar/urdf2dt_api.spec` (PyInstaller, not run: PyInstaller is not installed), and `urdf2dt-desktop/BUILD.md` with the steps and open questions.
+- The API serves the built web UI at `/` when started with `--web-dist`, and reads sample files from `URDF2DT_ROOT`. The Tauri shell relies on both (tested: `tests/test_api.py::test_web_ui_is_served_at_root_when_built`).
+- Missing before a build: icons (`icons/icon.png`), the Rust toolchain, PyInstaller (a lock change, needs owner approval).
+
+## Phase 5 — summary
+
+- Steps done: 1 (dynamics speed), 2 (API), 3 (web UI), 4 (run and screenshots). Step 5 blocked as above.
+- Full suite: 934 passed, 1 skipped (Pinocchio), 0 xfail; Vitest 56 passed; `tsc` clean; `vite build` clean; API `mypy` clean.
+- Phase 5 is planned for review by a stronger model (plan 4f.5); this step was built by Haiku at the owner's request.

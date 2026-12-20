@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import uvicorn
 
@@ -14,8 +15,9 @@ HOST = "127.0.0.1"
 def main() -> None:
     parser = argparse.ArgumentParser(description="URDF2DT local API")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--web-dist", type=Path, default=None, help="built web UI to serve at /")
     args = parser.parse_args()
-    uvicorn.run(create_app(), host=HOST, port=args.port, log_level="info")
+    uvicorn.run(create_app(args.web_dist), host=HOST, port=args.port, log_level="info")
 
 
 if __name__ == "__main__":

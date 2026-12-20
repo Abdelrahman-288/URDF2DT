@@ -1,0 +1,18 @@
+[package]
+name = "urdf2dt-desktop"
+version = "1.0.0"
+description = "URDF2DT desktop shell: opens the web UI in a window and runs the local API as a sidecar."
+edition = "2021"
+rust-version = "1.77.2"
+license = "MIT"
+
+[lib]
+name = "urdf2dt_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"

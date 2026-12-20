@@ -286,3 +286,15 @@ def test_mesh_endpoint_serves_a_readable_stl(api):
     assert response.headers["content-type"].startswith("model/stl")
     assert len(read_stl(response.content)) > 0
     assert api.get(f"/api/robots/{rid}/meshes/999").status_code == 404
+
+
+def test_web_ui_is_served_at_root_when_built(tmp_path):
+    (tmp_path / "index.html").write_text("<!doctype html><title>URDF2DT</title>", encoding="utf-8")
+    app = create_app(tmp_path)
+    page = Api(app).get("/")
+    assert page.status_code == 200 and "URDF2DT" in page.text
+    assert Api(app).get("/api/health").json()["status"] == "ok"
+
+
+def test_no_web_ui_without_a_build(api):
+    assert api.get("/").status_code == 404

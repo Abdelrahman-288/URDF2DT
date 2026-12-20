@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "URDF2DT",
+  "version": "1.0.0",
+  "identifier": "app.urdf2dt.desktop",
+  "build": {
+    "beforeBuildCommand": "npm --prefix ../../urdf2dt-web run build",
+    "frontendDist": "../../urdf2dt-web/dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:*; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "shortDescription": "Robot kinematics and dynamics",
+    "longDescription": "URDF2DT analyses robot arms: forward and inverse kinematics, Jacobians, workspace, and dynamics. Runs offline on this computer.",
+    "icon": ["icons/icon.png"],
+    "externalBin": ["binaries/urdf2dt-api"],
+    "resources": {
+      "../../urdf2dt-web/dist/": "web/",
+      "../../robots/ur5/ur5_serial.urdf": "robots/ur5/ur5_serial.urdf"
+    }
+  }
+}

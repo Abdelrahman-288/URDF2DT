@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import itertools
 import math
+import os
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from urdf2dt import Robot, open_robot
@@ -28,7 +30,7 @@ from urdf2dt_api.meshes import MAX_TRIANGLES, read_stl, simplify, write_stl
 from urdf2dt_api.recent import visible_recent
 from urdf2dt_api.visuals import Visual, read_visuals
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get("URDF2DT_ROOT") or Path(__file__).resolve().parents[2])  # the desktop sidecar sets URDF2DT_ROOT
 VERSION = "1.0.0-dev"
 SAMPLES = {"ur5": {"name": "Industrial arm (UR5)", "path": "robots/ur5/ur5_serial.urdf"}}
 MAX_WORKSPACE_SAMPLES = 100_000
@@ -137,7 +139,8 @@ def _checked(values: list[float] | None, dof: int, name: str) -> list[float]:
     return [float(v) for v in values]
 
 
-def create_app() -> FastAPI:
+def create_app(web_dist: Path | None = None) -> FastAPI:
+    """The API, and the built web UI at / when ``web_dist`` holds an index.html (the desktop shell uses this)."""
     app = FastAPI(title="URDF2DT API", version=VERSION)
     robots: dict[str, Robot] = {}
     visuals: dict[str, tuple[Visual, ...]] = {}
@@ -386,4 +389,6 @@ def create_app() -> FastAPI:
         existing = [r["path"] for r in present]
         return {"existing": existing, "missing": [p for p in body.paths if p not in existing]}
 
+    if web_dist is not None and (web_dist / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
     return app

@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window may load the local UI and start only the bundled API sidecar.",
+  "windows": ["main"],
+  "remote": { "urls": ["http://127.0.0.1:*/"] },
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [{ "name": "binaries/urdf2dt-api", "sidecar": true, "args": true }]
+    }
+  ]
+}
