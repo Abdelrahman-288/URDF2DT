@@ -90,6 +90,7 @@ export const mountStart: Mount = (root, ctx) => {
       ctx.go("workspace");
     } catch (error) {
       busy = false;
+      if (status) status.textContent = "";
       root.querySelector(".open-error")?.remove();
       const detail = error instanceof ApiError && error.status === 404 ? " The file was not found." : "";
       // Several leaves: ask for the tip, then open the same file with it (plan 4f.2).
