@@ -1,0 +1,77 @@
+{
+  "method": "Independent direct URDF XML FK versus separately implemented Standard-DH product; no application FK evaluator reused.",
+  "source_file": "robots/franka_panda/panda.urdf",
+  "source_sha256": "f124f2549a294431d5c5e196c981cb74f1439eff751b6990efa4a88b709aefb1",
+  "upstream": "https://github.com/ankurhanda/robot-assets/tree/12f1a3c89c9975194551afaed0dfae1e09fdb27c/urdfs/robots/franka_panda",
+  "paths": [
+    {
+      "selected_path": [
+        "world",
+        "panda_link0",
+        "panda_link1",
+        "panda_link2",
+        "panda_link3",
+        "panda_link4",
+        "panda_link5",
+        "panda_link6",
+        "panda_link7",
+        "panda_link8",
+        "panda_hand",
+        "panda_leftfinger"
+      ],
+      "movable_joint_count": 8,
+      "joint_types": [
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute",
+        "prismatic"
+      ],
+      "sample_count": 50,
+      "seed": 42,
+      "zero_pose_included": true,
+      "position_tolerance_m": 0.0001,
+      "orientation_tolerance_rad": 0.0001,
+      "max_position_error_m": 4.442111658486589e-16,
+      "max_orientation_error_rad": 2.9802322387695312e-08,
+      "max_transform_element_error": 4.440892098500626e-16,
+      "passed": true
+    },
+    {
+      "selected_path": [
+        "world",
+        "panda_link0",
+        "panda_link1",
+        "panda_link2",
+        "panda_link3",
+        "panda_link4",
+        "panda_link5",
+        "panda_link6",
+        "panda_link7",
+        "end_effector_frame"
+      ],
+      "movable_joint_count": 7,
+      "joint_types": [
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute"
+      ],
+      "sample_count": 50,
+      "seed": 42,
+      "zero_pose_included": true,
+      "position_tolerance_m": 0.0001,
+      "orientation_tolerance_rad": 0.0001,
+      "max_position_error_m": 4.652682298944613e-16,
+      "max_orientation_error_rad": 4.2146848510894035e-08,
+      "max_transform_element_error": 4.440892098500626e-16,
+      "passed": true
+    }
+  ]
+}

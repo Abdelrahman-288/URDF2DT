@@ -11,3 +11,8 @@ dist/
 outputs/tmp/
 references/doctor/
 outputs/notebooks/
+
+# Local virtual environments (not part of the repository)
+.venv-new/
+# Upstream clone with its own .git; not vendored into this repository
+robots/youbot_description/

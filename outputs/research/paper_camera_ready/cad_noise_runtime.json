@@ -1,0 +1,330 @@
+{
+  "qarm_origin_experiment": {
+    "source_file": "robots/qarm_description/urdf/quanserQArm.urdf",
+    "source_sha256": "c093e13f148cee1921563fc3df46e49c582ce2a7ac41db6cd96124de3c5cee47",
+    "source_provenance": "URDF header states SolidWorks to URDF Exporter 1.5.1; metadata points to the MathWorks Robot Library Data File Exchange.",
+    "upstream_url": "https://www.mathworks.com/matlabcentral/fileexchange/98714-robotics-system-toolbox-robot-library-data",
+    "perturbation": {
+      "type": "synthetic deterministic bounded origin perturbation",
+      "maximum_absolute_translation_component_m": 0.0005,
+      "maximum_absolute_rpy_component_rad": 0.00017453292519943296,
+      "joint_origin_deltas": [
+        {
+          "joint": "YAW",
+          "translation_delta_parent_frame_m": [
+            0.0005,
+            -0.0005,
+            0.0005
+          ],
+          "rpy_delta_rad": [
+            0.00017453292519943296,
+            -0.00017453292519943296,
+            0.00017453292519943296
+          ]
+        },
+        {
+          "joint": "SHOULDER",
+          "translation_delta_parent_frame_m": [
+            -0.0005,
+            0.0005,
+            -0.0005
+          ],
+          "rpy_delta_rad": [
+            -0.00017453292519943296,
+            0.00017453292519943296,
+            -0.00017453292519943296
+          ]
+        },
+        {
+          "joint": "ELBOW",
+          "translation_delta_parent_frame_m": [
+            0.0005,
+            0.0005,
+            -0.0005
+          ],
+          "rpy_delta_rad": [
+            0.00017453292519943296,
+            0.00017453292519943296,
+            -0.00017453292519943296
+          ]
+        },
+        {
+          "joint": "WRIST",
+          "translation_delta_parent_frame_m": [
+            -0.0005,
+            -0.0005,
+            0.0005
+          ],
+          "rpy_delta_rad": [
+            -0.00017453292519943296,
+            -0.00017453292519943296,
+            0.00017453292519943296
+          ]
+        }
+      ],
+      "physical_noise_claim": false
+    },
+    "clean_model": {
+      "source_sha256": "f93125c2ac1ac54e664958bdac19e208292f99cfda2d4f3ad67f930085c4ad4e",
+      "selected_path": [
+        "world",
+        "base_link",
+        "YAW",
+        "BICEP",
+        "FOREARM",
+        "END-EFFECTOR"
+      ],
+      "joint_names": [
+        "YAW",
+        "SHOULDER",
+        "ELBOW",
+        "WRIST"
+      ],
+      "joint_types": [
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute"
+      ],
+      "sample_count": 200,
+      "seed": 42,
+      "application_fk_validation": {
+        "max_position_error_m": 2.633182243284323e-16,
+        "mean_position_error_m": 1.0276201334870235e-16,
+        "max_orientation_error_rad": 2.9802322387695312e-08,
+        "mean_orientation_error_rad": 5.6717464090159424e-09,
+        "worst_position_sample": 71,
+        "worst_orientation_sample": 29
+      },
+      "independent_direct_urdf_vs_dh": {
+        "max_position_error_m": 2.6162137654289547e-16,
+        "max_orientation_error_rad": 2.9802322387695312e-08,
+        "max_transform_element_error": 4.440892098500626e-16
+      }
+    },
+    "synthetic_perturbed_model": {
+      "source_sha256": "468614f6c69316e09f8d305a769fa5fc308b6b72fb2b213337dd46f96a7c00f7",
+      "selected_path": [
+        "world",
+        "base_link",
+        "YAW",
+        "BICEP",
+        "FOREARM",
+        "END-EFFECTOR"
+      ],
+      "joint_names": [
+        "YAW",
+        "SHOULDER",
+        "ELBOW",
+        "WRIST"
+      ],
+      "joint_types": [
+        "revolute",
+        "revolute",
+        "revolute",
+        "revolute"
+      ],
+      "sample_count": 200,
+      "seed": 42,
+      "application_fk_validation": {
+        "max_position_error_m": 4.841191278039949e-13,
+        "mean_position_error_m": 2.4648878402818534e-13,
+        "max_orientation_error_rad": 0.0,
+        "mean_orientation_error_rad": 0.0,
+        "worst_position_sample": 70,
+        "worst_orientation_sample": 0
+      },
+      "independent_direct_urdf_vs_dh": {
+        "max_position_error_m": 4.064458473630646e-13,
+        "max_orientation_error_rad": 0.0,
+        "max_transform_element_error": 3.7406189257183087e-13
+      }
+    },
+    "perturbation_effect_on_model_fk": {
+      "max_position_change_m": 0.002415776239197402,
+      "rms_position_change_m": 0.0014134522398059272,
+      "max_orientation_change_rad": 0.0006998741630906988,
+      "rms_orientation_change_rad": 0.0003709008655250128
+    },
+    "interpretation": "The direct URDF-to-DH residual measures conversion consistency for each exact input. The clean-to-perturbed pose difference measures the effect of the imposed origin changes; neither establishes physical accuracy or the magnitude of real exporter noise."
+  },
+  "runtime_benchmark": {
+    "method": "Median wall time; Application construction measures parsing and automatic DH generation. Global FK validation measures one complete validate_global_fk pass, including CasADi setup and sampled evaluation, on the automatic model.",
+    "samples_per_validation": 50,
+    "seed": 42,
+    "warmup": "One construction warmup and one validation warmup per case, excluded from reported medians.",
+    "repeats": 3,
+    "hardware_software": {
+      "platform": "Windows-11-10.0.26200-SP0",
+      "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "logical_cpu_count": 10,
+      "python": "3.12.14",
+      "numpy": "2.5.3",
+      "casadi": "3.8.0"
+    },
+    "results": [
+      {
+        "model": "QArm original SolidWorks-exported 4R",
+        "selected_path": [
+          "world",
+          "base_link",
+          "YAW",
+          "BICEP",
+          "FOREARM",
+          "END-EFFECTOR"
+        ],
+        "joint_count": 4,
+        "joint_types": [
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute"
+        ],
+        "sample_count": 50,
+        "seed": 42,
+        "repetitions_after_one_warmup": 3,
+        "median_model_generation_ms": 3.6143,
+        "median_global_fk_validation_ms": 509.33799999999997
+      },
+      {
+        "model": "QArm synthetic perturbed-origin 4R",
+        "selected_path": [
+          "world",
+          "base_link",
+          "YAW",
+          "BICEP",
+          "FOREARM",
+          "END-EFFECTOR"
+        ],
+        "joint_count": 4,
+        "joint_types": [
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute"
+        ],
+        "sample_count": 50,
+        "seed": 42,
+        "repetitions_after_one_warmup": 3,
+        "median_model_generation_ms": 2.7888,
+        "median_global_fk_validation_ms": 540.8560500000001
+      },
+      {
+        "model": "UR5 6R",
+        "selected_path": [
+          "world",
+          "base_link",
+          "shoulder_link",
+          "upper_arm_link",
+          "forearm_link",
+          "wrist_1_link",
+          "wrist_2_link",
+          "wrist_3_link",
+          "tool0"
+        ],
+        "joint_count": 6,
+        "joint_types": [
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute"
+        ],
+        "sample_count": 50,
+        "seed": 42,
+        "repetitions_after_one_warmup": 3,
+        "median_model_generation_ms": 4.2873,
+        "median_global_fk_validation_ms": 633.23695
+      },
+      {
+        "model": "Panda arm 7R",
+        "selected_path": [
+          "world",
+          "panda_link0",
+          "panda_link1",
+          "panda_link2",
+          "panda_link3",
+          "panda_link4",
+          "panda_link5",
+          "panda_link6",
+          "panda_link7",
+          "end_effector_frame"
+        ],
+        "joint_count": 7,
+        "joint_types": [
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute"
+        ],
+        "sample_count": 50,
+        "seed": 42,
+        "repetitions_after_one_warmup": 3,
+        "median_model_generation_ms": 11.6091,
+        "median_global_fk_validation_ms": 607.2287
+      },
+      {
+        "model": "Panda finger path 7R+1P",
+        "selected_path": [
+          "world",
+          "panda_link0",
+          "panda_link1",
+          "panda_link2",
+          "panda_link3",
+          "panda_link4",
+          "panda_link5",
+          "panda_link6",
+          "panda_link7",
+          "panda_link8",
+          "panda_hand",
+          "panda_leftfinger"
+        ],
+        "joint_count": 8,
+        "joint_types": [
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "revolute",
+          "prismatic"
+        ],
+        "sample_count": 50,
+        "seed": 42,
+        "repetitions_after_one_warmup": 3,
+        "median_model_generation_ms": 4.6334,
+        "median_global_fk_validation_ms": 667.732
+      },
+      {
+        "model": "SCARA RRPR",
+        "selected_path": [
+          "world",
+          "base",
+          "upper_arm",
+          "forearm",
+          "carriage",
+          "wrist",
+          "tool"
+        ],
+        "joint_count": 4,
+        "joint_types": [
+          "revolute",
+          "revolute",
+          "prismatic",
+          "continuous"
+        ],
+        "sample_count": 50,
+        "seed": 42,
+        "repetitions_after_one_warmup": 3,
+        "median_model_generation_ms": 2.6443,
+        "median_global_fk_validation_ms": 538.10515
+      }
+    ],
+    "scope_note": "Descriptive timings from one local machine; no cross-framework or hardware baseline is claimed."
+  }
+}

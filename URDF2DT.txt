@@ -1,0 +1,7 @@
+URDF2DT
+
+
+
+.\.venv\Scripts\python.exe -m urdf2dt.ui.desktop references/doctor/universalUR5.urdf
+
+.\.venv\Scripts\python.exe -m urdf2dt.ui.desktop robots/scara/scara_rrpr.urdf
