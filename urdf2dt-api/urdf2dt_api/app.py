@@ -283,12 +283,13 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         reach = np.linalg.norm(sample.points, axis=1)
         return {"count": len(sample), "points_m": _matrix(sample.points[:n]),
                 "points_returned": n,
+                "manipulability_points": [float(v) for v in sample.manipulability[:n]],
                 "manipulability": {"min": float(sample.manipulability.min()),
                                    "median": float(np.median(sample.manipulability)),
                                    "max": float(sample.manipulability.max())},
                 "singular_fraction": float(np.mean(sample.singular)),
                 "reach_m": float(reach.max()), "seed": body.seed,
-                "units": {"points": "m, base frame", "reach": "m"}}
+                "units": {"points": "m, base frame", "reach": "m", "manipulability_points": "w, unitless"}}
 
     @app.post("/api/robots/{rid}/dynamics")
     def dynamics(rid: str, body: DynamicsRequest) -> dict[str, Any]:

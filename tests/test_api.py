@@ -192,6 +192,7 @@ def test_manipulability_matches_core(api, ur5_id, ur5):
 
 def test_workspace_returns_a_capped_cloud(api, ur5_id):
     body = api.post(f"/api/robots/{ur5_id}/workspace", json={"count": 500, "seed": 3, "max_points": 100}).json()
+    assert len(body["manipulability_points"]) == len(body["points_m"]) == body["points_returned"]
     assert body["count"] == 500 and body["points_returned"] == 100
     assert len(body["points_m"]) == 100 and len(body["points_m"][0]) == 3
     assert 0.0 <= body["singular_fraction"] <= 1.0
