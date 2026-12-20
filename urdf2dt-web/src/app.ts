@@ -33,26 +33,56 @@ export function startApp(root: HTMLElement): void {
   document.documentElement.dataset.theme = session.settings.theme;
   const api = makeApi((input, init) => fetch(input, init));
 
+  // One row: four group menus with dropdowns. The pages of the current group form a tab bar below.
+  const chevron = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg>`;
   const menu = MENU.map((group) => `
-    <div class="menu-group" role="group" aria-label="${esc(group.name)}">
-      <span class="menu-name">${esc(group.name)}</span>
-      ${group.items.map((item) => item.route
-        ? `<a class="menu-item" href="${routeHash(item.route)}" data-route="${item.route}">${esc(item.title)}</a>`
-        : `<span class="menu-item disabled" aria-disabled="true" title="${esc(item.note ?? "")}">${esc(item.title)}<small>${esc(item.note ?? "")}</small></span>`).join("")}
+    <div class="menu-group">
+      <button type="button" class="menu-trigger" data-group="${esc(group.name)}" aria-haspopup="true" aria-expanded="false">${esc(group.name)}${chevron}</button>
+      <div class="menu-panel" role="menu" hidden>
+        ${group.items.map((item) => item.route
+          ? `<a class="menu-item" role="menuitem" href="${routeHash(item.route)}" data-route="${item.route}">${esc(item.title)}</a>`
+          : `<span class="menu-item disabled" role="menuitem" aria-disabled="true">${esc(item.title)}<small>${esc(item.note ?? "")}</small></span>`).join("")}
+      </div>
     </div>`).join("");
   root.innerHTML = `
     <div class="shell">
       <header class="topbar">
         <a class="brand" href="${routeHash("start")}">URDF2DT</a>
         <nav class="menu" aria-label="Main">${menu}</nav>
+        <span class="spacer"></span>
         <button type="button" class="btn btn-ghost" data-action="palette" title="Command palette (Ctrl K)">Search <kbd>Ctrl K</kbd></button>
         <a class="btn btn-ghost" href="${routeHash("settings")}" data-route="settings" title="Settings">Settings</a>
       </header>
+      <nav class="subtabs" aria-label="Pages in this group" data-role="subtabs" hidden></nav>
       <div class="banner" data-role="banner" hidden></div>
       <main id="screen" class="screen" tabindex="-1"></main>
       <footer class="statusbar" data-role="status" aria-live="polite"></footer>
       <div class="toast" data-role="toast" role="status" hidden></div>
     </div>`;
+  const subtabs = root.querySelector<HTMLElement>('[data-role="subtabs"]')!;
+  const closeMenus = () => {
+    root.querySelectorAll<HTMLElement>(".menu-panel").forEach((panel) => { panel.hidden = true; });
+    root.querySelectorAll<HTMLElement>(".menu-trigger").forEach((t) => t.setAttribute("aria-expanded", "false"));
+  };
+  root.querySelector(".menu")!.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    const trigger = target.closest<HTMLElement>(".menu-trigger");
+    if (trigger) {
+      const panel = trigger.nextElementSibling as HTMLElement;
+      const open = panel.hidden;
+      closeMenus();
+      panel.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+    } else if (target.closest("a[data-route]")) {
+      closeMenus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!(event.target as HTMLElement).closest(".menu-group")) closeMenus();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenus();
+  });
   const screen = root.querySelector<HTMLElement>("#screen")!;
   const banner = root.querySelector<HTMLElement>('[data-role="banner"]')!;
   const status = root.querySelector<HTMLElement>('[data-role="status"]')!;
@@ -81,6 +111,12 @@ export function startApp(root: HTMLElement): void {
     screen.innerHTML = "";
     rendered = route;
     cleanup = MOUNTS[route](screen, ctx);
+    const group = MENU.find((g) => g.items.some((item) => item.route === route));
+    subtabs.hidden = !group;
+    subtabs.innerHTML = group
+      ? group.items.filter((item) => item.route).map((item) => `<a class="subtab" href="${routeHash(item.route!)}" data-route="${item.route}">${esc(item.title)}</a>`).join("")
+      : "";
+    root.querySelectorAll<HTMLElement>(".menu-trigger").forEach((t) => t.classList.toggle("active", t.dataset.group === group?.name));
     root.querySelectorAll<HTMLElement>("[data-route]").forEach((a) => {
       a.classList.toggle("active", a.dataset.route === route);
       if (a.dataset.route === route) a.setAttribute("aria-current", "page");
