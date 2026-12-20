@@ -17,6 +17,7 @@ dependencies = [
     "defusedxml",
     "jsonschema>=4",
     "sympy>=1.14,<2",
+    "matplotlib>=3.8",
 ]
 
 [project.optional-dependencies]
