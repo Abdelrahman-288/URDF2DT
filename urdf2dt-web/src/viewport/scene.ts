@@ -1,7 +1,7 @@
 /**
  * three.js viewport: DH frames, link frames with their connecting segments, and link geometry from
  * the URDF (STL meshes from the API, boxes, cylinders and spheres). Poses come from the API as
- * row-major 4x4 matrices in the base frame (SI: metres).
+ * row-major 4x4 matrices in the base frame (SI: metres, URDF axes: z up).
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -11,11 +11,13 @@ import type { FramesResponse, Visual } from "../lib/api";
 export interface Viewport {
   setFrames(frames: FramesResponse, showDh: boolean): void;
   setVisuals(visuals: Visual[], meshUrl: (url: string) => string): Promise<{ meshes: number; simplified: number }>;
+  /** Frame the robot's bounding box in view (also bound to F in the workspace). */
+  fitView(): void;
   resize(): void;
   dispose(): void;
 }
 
-const COLORS = { link: 0x8b949e, accent: 0x58a6ff, dh: 0x3fb950, segment: 0xe6edf3 };
+const COLORS = { link: 0x8b949e, segment: 0xe6edf3 };
 
 function setMatrix(object: THREE.Object3D, rows: number[][]): void {
   object.matrixAutoUpdate = false;
@@ -30,22 +32,24 @@ export function createViewport(container: HTMLElement): Viewport {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d1117);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
-  camera.position.set(1.4, 1.0, 1.4);
-  camera.lookAt(0, 0.3, 0);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0.3, 0);
+  camera.position.set(1.4, 1.0, 1.4);
   controls.update();
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x222a35, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.2);
   sun.position.set(2, 3, 2);
   scene.add(sun);
-  scene.add(new THREE.GridHelper(2, 20, 0x30363d, 0x21262d));
-  scene.add(new THREE.AxesHelper(0.2));
 
+  // URDF is z-up; three.js is y-up. Everything of the robot lives in this group, rotated -90° about x,
+  // so URDF coordinates (metres) are used unchanged and the floor grid lies on the URDF x-y plane.
+  const robot = new THREE.Group();
+  robot.rotation.x = -Math.PI / 2;
+  scene.add(robot);
   const frameGroup = new THREE.Group();
   const linkGroup = new THREE.Group();
-  scene.add(frameGroup, linkGroup);
+  robot.add(new THREE.GridHelper(2, 20, 0x30363d, 0x21262d), new THREE.AxesHelper(0.2), frameGroup, linkGroup);
   const linkObjects = new Map<string, THREE.Group>();
   const linkMatrices = new Map<string, number[][]>();
 
@@ -147,6 +151,25 @@ export function createViewport(container: HTMLElement): Viewport {
     return { meshes, simplified };
   }
 
+  function fitView(): void {
+    robot.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    box.expandByObject(frameGroup);
+    box.expandByObject(linkGroup);
+    if (box.isEmpty()) box.set(new THREE.Vector3(-0.3, -0.3, 0), new THREE.Vector3(0.3, 0.3, 0.6));
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const radius = Math.max(sphere.radius, 0.1);
+    const distance = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov) / 2)) * 1.1;
+    // The box is already in world (three.js) coordinates; look from the front, a little above.
+    const center = sphere.center.clone();
+    controls.target.copy(center);
+    camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.6, 1.3).normalize(), distance);
+    camera.near = distance / 100;
+    camera.far = distance * 100;
+    camera.updateProjectionMatrix();
+    controls.update();
+  }
+
   function dispose(): void {
     observer.disconnect();
     renderer.setAnimationLoop(null);
@@ -156,5 +179,5 @@ export function createViewport(container: HTMLElement): Viewport {
     renderer.dispose();
   }
 
-  return { setFrames, setVisuals, resize, dispose };
+  return { setFrames, setVisuals, fitView, resize, dispose };
 }

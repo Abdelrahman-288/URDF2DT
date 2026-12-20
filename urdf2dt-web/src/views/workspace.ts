@@ -25,6 +25,7 @@ export const mountWorkspace: Mount = (root, ctx) => {
         <div class="viewport-bar">
           <label class="check"><input type="checkbox" data-role="show-dh" checked /> DH frames</label>
           <span class="muted small" data-role="viewport-status">Loading robot…</span>
+          ${button("Fit view (F)", 'data-action="fit"', "ghost")}
         </div>
       </section>
       <aside class="panel" aria-label="Joints and DH table">
@@ -145,8 +146,16 @@ export const mountWorkspace: Mount = (root, ctx) => {
       }));
     }
     if (action === "go-start") ctx.go("start");
+    if (action === "fit") viewport?.fitView();
   });
   root.querySelector('[data-role="show-dh"]')?.addEventListener("change", () => void refreshFrames());
+  const onKey = (event: KeyboardEvent) => {
+    const typing = event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
+    if (event.key.toLowerCase() === "f" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      viewport?.fitView();
+    }
+  };
+  document.addEventListener("keydown", onKey);
 
   void (async () => {
     try {
@@ -162,6 +171,7 @@ export const mountWorkspace: Mount = (root, ctx) => {
       const visualResult = await viewport.setVisuals(visuals.visuals, (u) => u);
       setStatus(`${visualResult.meshes} meshes${visualResult.simplified ? `, ${visualResult.simplified} simplified` : ""} · ${robot.dof} joints`);
       await refreshFrames();
+      viewport.fitView();
     } catch (error) {
       root.querySelector('[data-role="viewport"]')?.insertAdjacentHTML("beforebegin", errorState(error, "Reopen"));
     }
@@ -171,6 +181,7 @@ export const mountWorkspace: Mount = (root, ctx) => {
   return () => {
     disposed = true;
     unsubscribe();
+    document.removeEventListener("keydown", onKey);
     viewport?.dispose();
   };
 };
