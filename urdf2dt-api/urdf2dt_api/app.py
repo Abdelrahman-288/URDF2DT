@@ -6,9 +6,13 @@ Projects are SQLite files written by the core storage layer (``urdf2dt.storage``
 
 from __future__ import annotations
 
+import base64
 import itertools
 import math
 import os
+import re
+import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +23,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from urdf2dt import Robot, open_robot
+from urdf2dt.reports import build_content, current_versions, render_html, render_pdf, save_report
+from urdf2dt.version import APP_VERSION
 from urdf2dt.api import TipChoiceError
 from urdf2dt.counts import link_count
 from urdf2dt.kinematics import dh_frame_transforms, urdf_link_transforms
@@ -32,7 +38,7 @@ from urdf2dt_api.recent import visible_recent
 from urdf2dt_api.visuals import Visual, read_visuals
 
 ROOT = Path(os.environ.get("URDF2DT_ROOT") or Path(__file__).resolve().parents[2])  # the desktop sidecar sets URDF2DT_ROOT
-VERSION = "1.0.0-dev"
+VERSION = APP_VERSION
 SAMPLES = {"ur5": {"name": "Industrial arm (UR5)", "path": "robots/ur5/ur5_serial.urdf"}}
 MAX_WORKSPACE_SAMPLES = 100_000
 MAX_WORKSPACE_POINTS = 20_000
@@ -92,6 +98,14 @@ class ProjectSave(_Body):
 class ProjectOpen(_Body):
     path: str
     session_id: int
+
+
+class ReportRequest(_Body):
+    format: str = Field("html", pattern="^(html|pdf)$")
+    q: list[float] | None = None
+    precision: int = Field(DEFAULT_PRECISION, ge=0, le=MAX_PRECISION)
+    angle_unit: str = Field("rad", pattern="^(rad|deg)$")
+    project: str = Field(min_length=1, max_length=4096)
 
 
 class FileCheck(_Body):
@@ -313,6 +327,29 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         if body.tau is not None:
             out["forward_dynamics"] = robot.forward_dynamics(q, qd, _checked(body.tau, robot.dof, "tau")).tolist()
         return out
+
+    @app.post("/api/robots/{rid}/reports")
+    def report(rid: str, body: ReportRequest) -> dict[str, Any]:
+        robot = robot_of(rid)
+        q = _checked(body.q, robot.dof, "q")
+        if not Path(body.project).parent.is_dir():
+            raise ApiError(422, "invalid_input", "The folder for the project file does not exist.")
+        content = build_content(robot, q, precision=body.precision, angle_unit=body.angle_unit,
+                                versions=current_versions())
+        generated = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        data = (render_html(content, generated).encode("utf-8") if body.format == "html"
+                else render_pdf(content, generated))
+        try:
+            with ProjectStore(body.project) as store:
+                report_id = save_report(store, robot, body.format, data)
+        except sqlite3.DatabaseError as exc:
+            raise ApiError(422, "invalid_project", f"Not a URDF2DT project file: {exc}") from exc
+        slug = re.sub(r"[^A-Za-z0-9_-]+", "-", robot.name).strip("-") or "robot"
+        return {"report_id": report_id, "project": body.project, "format": body.format,
+                "generated_at": generated, "content_sha256": content.digest,
+                "filename": f"{slug}-report.{body.format}",
+                "content_base64": base64.b64encode(data).decode("ascii"),
+                "units": {"q": "rad or m", "angles": body.angle_unit, "precision": body.precision}}
 
     @app.post("/api/projects/save")
     def save(body: ProjectSave) -> dict[str, Any]:

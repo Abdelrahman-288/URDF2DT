@@ -341,3 +341,26 @@ def test_obj_and_dae_meshes_are_served_as_they_are(api, tmp_path):
     visual = next(v for v in api.get(f"/api/robots/{rid}/visuals").json()["visuals"] if v["kind"] == "mesh")
     assert visual["format"] == "dae"
     assert api.get(visual["url"]).headers["content-type"].startswith("model/vnd.collada+xml")
+
+
+def test_report_is_returned_and_stored_in_the_project(api, ur5_id, tmp_path):
+    import base64
+
+    from urdf2dt.storage.store import ProjectStore
+
+    project = tmp_path / "reports.sqlite"
+    body = api.post(f"/api/robots/{ur5_id}/reports", json={"format": "pdf", "project": str(project)}).json()
+    assert body["filename"].endswith("-report.pdf") and len(body["content_sha256"]) == 64
+    pdf = base64.b64decode(body["content_base64"])
+    assert pdf.startswith(b"%PDF-")
+    with ProjectStore(project) as store:
+        assert store.report(body["report_id"]) == ("pdf", pdf)
+    html = api.post(f"/api/robots/{ur5_id}/reports",
+                    json={"format": "html", "project": str(project), "q": [0.1, 0, 0, 0, 0, 0], "angle_unit": "deg"}).json()
+    assert base64.b64decode(html["content_base64"]).startswith(b"<!DOCTYPE html>")
+    assert api.post(f"/api/robots/{ur5_id}/reports", json={"format": "docx", "project": str(project)}).status_code == 422
+    assert api.post(f"/api/robots/{ur5_id}/reports",
+                    json={"format": "html", "project": str(tmp_path / "no" / "x.sqlite")}).status_code == 422
+    junk = tmp_path / "junk.sqlite"
+    junk.write_bytes(b"not a database " * 64)
+    assert api.post(f"/api/robots/{ur5_id}/reports", json={"format": "html", "project": str(junk)}).status_code == 422
