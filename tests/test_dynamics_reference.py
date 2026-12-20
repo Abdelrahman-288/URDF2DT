@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 
 from urdf2dt import open_robot
-from urdf2dt.dynamics.serial import potential_energy
+from urdf2dt.dynamics.serial import potential_energy, rnea
 
 pytestmark = pytest.mark.benchmark
 
@@ -109,6 +109,15 @@ def test_mass_matrix_symmetric_positive_definite(robot):
         M = robot.mass_matrix(q)
         assert np.max(np.abs(M - M.T)) <= 1e-12 * np.max(np.abs(M))
         assert np.linalg.eigvalsh((M + M.T) / 2).min() > 0
+
+
+def test_vectorized_mass_matrix_equals_rnea_columns(robot):
+    """The Jacobian form of M equals RNEA column by column (old reference), absolute 1e-12."""
+    dyn = robot._serial_dynamics()
+    zero = np.zeros(robot.dof)
+    for q, _, _ in _states(robot, 20, seed=21):
+        columns = [rnea(dyn, q, zero, np.eye(robot.dof)[i], gravity=False) for i in range(robot.dof)]
+        assert np.max(np.abs(robot.mass_matrix(q) - np.column_stack(columns))) < 1e-12
 
 
 def test_mdot_minus_two_c_is_skew_symmetric(robot):

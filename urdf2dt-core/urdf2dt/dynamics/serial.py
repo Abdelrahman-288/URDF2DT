@@ -64,10 +64,13 @@ def rnea(dyn: SerialDynamics, q: Vec, qd: Vec, qdd: Vec,
     With ``gravity=False`` the gravity term is dropped; with ``qd=0, qdd=0`` the result is g(q).
     """
     q, qd, qdd = _vector(q, dyn.dof, "q"), _vector(qd, dyn.dof, "qd"), _vector(qdd, dyn.dof, "qdd")
-    frames = [np.asarray(T, dtype=float) for T in urdf_link_transforms(dyn.chain, q.tolist())]
+    return _rnea(dyn, _frames(dyn, q), qd, qdd, gravity=gravity)
+
+
+def _rnea(dyn: SerialDynamics, frames: tuple[np.ndarray, np.ndarray], qd: np.ndarray, qdd: np.ndarray,
+          *, gravity: bool) -> np.ndarray:
+    origins, rotations = frames
     n = len(dyn.chain.joints)
-    origins = [T[:3, 3] for T in frames]
-    rotations = [T[:3, :3] for T in frames]
 
     # Forward pass: angular velocity and acceleration, origin acceleration, COM accelerations.
     w = [np.zeros(3)]
@@ -93,22 +96,22 @@ def rnea(dyn: SerialDynamics, q: Vec, qd: Vec, qdd: Vec,
         if dyn.prismatic[i]:
             w_k, wd_k = w_prev, wd_prev
             rel = z * rate
-            a_k = (ao[-1] + np.cross(wd_prev, r) + np.cross(w_prev, np.cross(w_prev, r))
-                   + z * accel + 2.0 * np.cross(w_k, rel))
+            a_k = (ao[-1] + _cross(wd_prev, r) + _cross(w_prev, _cross(w_prev, r))
+                   + z * accel + 2.0 * _cross(w_k, rel))
         else:
             w_k = w_prev + z * rate
-            wd_k = wd_prev + z * accel + np.cross(w_prev, z * rate)
-            a_k = ao[-1] + np.cross(wd_prev, r) + np.cross(w_prev, np.cross(w_prev, r))
+            wd_k = wd_prev + z * accel + _cross(w_prev, z * rate)
+            a_k = ao[-1] + _cross(wd_prev, r) + _cross(w_prev, _cross(w_prev, r))
         w.append(w_k)
         wd.append(wd_k)
         ao.append(a_k)
         s = rotations[k] @ dyn.coms[i]
         s_vec[k] = s
-        ac = a_k + np.cross(wd_k, s) + np.cross(w_k, np.cross(w_k, s))
+        ac = a_k + _cross(wd_k, s) + _cross(w_k, _cross(w_k, s))
         mass = dyn.masses[i]
         inertia_world = rotations[k] @ dyn.inertias[i] @ rotations[k].T
         force[k] = mass * ac
-        moment[k] = inertia_world @ wd_k + np.cross(w_k, inertia_world @ w_k)
+        moment[k] = inertia_world @ wd_k + _cross(w_k, inertia_world @ w_k)
 
     # Backward pass: forces and couples transmitted to each link from its parent.
     tau = np.zeros(dyn.dof)
@@ -118,9 +121,9 @@ def rnea(dyn: SerialDynamics, q: Vec, qd: Vec, qdd: Vec,
     for k in range(n, 0, -1):
         i = k - 1
         f_k = force[k] + f_next
-        n_k = moment[k] + n_next + np.cross(s_vec[k], force[k])
+        n_k = moment[k] + n_next + _cross(s_vec[k], force[k])
         if k < n:
-            n_k = n_k + np.cross(origins[k + 1] - origins[k], f_next)
+            n_k = n_k + _cross(origins[k + 1] - origins[k], f_next)
         if dyn.movable[i]:
             motion -= 1
             z = axis_world[k]
@@ -130,15 +133,42 @@ def rnea(dyn: SerialDynamics, q: Vec, qd: Vec, qdd: Vec,
 
 
 def mass_matrix(dyn: SerialDynamics, q: Vec) -> np.ndarray:
-    """M(q) by RNEA column by column: column i is tau(q, 0, e_i) without gravity."""
-    dof = dyn.dof
-    M = np.zeros((dof, dof))
-    zero = np.zeros(dof)
-    for i in range(dof):
-        unit = np.zeros(dof)
-        unit[i] = 1.0
-        M[:, i] = rnea(dyn, q, zero, unit, gravity=False)
-    return M
+    """M(q) = sum_k m_k Jv_k' Jv_k + Jw_k' I_k Jw_k, from one set of link Jacobians.
+
+    Same matrix as RNEA column by column (checked in tests), computed in a few numpy calls.
+    Link k is moved by every movable joint i <= k; fixed joints contribute no column.
+    """
+    origins, rotations = _frames(dyn, _vector(q, dyn.dof, "q"))
+    return _mass_from_frames(dyn, origins, rotations)
+
+
+def _mass_from_frames(dyn: SerialDynamics, origins: np.ndarray, rotations: np.ndarray) -> np.ndarray:
+    n = len(dyn.chain.joints)
+    R = rotations[1:]                                   # link k (child of joint k), world frame
+    axis = np.einsum("kab,kb->ka", R, dyn.axes)         # joint axis, world, per joint i
+    joint_point = origins[1:]                           # a point on each joint's axis
+    com = origins[1:] + np.einsum("kab,kb->ka", R, dyn.coms)
+    movable = np.array(dyn.movable, dtype=bool)
+    prismatic = np.array(dyn.prismatic, dtype=bool)
+    moves = np.tril(np.ones((n, n), dtype=bool)) & movable[None, :]   # [k, i]: joint i moves link k
+    revolute = moves & ~prismatic[None, :]
+    linear = np.where(prismatic[None, :, None], axis[None], np.cross(axis[None], com[:, None] - joint_point[None]))
+    Jv = linear * moves[..., None]
+    Jw = axis[None] * revolute[..., None]
+    inertia = np.einsum("kab,kbc,kdc->kad", R, dyn.inertias, R)
+    M = np.einsum("k,kia,kja->ij", dyn.masses, Jv, Jv) + np.einsum("kia,kab,kjb->ij", Jw, inertia, Jw)
+    idx = np.flatnonzero(movable)
+    return M[np.ix_(idx, idx)]
+
+
+def _frames(dyn: SerialDynamics, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    frames = np.asarray(urdf_link_transforms(dyn.chain, q.tolist()), dtype=float)
+    return frames[:, :3, 3], frames[:, :3, :3]
+
+
+def _cross(a, b):
+    """Cross product for 3-vectors; np.cross costs about 10 times more per call."""
+    return np.array((a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]))
 
 
 def gravity_torque(dyn: SerialDynamics, q: Vec) -> np.ndarray:
@@ -158,10 +188,15 @@ def inverse_dynamics(dyn: SerialDynamics, q: Vec, qd: Vec, qdd: Vec) -> np.ndarr
 
 
 def forward_dynamics(dyn: SerialDynamics, q: Vec, qd: Vec, tau: Vec) -> np.ndarray:
-    """qdd = M^-1 (tau - C qd - g). Raises numpy.linalg.LinAlgError when M is singular."""
+    """qdd = M^-1 (tau - C qd - g). Raises numpy.linalg.LinAlgError when M is singular.
+
+    One RNEA call gives C qd + g together (its acceleration term is zero).
+    """
     tau = _vector(tau, dyn.dof, "tau")
-    rhs = tau - coriolis_torque(dyn, q, qd) - gravity_torque(dyn, q)
-    return np.linalg.solve(mass_matrix(dyn, q), rhs)
+    q, qd = _vector(q, dyn.dof, "q"), _vector(qd, dyn.dof, "qd")
+    frames = _frames(dyn, q)                      # shared by the mass matrix and the bias term
+    bias = _rnea(dyn, frames, qd, np.zeros(dyn.dof), gravity=True)
+    return np.linalg.solve(_mass_from_frames(dyn, *frames), tau - bias)
 
 
 def potential_energy(dyn: SerialDynamics, q: Vec) -> float:

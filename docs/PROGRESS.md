@@ -164,3 +164,11 @@ All in `pytest -m benchmark`. Measured values:
 - UR5 needs a real inertia tensor for physics-level validation (the UR article has none). Candidate sources: the UR forum, the Raviola et al. identification papers (full text not read), or a measured identification.
 - The energy test takes about 5 minutes (python RNEA in RK4). It is in the benchmark group; a faster engine or a shorter dt would cut it.
 - The Panda URDF's `panda_link8` has no inertial (treated as massless, warned).
+
+## Phase 5 — step 1: faster dynamics (done)
+
+- Mass matrix now comes from link Jacobians in a few numpy calls: M = sum_k m_k Jv_k' Jv_k + Jw_k' I_k Jw_k (the same matrix as CRBA; no RNEA column loop). `np.cross` in the RNEA recursion replaced by a 3-vector helper, and forward dynamics does one RNEA call (C qd + g) plus one mass matrix, sharing one forward-kinematics pass.
+- Panda (`robots/panda/panda_serial.urdf`), same machine, mean of 50 calls: mass matrix 24.3 ms -> 0.8 ms; forward dynamics 31.2 ms -> 1.5 ms (target under 2 ms); gravity 3.7 -> 1.5 ms; inverse dynamics 3.5 -> 1.3 ms.
+- Energy test (Panda, RK4, 2 s): about 5 min -> 14.3 s. Drift bound 1e-6 unchanged.
+- Validation unchanged at the stated tolerances (MuJoCo 1e-8, closed-form planar 1e-10, skew-symmetry, forward-then-inverse 1e-9). New test: the Jacobian-form mass matrix equals the RNEA column reference at 1e-12.
+- Full suite: 895 passed, 1 skipped, 4 xfailed (`.venv312`, all groups).
