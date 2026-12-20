@@ -232,3 +232,56 @@ Commits on `preserve/app-build-2026-11-15`, one topic each: viewport and F short
 - Screenshots: the review-era set is in `docs/design/screens/before/`; the new set is in `docs/design/screens/` (01 to 12, with 05b for the 2D cloud and 12 for the SCARA). The capture script takes the new screens too.
 - Tests after these fixes: Python 935 passed, 1 skipped (Pinocchio), 0 failed; Vitest 64 passed (13 files); `tsc` clean; `vite build` clean; API `mypy` clean; legacy `urdf2dt.ui` import OK.
 - Open: the Open dialog does not ask for a tip link. A URDF with several leaves (for example `robots/ur5/ur5_upstream.urdf`) is refused with 422 "Choose tip=". The API accepts the choice; the UI does not offer it yet. The Settings form is not refreshed when undo changes a setting while the screen is open. DAE and OBJ colours are not used.
+
+## Phase 6 — reports, packaging and release (1.0 scope)
+
+Built by Haiku, one topic per commit, on `preserve/app-build-2026-11-15`. Not pushed, not tagged, nothing published.
+
+**Step 1: UI fixes from the phase 5 review (done)**
+- Floor grid: a `GridHelper` lies in its local x-z plane; placed in the robot group unturned it stood as a wall. The grid is turned on its own (`viewport/grid.ts`), used by the robot viewer and the cloud. Checked in the workspace and analysis screenshots.
+- Tip choice: the core raises `TipChoiceError` (a `ValueError`, message unchanged) with the sorted leaves; the API's 422 carries `leaves`. The Start screen shows a tip picker (`tool0` by default) and reopens the file with the choice. Tests: `tests/test_api.py` (upstream UR5 refuses, then opens with `tool0`); Vitest (`views.test.ts`).
+- Settings follow undo: the Settings screen subscribes to the session and refreshes precision, angle unit and theme. Test: set, undo, the field shows the old value.
+- Condition number: `formatCondition` shows "≥ 1e12 (singular)" for a singular Jacobian above 1e12, "∞" for an infinite value. Tests in `format.test.ts`.
+- Screenshots retaken into `docs/design/screens/` (01 to 14; 13 is the Reports screen, 14 the tip picker).
+
+**Step 2: reproducible reports (done)**
+- `urdf2dt/reports/`: `content.py` (`build_content`: inputs, versions, results, validation; one digest), `html.py`, `pdf.py` (matplotlib text pages, no creation date, so the same content gives the same bytes), `storage.py` (`save_report` into a `ProjectStore`; the robot and its source model are reused).
+- PDF library: matplotlib, already in the lock. Declared as a core dependency in `pyproject.toml` (no lock change: the lock already had it through the `research` extra). No new package was needed.
+- API: `POST /api/robots/{id}/reports` (format html or pdf, q, precision, angle unit, project file). Returns the bytes as base64, the report id, the digest and the file name. 422 for an unknown format, a missing folder or a file that is not a project.
+- Reports screen under Share (the "phase 6" placeholder is gone). Shows where the report is stored, its digest, a download and a sandboxed HTML preview.
+- Tests: `tests/test_reports.py` (8): same inputs give identical content, digest and PDF bytes; only the generation time differs between runs (HTML); a changed input changes the digest; the UR5 sample's validation says "not passed" (no inertia); degrees and precision; storage round trip. `tests/test_api.py` (report endpoint).
+- Known layout limit: a wide table (7 joints or more with long names) shrinks the PDF body text (6.9 pt for the UR5). Checked by rendering the Panda report pages to PNG.
+
+**Step 3: packaging for Windows (partial: PyInstaller not installed)**
+- Done: `urdf2dt-desktop/portable/launcher.py` (starts the API on 127.0.0.1, a free port if 8765 is busy; serves the built web UI; opens the browser; `--no-browser` for tests). `urdf2dt_portable.spec` (folder build; web UI and the UR5 sample as data; matplotlib kept). `build_portable.py` (npm build, PyInstaller, zip `dist/URDF2DT-<version>-<platform>.zip`, `dist/SHA256SUMS`).
+- Tests: `tests/test_portable.py` (3): zip and checksum round trip; platform tag; the launcher answers `/api/health` and serves the UI from source.
+- **Not done: PyInstaller is not installed and no exe has been built or smoke-tested.** The install (and the lock change for it) was refused by the permission system during this session. Nothing was retried or worked around. The lock change is prepared outside the repo: the pins for PyInstaller 6.22.3 and its dependencies, with no conflicts with the existing lock (checked: `packaging` already at 26.4). To finish: owner approves the install; add `pyinstaller` to `requirements/py312-full.in`; regenerate or merge the lock; run `build_portable.py`; smoke test the exe (start, `/api/health`, UI loads).
+- The build uses `APP_VERSION` `1.0.0-dev`; the zip name will carry this until the tag is cut.
+- Tauri files stay as they were (not built; Rust not installed).
+
+**Step 4: release docs (done)**
+- `README.md` rewritten for 1.0: install from source, run, UR5 sample, tip choice, Python API (the snippet was run in the fresh clone), screenshots, limits.
+- `CHANGELOG.md`: 1.0.0 entry and the upgrade note for 0.4 projects (`import_legacy_project`, checked against the code).
+- `THIRD_PARTY_NOTICES.md`: engines and packages with versions from the lock and licences from package metadata. The Panda model's licence is not stated in its files: flagged.
+- `urdf2dt-desktop/BUILD.md`: the portable Windows steps (with the PyInstaller status), the macOS and Linux steps marked untested, the Tauri steps kept.
+
+**Step 5: acceptance (fresh clone)**
+- Clone: `git clone` of this repo into the session scratchpad (`clone/`), on `preserve/app-build-2026-11-15` at `6cd232a`, then README fixes.
+- Steps as written in the README, Windows PowerShell (times wall-clock):
+  - `py -3.12 -m venv`: **failed**: "No suitable Python runtime found". Python 3.12 is not registered with the `py` launcher on this computer (only uv's copy). The clone used uv's Python 3.12 path. README now says how to check (`py -0p`) and what to install.
+  - `pip install -r requirements\py312-full.lock.txt`: 09:49 min (07:29:05 to 07:38:53), empty pip cache. The lock holds Qt, VTK and Jupyter, which is most of it. **Over the ten-minute target.** Not fixed: a lighter 1.0 environment is needed (open item).
+  - `pip install --no-deps -e .`: 23 s. `npm ci`: 33 s. `npm run build`: 8 s.
+  - Run: `launcher.py`: the API answered `/api/health` (status ok), `/` served the built UI (HTML), the UR5 sample opened (200), the upstream UR5 asked for a tip with its leaves (422, `tool0` among them). The built UI loaded in the browser pane (start screen).
+  - The README's Python snippet ran in the clone: FK, Jacobian shape, manipulability, DH row, gravity, one report stored in SQLite.
+  - Issues fixed in the README: the Python 3.12 note and the measured install time. Other unclear points: the README first said the install takes "under ten minutes" without measuring it.
+- Full Python suite in the fresh clone (`pytest -q`, all markers): **948 passed, 1 skipped** (2 min 21 s). Main repo, not-benchmark group: 890 passed (the 58 benchmark tests are in the full run). Before phase 6 the same split was 877 + 58.
+- Vitest: **70 passed** (13 files, was 64). `tsc --noEmit` clean. Project `mypy` clean (106 files).
+
+**Open before a 1.0 tag**
+- PyInstaller install approval, then the portable zip build and its smoke test (step 3 above).
+- Lighter install path for the 1.0 app (the lock is about 11 minutes with pip).
+- Panda model licence check (THIRD_PARTY_NOTICES.md).
+- macOS and Linux: CI runs and a real run of the portable build; the notarisation and code signing for macOS and Windows are release work.
+- Rust and Tauri: not installed (owner approval still needed; not attempted).
+- Version string stays `1.0.0-dev` until the tag.
+- UR5 sample has no inertia data, so its dynamics are zero (an open question from phase 5, unchanged).
