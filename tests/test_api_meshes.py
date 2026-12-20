@@ -47,3 +47,12 @@ def test_large_mesh_is_reduced_within_budget_and_bounds(budget):
 def test_garbage_is_refused():
     with pytest.raises(ValueError):
         read_stl(b"not a mesh at all")
+
+
+def test_written_stl_has_unit_normals_for_shading():
+    from urdf2dt_api.meshes import _normals_of_binary
+
+    tri = _sphere(10, 12)
+    lengths = np.linalg.norm(_normals_of_binary(write_stl(tri)), axis=1)
+    areas = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+    assert np.allclose(lengths[areas > 1e-9], 1.0, atol=1e-5)   # degenerate pole triangles keep a zero normal

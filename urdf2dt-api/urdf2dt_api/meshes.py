@@ -31,11 +31,14 @@ def read_stl(content: bytes) -> np.ndarray:
 
 
 def write_stl(triangles: np.ndarray) -> bytes:
-    """Binary STL with zero normals (viewers compute shading from the triangles)."""
+    """Binary STL with unit face normals; zero normals would make viewers shade the mesh black."""
     count = len(triangles)
     dtype = np.dtype([("normal", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")])
     records = np.zeros(count, dtype=dtype)
     records["v"] = triangles
+    normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    length = np.linalg.norm(normals, axis=1, keepdims=True)
+    records["normal"] = np.divide(normals, length, out=np.zeros_like(normals), where=length > 0)
     return b"urdf2dt simplified".ljust(80, b" ") + struct.pack("<I", count) + records.tobytes()
 
 
@@ -61,3 +64,10 @@ def simplify(triangles: np.ndarray, max_triangles: int = MAX_TRIANGLES) -> np.nd
         if len(result) <= max_triangles or cell > extent:
             return result
         cell *= 1.25
+
+
+def _normals_of_binary(content: bytes) -> np.ndarray:
+    """Face normals stored in a binary STL (used by tests)."""
+    (count,) = struct.unpack_from("<I", content, 80)
+    dtype = np.dtype([("normal", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")])
+    return np.frombuffer(content, dtype=dtype, count=count, offset=84)["normal"].astype(float)
