@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grouped menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+a{color:#8b949e;text-decoration:none}a:hover{color:#e6edf3}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu a{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:6px;color:#e6edf3;font-size:13px}
+.menu a:hover{background:#21262d}
+.menu small{color:#8b949e;font-size:12px}
+.key{font-family:'JetBrains Mono',monospace;font-size:11px;color:#8b949e}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;background:#0d1117">
+  <header style="height:56px;box-sizing:border-box;padding:0 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #21262d">
+    <a href="Start.dc.html" style="display:flex;align-items:center;gap:10px;color:#e6edf3;font-weight:600;font-size:15px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h10"/><path d="M8 21l2-8 6-4 4 3"/><circle cx="10" cy="13" r="1.6"/><circle cx="16" cy="9" r="1.6"/></svg>URDF2DT</a>
+    <nav aria-label="Main" style="display:flex;gap:2px;font-size:13px">
+      <a href="Main.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Model<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Simulation.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Simulate<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Analysis.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Verify<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Reports.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Share<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+    </nav>
+    <div style="display:flex;gap:2px">
+      <button aria-label="Undo (Ctrl Z)" style="width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#8b949e"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+      <button aria-label="Redo (Ctrl Shift Z)" style="width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#8b949e"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+    </div>
+    <a href="Palette.dc.html" style="width:230px;height:32px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;gap:8px;border:1px solid #30363d;border-radius:6px;font-size:13px;color:#8b949e"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="flex:1">Search or run a command</span><span style="font-size:11px;padding:1px 5px;border:1px solid #30363d;border-radius:4px">Ctrl K</span></a>
+    <div style="flex:1"></div>
+    <a href="Notifications.dc.html" aria-label="Notifications, 3 unread" style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:#8b949e"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/></svg><span style="position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#f85149"></span></a>
+    <a href="Jobs.dc.html" style="display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #30363d;border-radius:999px;font-size:12px;color:#e6edf3"><span style="width:7px;height:7px;border-radius:50%;background:#58a6ff"></span>2 jobs</a>
+    <a href="Settings.dc.html" aria-label="Settings and engines" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #30363d;border-radius:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+    <a href="Account.dc.html" aria-label="Account" style="width:34px;height:34px;border-radius:50%;background:#1f6feb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">AE</a>
+  </header>
+
+  <div style="flex:1;min-height:0;box-sizing:border-box;padding:28px 32px;display:flex;flex-direction:column;gap:20px">
+    <div>
+      <h1 style="margin:0;font-size:22px;font-weight:600">The main menu has four groups</h1>
+      <p style="margin:6px 0 0;font-size:14px;color:#8b949e">Each group opens a menu. The pages inside a group share a tab bar under the header, so related pages are one click apart.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;flex:1;min-height:0">
+      <section class="menu" style="padding:12px;border:1px solid #30363d;border-radius:10px;background:#161b22;display:flex;flex-direction:column;gap:2px">
+        <div style="padding:4px 12px 10px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8b949e">Model</div>
+        <a href="Main.dc.html"><span>Workspace<br><small>Robot, DH table, joints</small></span><span class="key">Alt 1</span></a>
+        <a href="Structure.dc.html"><span>Structure editor<br><small>Links, joints, inertia, shapes</small></span></a>
+        <a href="Vehicle.dc.html"><span>Vehicle setup<br><small>Thrusters, rotors, hydro, power</small></span></a>
+        <a href="Conventions.dc.html"><span>DH conventions<br><small>Standard, Modified, PoE</small></span></a>
+        <a href="Kinematics.dc.html"><span>Kinematics<br><small>FK, IK, Jacobian</small></span><span class="key">Alt 2</span></a>
+        <a href="Dynamics.dc.html"><span>Dynamics<br><small>Inertia, gravity, torques</small></span><span class="key">Alt 3</span></a>
+        <a href="Formats.dc.html"><span>Import and export<br><small>URDF, SDF, MJCF, DH</small></span><span class="key">Ctrl I</span></a>
+      </section>
+      <section class="menu" style="padding:12px;border:1px solid #58a6ff;border-radius:10px;background:#161b22;display:flex;flex-direction:column;gap:2px">
+        <div style="padding:4px 12px 10px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8b949e">Simulate</div>
+        <a href="Planning.dc.html"><span>Motion planning<br><small>Paths and timing</small></span><span class="key">Alt 4</span></a>
+        <a href="Trajectory.dc.html"><span>Trajectory editor<br><small>Waypoints and splines</small></span></a>
+        <a href="Simulation.dc.html"><span>Simulation<br><small>Arms, drones, ROV, AUV, ground</small></span><span class="key">Alt 5</span></a>
+        <a href="Scene.dc.html"><span>Scene editor<br><small>Obstacles and objects</small></span></a>
+        <a href="Sensors.dc.html"><span>Sensors<br><small>Cameras, lidar, IMU, sonar</small></span></a>
+        <a href="Mission.dc.html"><span>Mission planner<br><small>Surveys and waypoints</small></span></a>
+        <a href="Environment.dc.html"><span>Environment<br><small>Terrain and seabed</small></span></a>
+        <a href="Control.dc.html"><span>Control design<br><small>Linearise, tune, check margins</small></span></a>
+        <a href="Sweeps.dc.html"><span>Studies<br><small>Sweeps and batch runs</small></span><span class="key">Alt 6</span></a>
+      </section>
+      <section class="menu" style="padding:12px;border:1px solid #30363d;border-radius:10px;background:#161b22;display:flex;flex-direction:column;gap:2px">
+        <div style="padding:4px 12px 10px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8b949e">Verify</div>
+        <a href="Analysis.dc.html"><span>Analysis<br><small>Collision and workspace</small></span><span class="key">Alt 7</span></a>
+        <a href="Compare.dc.html"><span>Compare runs<br><small>Runs side by side</small></span></a>
+        <a href="Twin.dc.html"><span>Real-data comparison<br><small>Measured vs simulated</small></span></a>
+        <a href="Calibration.dc.html"><span>Calibration<br><small>Fit parameters to data</small></span></a>
+        <a href="Uncertainty.dc.html"><span>Uncertainty<br><small>Monte Carlo bands</small></span></a>
+        <a href="Benchmarks.dc.html"><span>Benchmarks<br><small>Known-answer checks</small></span></a>
+      </section>
+      <section class="menu" style="padding:12px;border:1px solid #30363d;border-radius:10px;background:#161b22;display:flex;flex-direction:column;gap:2px">
+        <div style="padding:4px 12px 10px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8b949e">Share</div>
+        <a href="Reports.dc.html"><span>Reports<br><small>PDF, HTML, CSV</small></span><span class="key">Alt 8</span></a>
+        <a href="Review.dc.html"><span>Review and history<br><small>Versions, comments, approval</small></span></a>
+        <a href="Integrate.dc.html"><span>ROS 2 and controllers<br><small>Bridge and plugins</small></span></a>
+        <a href="Conflict.dc.html"><span>Sync conflicts<br><small>Merge offline versions</small></span></a>
+        <a href="Plugins.dc.html"><span>Plugins<br><small>Install and permissions</small></span></a>
+        <a href="Scripting.dc.html"><span>Python scripting<br><small>Console and API</small></span></a>
+      </section>
+    </div>
+    <div style="display:flex;gap:24px;font-size:13px;color:#8b949e">
+      <span>Header tools: <a href="Palette.dc.html" style="color:#58a6ff">command palette (Ctrl K)</a>, undo and redo, <a href="Jobs.dc.html" style="color:#58a6ff">background jobs</a>, <a href="Notifications.dc.html" style="color:#58a6ff">notifications</a>, settings, account.</span>
+      <span>Also: <a href="Library.dc.html" style="color:#58a6ff">library</a>, <a href="Help.dc.html" style="color:#58a6ff">help</a>, <a href="Audit.dc.html" style="color:#58a6ff">audit log</a>, <a href="About.dc.html" style="color:#58a6ff">about and updates</a></span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

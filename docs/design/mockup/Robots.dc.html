@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample robots</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+a{color:#8b949e;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.m{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.card{background:#161b22;border:1px solid #30363d;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.pic{height:176px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#1a2230,#121821)}
+.body{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;color:#8b949e}
+.facts b{display:block;font-family:'JetBrains Mono',monospace;font-weight:500;font-size:14px;color:#e6edf3;margin-top:2px}
+.chip{height:32px;padding:0 14px;display:flex;align-items:center;border-radius:999px;font-size:13px;color:#8b949e;box-shadow:inset 0 0 0 1px #30363d}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;background:#0d1117">
+  <header style="height:56px;box-sizing:border-box;padding:0 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #21262d">
+    <a href="Start.dc.html" style="display:flex;align-items:center;gap:10px;color:#e6edf3;font-weight:600;font-size:15px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h10"/><path d="M8 21l2-8 6-4 4 3"/><circle cx="10" cy="13" r="1.6"/><circle cx="16" cy="9" r="1.6"/></svg>URDF2DT</a>
+    <nav aria-label="Main" style="display:flex;gap:2px;font-size:13px">
+      <a href="Main.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px;background:#21262d;color:#e6edf3">Model<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Simulation.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Simulate<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Analysis.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Verify<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Reports.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Share<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+    </nav>
+    <div style="display:flex;gap:2px">
+      <button aria-label="Undo (Ctrl Z)" style="width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#8b949e"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+      <button aria-label="Redo (Ctrl Shift Z)" style="width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#8b949e"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+    </div>
+    <a href="Palette.dc.html" style="width:230px;height:32px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;gap:8px;border:1px solid #30363d;border-radius:6px;font-size:13px;color:#8b949e"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="flex:1">Search or run a command</span><span style="font-size:11px;padding:1px 5px;border:1px solid #30363d;border-radius:4px">Ctrl K</span></a>
+    <div style="flex:1"></div>
+    <a href="Notifications.dc.html" aria-label="Notifications, 3 unread" style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:#8b949e"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/></svg><span style="position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#f85149"></span></a>
+    <a href="Jobs.dc.html" style="display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #30363d;border-radius:999px;font-size:12px;color:#e6edf3"><span style="width:7px;height:7px;border-radius:50%;background:#58a6ff"></span>2 jobs</a>
+    <a href="Settings.dc.html" aria-label="Settings and engines" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #30363d;border-radius:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+    <a href="Account.dc.html" aria-label="Account" style="width:34px;height:34px;border-radius:50%;background:#1f6feb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">AE</a>
+  </header>
+  <div style="flex:1;min-height:0;padding:24px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div>
+        <h1 style="margin:0;font-size:24px;font-weight:600">Sample robots</h1>
+        <p style="margin:4px 0 0;font-size:14px;color:#8b949e">Built into the app and work offline. Opening one makes your own copy, so the sample stays as it is.</p>
+      </div>
+      <div style="display:flex;gap:6px">
+        <span class="chip" style="background:#e6edf3;color:#0d1117;box-shadow:none">All 6</span><span class="chip">Arms</span><span class="chip">Legged</span><span class="chip">Wheeled</span><span class="chip">Aerial</span><span class="chip">Underwater</span>
+      </div>
+    </div>
+    <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px">
+      <article class="card"><div class="pic"><svg viewBox="0 0 200 160" width="220" height="176" role="img" aria-label="Industrial arm"><ellipse cx="100" cy="151" rx="36" ry="5" fill="#000" opacity=".28"/><rect x="70" y="136" width="60" height="14" rx="4" fill="#2a2f34"/><rect x="78" y="118" width="44" height="22" rx="7" fill="#c4ccd4"/><rect x="78" y="130" width="44" height="10" rx="5" fill="#9aa4ae"/><path d="M100 122L88 70" stroke="#d8dde3" stroke-width="16" stroke-linecap="round"/><path d="M88 70L146 54" stroke="#e3e8ed" stroke-width="13" stroke-linecap="round"/><path d="M146 54L156 82" stroke="#c4ccd4" stroke-width="9" stroke-linecap="round"/><circle cx="100" cy="122" r="9" fill="#2a2f34"/><circle cx="88" cy="70" r="9" fill="#2a2f34"/><circle cx="146" cy="54" r="7" fill="#2a2f34"/><circle cx="100" cy="122" r="3.5" fill="#58a6ff"/><circle cx="88" cy="70" r="3.5" fill="#58a6ff"/><circle cx="146" cy="54" r="3" fill="#58a6ff"/><path d="M150 86l-6 12M162 84l6 12" stroke="#2a2f34" stroke-width="4" stroke-linecap="round"/></svg></div><div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">Industrial arm</span><span style="font-size:12px;color:#8b949e">Arm · fixed base</span></div>
+        <div class="facts"><span>Joints<b>6</b></span><span>Reach<b>0.85 m</b></span><span>Engine<b>Pinocchio</b></span></div>
+        <div style="display:flex;gap:8px"><a href="Main.dc.html" style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">Open a copy</a><a href="Simulation.dc.html" style="height:36px;padding:0 14px;display:flex;align-items:center;border-radius:8px;box-shadow:inset 0 0 0 1px #30363d;color:#e6edf3;font-size:13px">Simulate</a></div>
+      </div></article>
+      <article class="card"><div class="pic"><svg viewBox="0 0 200 160" width="220" height="176" role="img" aria-label="Humanoid robot"><ellipse cx="100" cy="151" rx="32" ry="5" fill="#000" opacity=".28"/><rect x="84" y="100" width="13" height="46" rx="6" fill="#aab3bc"/><rect x="103" y="100" width="13" height="46" rx="6" fill="#c4ccd4"/><circle cx="90.5" cy="122" r="4" fill="#2a2f34"/><circle cx="109.5" cy="122" r="4" fill="#2a2f34"/><rect x="80" y="143" width="20" height="8" rx="3" fill="#2a2f34"/><rect x="100" y="143" width="20" height="8" rx="3" fill="#2a2f34"/><rect x="62" y="56" width="12" height="44" rx="6" fill="#aab3bc"/><rect x="126" y="56" width="12" height="44" rx="6" fill="#c4ccd4"/><rect x="76" y="50" width="48" height="56" rx="12" fill="#e3e8ed"/><rect x="76" y="86" width="48" height="20" rx="10" fill="#aab3bc"/><circle cx="100" cy="68" r="5" fill="#2a2f34"/><circle cx="100" cy="68" r="2.5" fill="#58a6ff"/><rect x="95" y="42" width="10" height="10" fill="#9aa4ae"/><rect x="83" y="14" width="34" height="30" rx="13" fill="#e3e8ed"/><rect x="87" y="24" width="26" height="10" rx="5" fill="#1d2530"/><rect x="91" y="27" width="9" height="3" rx="1.5" fill="#58a6ff"/></svg></div><div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">Humanoid robot</span><span style="font-size:12px;color:#8b949e">Legged · 2 legs</span></div>
+        <div class="facts"><span>Joints<b>28</b></span><span>Mass<b>47 kg</b></span><span>Engine<b>MuJoCo</b></span></div>
+        <div style="display:flex;gap:8px"><a href="Main.dc.html" style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">Open a copy</a><a href="Simulation.dc.html" style="height:36px;padding:0 14px;display:flex;align-items:center;border-radius:8px;box-shadow:inset 0 0 0 1px #30363d;color:#e6edf3;font-size:13px">Simulate</a></div>
+      </div></article>
+      <article class="card"><div class="pic"><svg viewBox="0 0 200 160" width="220" height="176" role="img" aria-label="Robot dog"><ellipse cx="100" cy="151" rx="62" ry="5" fill="#000" opacity=".28"/><path d="M64 94L54 120L64 146" stroke="#9aa4ae" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M134 94L144 120L134 146" stroke="#9aa4ae" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="48" y="72" width="108" height="30" rx="13" fill="#e3e8ed"/><rect x="48" y="90" width="108" height="12" rx="6" fill="#aab3bc"/><rect x="74" y="78" width="40" height="8" rx="4" fill="#2a2f34"/><path d="M80 94L72 120L82 146" stroke="#c4ccd4" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 94L156 120L148 146" stroke="#c4ccd4" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g fill="#2a2f34"><circle cx="72" cy="120" r="4.5"/><circle cx="156" cy="120" r="4.5"/><circle cx="82" cy="147" r="4"/><circle cx="148" cy="147" r="4"/><circle cx="64" cy="147" r="4"/><circle cx="134" cy="147" r="4"/></g><rect x="150" y="62" width="34" height="24" rx="9" fill="#e3e8ed"/><rect x="168" y="68" width="13" height="8" rx="4" fill="#1d2530"/><circle cx="174" cy="72" r="2" fill="#58a6ff"/></svg></div><div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">Robot dog</span><span style="font-size:12px;color:#8b949e">Legged · 4 legs</span></div>
+        <div class="facts"><span>Joints<b>12</b></span><span>Mass<b>15 kg</b></span><span>Engine<b>MuJoCo</b></span></div>
+        <div style="display:flex;gap:8px"><a href="Main.dc.html" style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">Open a copy</a><a href="Simulation.dc.html" style="height:36px;padding:0 14px;display:flex;align-items:center;border-radius:8px;box-shadow:inset 0 0 0 1px #30363d;color:#e6edf3;font-size:13px">Simulate</a></div>
+      </div></article>
+      <article class="card"><div class="pic"><svg viewBox="0 0 200 160" width="220" height="176" role="img" aria-label="ROV"><ellipse cx="100" cy="151" rx="56" ry="5" fill="#000" opacity=".28"/><g transform="translate(28 66) scale(.4)"><path d="M180 0C170-60 220-110 200-160" stroke="#e7b62a" stroke-width="10" fill="none"/><rect x="-6" y="96" width="44" height="52" rx="12" fill="#1a1e22"/><rect x="322" y="96" width="44" height="52" rx="12" fill="#1a1e22"/><rect x="30" y="66" width="300" height="118" rx="6" fill="none" stroke="#2a2f34" stroke-width="12"/><rect x="64" y="88" width="232" height="72" rx="8" fill="#3a4147"/><rect x="20" y="0" width="320" height="72" rx="14" fill="#f2c230"/><rect x="20" y="44" width="320" height="28" rx="10" fill="#c99418"/><rect x="34" y="6" width="292" height="8" rx="4" fill="#ffe08a"/><rect x="40" y="184" width="280" height="12" rx="6" fill="#2a2f34"/><rect x="92" y="170" width="36" height="20" rx="5" fill="#f4f9ff"/><rect x="232" y="170" width="36" height="20" rx="5" fill="#f4f9ff"/><circle cx="180" cy="190" r="26" fill="#5fa9d6" stroke="#2a2f34" stroke-width="8"/></g></svg></div><div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">ROV</span><span style="font-size:12px;color:#8b949e">Underwater · tethered</span></div>
+        <div class="facts"><span>Thrusters<b>8</b></span><span>Depth<b>300 m</b></span><span>Engine<b>MuJoCo + hydro</b></span></div>
+        <div style="display:flex;gap:8px"><a href="Vehicle.dc.html" style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">Open a copy</a><a href="Simulation.dc.html" style="height:36px;padding:0 14px;display:flex;align-items:center;border-radius:8px;box-shadow:inset 0 0 0 1px #30363d;color:#e6edf3;font-size:13px">Simulate</a></div>
+      </div></article>
+      <article class="card"><div class="pic"><svg viewBox="0 0 200 160" width="220" height="176" role="img" aria-label="Drone"><ellipse cx="100" cy="151" rx="44" ry="5" fill="#000" opacity=".28"/><path d="M100 88L42 68M100 88L158 68M100 88L58 112M100 88L142 112" stroke="#2a2f34" stroke-width="7" stroke-linecap="round"/><g fill="#2a2f34"><circle cx="42" cy="68" r="7"/><circle cx="158" cy="68" r="7"/><circle cx="58" cy="112" r="7"/><circle cx="142" cy="112" r="7"/></g><g fill="#c4ccd4" fill-opacity=".35" stroke="#c4ccd4" stroke-width="1.5"><ellipse cx="42" cy="62" rx="30" ry="7"/><ellipse cx="158" cy="62" rx="30" ry="7"/><ellipse cx="58" cy="106" rx="30" ry="7"/><ellipse cx="142" cy="106" rx="30" ry="7"/></g><rect x="78" y="74" width="44" height="26" rx="11" fill="#e3e8ed"/><rect x="78" y="88" width="44" height="12" rx="6" fill="#aab3bc"/><rect x="92" y="80" width="16" height="4" rx="2" fill="#58a6ff"/><circle cx="100" cy="110" r="8" fill="#1d2530"/><circle cx="102" cy="108" r="2.5" fill="#9ed8ff"/></svg></div><div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">Drone</span><span style="font-size:12px;color:#8b949e">Aerial · quadrotor</span></div>
+        <div class="facts"><span>Rotors<b>4</b></span><span>Mass<b>1.4 kg</b></span><span>Engine<b>MuJoCo</b></span></div>
+        <div style="display:flex;gap:8px"><a href="Vehicle.dc.html" style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">Open a copy</a><a href="Mission.dc.html" style="height:36px;padding:0 14px;display:flex;align-items:center;border-radius:8px;box-shadow:inset 0 0 0 1px #30363d;color:#e6edf3;font-size:13px">Fly a mission</a></div>
+      </div></article>
+      <article class="card"><div class="pic"><svg viewBox="0 0 200 160" width="220" height="176" role="img" aria-label="Rover"><ellipse cx="100" cy="151" rx="60" ry="5" fill="#000" opacity=".28"/><path d="M66 104L56 134M66 104L100 134M134 104L144 134" stroke="#9aa4ae" stroke-width="5" stroke-linecap="round"/><rect x="48" y="78" width="104" height="30" rx="7" fill="#e3e8ed"/><rect x="48" y="96" width="104" height="12" rx="6" fill="#aab3bc"/><rect x="54" y="70" width="70" height="9" rx="2" fill="#2b4a6b"/><path d="M60 70v9M74 70v9M88 70v9M102 70v9M116 70v9" stroke="#3f6a94" stroke-width="1.5"/><rect x="130" y="40" width="6" height="40" fill="#aab3bc"/><rect x="120" y="30" width="28" height="14" rx="5" fill="#e3e8ed"/><rect x="138" y="34" width="8" height="6" rx="3" fill="#1d2530"/><g fill="#2a2f34"><circle cx="56" cy="138" r="12"/><circle cx="100" cy="138" r="12"/><circle cx="144" cy="138" r="12"/></g><g fill="#6b747d"><circle cx="56" cy="138" r="4.5"/><circle cx="100" cy="138" r="4.5"/><circle cx="144" cy="138" r="4.5"/></g></svg></div><div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:600">Rover</span><span style="font-size:12px;color:#8b949e">Wheeled · 6 wheels</span></div>
+        <div class="facts"><span>Wheels<b>6</b></span><span>Mass<b>32 kg</b></span><span>Engine<b>MuJoCo</b></span></div>
+        <div style="display:flex;gap:8px"><a href="Main.dc.html" style="flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">Open a copy</a><a href="Environment.dc.html" style="height:36px;padding:0 14px;display:flex;align-items:center;border-radius:8px;box-shadow:inset 0 0 0 1px #30363d;color:#e6edf3;font-size:13px">Drive on terrain</a></div>
+      </div></article>
+    </div>
+    <div style="font-size:12px;color:#6e7681">Example figures. Each sample ships as URDF plus an MJCF for simulation, with its licence in the About page.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

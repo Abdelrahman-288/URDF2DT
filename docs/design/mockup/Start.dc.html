@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+a{color:#8b949e;text-decoration:none}a:hover{color:#e6edf3}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;background:#0d1117">
+
+  <header style="height:56px;box-sizing:border-box;padding:0 20px;display:flex;align-items:center;gap:20px;border-bottom:1px solid #21262d">
+    <a href="Start.dc.html" style="display:flex;align-items:center;gap:10px;color:#e6edf3;font-weight:600;font-size:15px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h10"/><path d="M8 21l2-8 6-4 4 3"/><circle cx="10" cy="13" r="1.6"/><circle cx="16" cy="9" r="1.6"/></svg>URDF2DT</a>
+    <div style="flex:1"></div>
+    <a href="Settings.dc.html" aria-label="Settings and engines" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid #30363d;border-radius:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+    <a href="Account.dc.html" aria-label="Account" style="width:34px;height:34px;border-radius:50%;background:#1f6feb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">AE</a>
+  </header>
+
+  <div style="flex:1;min-height:0;box-sizing:border-box;padding:40px 64px;display:flex;flex-direction:column;gap:32px">
+
+    <div style="display:flex;gap:24px">
+      <div style="flex:1.5;box-sizing:border-box;padding:28px;border:1.5px dashed #30363d;border-radius:12px;display:flex;align-items:center;gap:28px">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></svg>
+        <div style="flex:1">
+          <h1 style="margin:0;font-size:24px;font-weight:600">Start a robot project</h1>
+          <p style="margin:6px 0 16px;font-size:14px;color:#8b949e">Drop a URDF, xacro, SDF, MJCF or project file here, or choose a source.</p>
+          <div style="display:flex;gap:10px">
+            <a href="Main.dc.html" style="padding:10px 16px;border-radius:8px;background:#1f6feb;color:#fff;font-size:14px;font-weight:500">Open URDF…</a>
+            <a href="Main.dc.html" style="padding:10px 16px;border:1px solid #30363d;border-radius:8px;font-size:14px;color:#e6edf3">Open project…</a>
+            <a href="Formats.dc.html" style="padding:10px 16px;border:1px solid #30363d;border-radius:8px;font-size:14px;color:#e6edf3">Import other format…</a>
+          </div>
+        </div>
+      </div>
+
+      <a href="Main.dc.html" style="flex:1;box-sizing:border-box;padding:20px;border:1px solid #21262d;border-radius:12px;background:#161b22;display:flex;gap:18px;align-items:center;color:#e6edf3">
+        <div style="width:120px;height:120px;border-radius:8px;background:#0d1117;display:flex;align-items:center;justify-content:center"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#8b949e" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h10"/><path d="M8 21l2-8 6-4 4 3"/><circle cx="10" cy="13" r="1.6"/><circle cx="16" cy="9" r="1.6"/></svg></div>
+        <div style="flex:1">
+          <div style="font-size:12px;color:#8b949e;text-transform:uppercase;letter-spacing:.04em">Continue</div>
+          <div style="font-size:17px;font-weight:600;margin-top:6px">Panda DH validation</div>
+          <div style="font-size:13px;color:#8b949e;margin-top:4px">Franka Panda · 7 joints</div>
+          <div style="display:flex;gap:6px;margin-top:12px;font-size:12px">
+            <span style="padding:3px 8px;border-radius:999px;background:#12261e;color:#3fb950">FK validated</span>
+            <span style="padding:3px 8px;border-radius:999px;background:#21262d;color:#8b949e">Dynamics pending</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+        <h2 style="margin:0;font-size:15px;font-weight:600">Sample robots</h2>
+        <a href="Main.dc.html" style="font-size:13px;color:#58a6ff">Browse library</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+        <a href="Main.dc.html" style="padding:18px;border:1px solid #21262d;border-radius:10px;color:#e6edf3;display:flex;flex-direction:column;gap:6px"><div style="font-size:15px;font-weight:500">Franka Panda</div><div style="font-size:13px;color:#8b949e">Serial arm · 7 revolute joints</div><div style="font-size:12px;color:#58a6ff;margin-top:6px">Open sample</div></a>
+        <a href="Main.dc.html" style="padding:18px;border:1px solid #21262d;border-radius:10px;color:#e6edf3;display:flex;flex-direction:column;gap:6px"><div style="font-size:15px;font-weight:500">Universal Robots UR5</div><div style="font-size:13px;color:#8b949e">Serial arm · 6 revolute joints</div><div style="font-size:12px;color:#58a6ff;margin-top:6px">Open sample</div></a>
+        <a href="Main.dc.html" style="padding:18px;border:1px solid #21262d;border-radius:10px;color:#e6edf3;display:flex;flex-direction:column;gap:6px"><div style="font-size:15px;font-weight:500">SCARA</div><div style="font-size:13px;color:#8b949e">3 revolute, 1 prismatic</div><div style="font-size:12px;color:#58a6ff;margin-top:6px">Open sample</div></a>
+        <a href="Main.dc.html" style="padding:18px;border:1px solid #21262d;border-radius:10px;color:#e6edf3;display:flex;flex-direction:column;gap:6px"><div style="font-size:15px;font-weight:500">Two-branch demo</div><div style="font-size:13px;color:#8b949e">Tree robot · branch selection</div><div style="font-size:12px;color:#58a6ff;margin-top:6px">Open sample</div></a>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:24px;min-height:0">
+      <div style="flex:1.5">
+        <h2 style="margin:0 0 12px;font-size:15px;font-weight:600">Recent projects</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="color:#8b949e;text-align:left"><th style="padding:8px 10px;font-weight:500">Project</th><th style="padding:8px 10px;font-weight:500">Robot</th><th style="padding:8px 10px;font-weight:500">Status</th><th style="padding:8px 10px;font-weight:500;text-align:right">Modified</th></tr></thead>
+          <tbody>
+            <tr style="border-top:1px solid #21262d"><td style="padding:10px"><a href="Main.dc.html" style="color:#e6edf3">Panda DH validation</a></td><td style="padding:10px;color:#8b949e">Franka Panda</td><td style="padding:10px;color:#3fb950">Validated</td><td style="padding:10px;text-align:right;color:#8b949e">Today</td></tr>
+            <tr style="border-top:1px solid #21262d"><td style="padding:10px"><a href="Main.dc.html" style="color:#e6edf3">UR5 ablation study</a></td><td style="padding:10px;color:#8b949e">UR5</td><td style="padding:10px;color:#3fb950">Validated</td><td style="padding:10px;text-align:right;color:#8b949e">Yesterday</td></tr>
+            <tr style="border-top:1px solid #21262d"><td style="padding:10px"><a href="Main.dc.html" style="color:#e6edf3">IRB 6640 reach check</a></td><td style="padding:10px;color:#8b949e">ABB IRB 6640</td><td style="padding:10px;color:#d29922">Draft</td><td style="padding:10px;text-align:right;color:#8b949e">Last week</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="flex:1;box-sizing:border-box;padding:20px;border:1px solid #21262d;border-radius:12px">
+        <h2 style="margin:0 0 12px;font-size:15px;font-weight:600">New in 2.0</h2>
+        <div style="display:flex;flex-direction:column;gap:9px;font-size:13px">
+          <a href="Kinematics.dc.html" style="color:#e6edf3">Inverse kinematics and singularity analysis</a>
+          <a href="Dynamics.dc.html" style="color:#e6edf3">Joint torques and inertia (Pinocchio)</a>
+          <a href="Simulation.dc.html" style="color:#e6edf3">Simulation for arms, drones, ROVs and AUVs</a>
+          <a href="Analysis.dc.html" style="color:#e6edf3">Collision and clearance checks</a>
+          <a href="Reports.dc.html" style="color:#e6edf3">Reproducible reports</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer style="height:28px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #21262d;font-size:12px;color:#8b949e">
+    <span>No project open</span>
+    <span>All engines ready</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

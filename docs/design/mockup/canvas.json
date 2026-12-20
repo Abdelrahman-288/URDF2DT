@@ -1,0 +1,625 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "About.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "About and updates",
+      "w": 1440,
+      "x": 3040,
+      "y": 14520
+    },
+    "Account.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Account: database and sync",
+      "w": 1440,
+      "x": 3040,
+      "y": 3960
+    },
+    "Analysis.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Analysis: collision and workspace",
+      "w": 1440,
+      "x": 0,
+      "y": 2640
+    },
+    "Audit.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Audit log",
+      "w": 1440,
+      "x": 1520,
+      "y": 14520
+    },
+    "Benchmarks.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Validation: benchmark suite",
+      "w": 1440,
+      "x": 4560,
+      "y": 6600
+    },
+    "Calibration.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Validation: calibration",
+      "w": 1440,
+      "x": 1520,
+      "y": 6600
+    },
+    "Compare.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Compare runs",
+      "w": 1440,
+      "x": 6080,
+      "y": 11880
+    },
+    "Conflict.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Sync conflict",
+      "w": 1440,
+      "x": 1520,
+      "y": 13200
+    },
+    "Control.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Control design",
+      "w": 1440,
+      "x": 6080,
+      "y": 9240
+    },
+    "Conventions.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "DH conventions: Standard, Modified, PoE",
+      "w": 1440,
+      "x": 4560,
+      "y": 11880
+    },
+    "Demo.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Hosted web demo",
+      "w": 1440,
+      "x": 6080,
+      "y": 7920
+    },
+    "Dynamics.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dynamics",
+      "w": 1440,
+      "x": 1520,
+      "y": 1320
+    },
+    "Environment.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Terrain and seabed import",
+      "w": 1440,
+      "x": 0,
+      "y": 7920
+    },
+    "Formats.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Import and export formats",
+      "w": 1440,
+      "x": 6080,
+      "y": 5280
+    },
+    "Help.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Help and keyboard shortcuts",
+      "w": 1440,
+      "x": 6080,
+      "y": 13200
+    },
+    "Integrate.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "ROS 2 bridge and controller plugins",
+      "w": 1440,
+      "x": 1520,
+      "y": 7920
+    },
+    "Jobs.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Background jobs",
+      "w": 1440,
+      "x": 3040,
+      "y": 9240
+    },
+    "Kinematics.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Kinematics",
+      "w": 1440,
+      "x": 0,
+      "y": 1320
+    },
+    "Library.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Project library",
+      "w": 1440,
+      "x": 0,
+      "y": 13200
+    },
+    "Light.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Workspace, light theme",
+      "w": 1440,
+      "x": 1520,
+      "y": 10560
+    },
+    "Main.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Workspace",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Menus.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Grouped menu: Model, Simulate, Verify, Share",
+      "w": 1440,
+      "x": 0,
+      "y": 9240
+    },
+    "Mission.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Mission planner (drones, AUVs)",
+      "w": 1440,
+      "x": 6080,
+      "y": 6600
+    },
+    "Notifications.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Notifications",
+      "w": 1440,
+      "x": 0,
+      "y": 14520
+    },
+    "Palette.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Command palette (Ctrl K)",
+      "w": 1440,
+      "x": 1520,
+      "y": 9240
+    },
+    "Phone.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Phone: read-only results",
+      "w": 390,
+      "x": 4560,
+      "y": 14520
+    },
+    "Planning.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Motion planning",
+      "w": 1440,
+      "x": 0,
+      "y": 5280
+    },
+    "Plugins.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Plugin manager",
+      "w": 1440,
+      "x": 3040,
+      "y": 13200
+    },
+    "Reports.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Reports",
+      "w": 1440,
+      "x": 1520,
+      "y": 2640
+    },
+    "Reset.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Reset password and verify email",
+      "w": 1440,
+      "x": 4560,
+      "y": 13200
+    },
+    "Review.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Review and version history",
+      "w": 1440,
+      "x": 4560,
+      "y": 7920
+    },
+    "Scene.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Scene editor",
+      "w": 1440,
+      "x": 3040,
+      "y": 11880
+    },
+    "Scripting.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Python scripting and API",
+      "w": 1440,
+      "x": 3040,
+      "y": 7920
+    },
+    "Sensors.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Sensor simulation",
+      "w": 1440,
+      "x": 4560,
+      "y": 5280
+    },
+    "Settings.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Settings: engines, database, build",
+      "w": 1440,
+      "x": 3040,
+      "y": 2640
+    },
+    "SignIn.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Sign in",
+      "w": 1440,
+      "x": 0,
+      "y": 3960
+    },
+    "SignUp.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Create account",
+      "w": 1440,
+      "x": 1520,
+      "y": 3960
+    },
+    "Simulation.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Simulation: arms, drones, ROV, AUV, wheeled, legged",
+      "w": 1440,
+      "x": 3040,
+      "y": 1320
+    },
+    "Splash.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Loading screen",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Start.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Home",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "States.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Empty, loading, error and failed-run states",
+      "w": 1440,
+      "x": 4560,
+      "y": 9240
+    },
+    "Structure.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Robot structure editor",
+      "w": 1440,
+      "x": 0,
+      "y": 11880
+    },
+    "Sweeps.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Studies: parameter sweeps",
+      "w": 1440,
+      "x": 3040,
+      "y": 5280
+    },
+    "Tablet.dc.html": {
+      "h": 768,
+      "is_interactive": true,
+      "title": "Workspace at 1024 px (laptop and tablet)",
+      "w": 1024,
+      "x": 3040,
+      "y": 10560
+    },
+    "Tour.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "First-run tour and samples",
+      "w": 1440,
+      "x": 0,
+      "y": 10560
+    },
+    "Trajectory.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Trajectory editor",
+      "w": 1440,
+      "x": 1520,
+      "y": 5280
+    },
+    "Twin.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Validation: real-data comparison",
+      "w": 1440,
+      "x": 0,
+      "y": 6600
+    },
+    "Uncertainty.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Validation: uncertainty",
+      "w": 1440,
+      "x": 3040,
+      "y": 6600
+    },
+    "Vehicle.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Vehicle setup: thrusters, hydro, power, tether",
+      "w": 1440,
+      "x": 1520,
+      "y": 11880
+    },
+    "Website.dc.html": {
+      "h": 2040,
+      "is_interactive": true,
+      "title": "Website: home, repo and download",
+      "w": 1440,
+      "x": 0,
+      "y": 15840
+    },
+    "Download.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Website: download and versions",
+      "w": 1440,
+      "x": 1520,
+      "y": 15840
+    },
+    "Emails.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Emails: sign up, sign in, reset, download, release, invite",
+      "w": 1440,
+      "x": 3040,
+      "y": 15840
+    },
+    "Database.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Database tables",
+      "w": 1440,
+      "x": 4560,
+      "y": 15840
+    },
+    "Robots.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Sample robots: arm, humanoid, dog, ROV, drone, rover",
+      "w": 1440,
+      "x": 6080,
+      "y": 15840
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-15T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "row1",
+    "row2",
+    "row3",
+    "row4",
+    "row5",
+    "row6",
+    "row7",
+    "row8",
+    "row9",
+    "row10",
+    "row11",
+    "row12",
+    "row13"
+  ],
+  "notes": {
+    "row1": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Launch, home and workspace",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "row10": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "Building the robot, scene and conventions",
+      "w": 240,
+      "x": 0,
+      "y": 11580
+    },
+    "row11": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "Library, sync, plugins, account recovery and help",
+      "w": 240,
+      "x": 0,
+      "y": 12900
+    },
+    "row12": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Notifications, audit, about and phone",
+      "w": 240,
+      "x": 0,
+      "y": 14220
+    },
+    "row13": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "Website, emails, database and sample robots",
+      "w": 240,
+      "x": 0,
+      "y": 15540
+    },
+    "row2": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Kinematics, dynamics and simulation",
+      "w": 240,
+      "x": 0,
+      "y": 1020
+    },
+    "row3": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Analysis, reports, engines and build",
+      "w": 240,
+      "x": 0,
+      "y": 2340
+    },
+    "row4": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Accounts and team database",
+      "w": 240,
+      "x": 0,
+      "y": 3660
+    },
+    "row5": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "Motion, studies, sensors and file formats",
+      "w": 240,
+      "x": 0,
+      "y": 4980
+    },
+    "row6": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "Validation and missions",
+      "w": 240,
+      "x": 0,
+      "y": 6300
+    },
+    "row7": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "Environments, integration, review and demo",
+      "w": 240,
+      "x": 0,
+      "y": 7620
+    },
+    "row8": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "Navigation, jobs, states and control design",
+      "w": 240,
+      "x": 0,
+      "y": 8940
+    },
+    "row9": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "First run, light theme and smaller screens",
+      "w": 240,
+      "x": 0,
+      "y": 10260
+    }
+  },
+  "order": [
+    "Splash.dc.html",
+    "Start.dc.html",
+    "Main.dc.html",
+    "Kinematics.dc.html",
+    "Dynamics.dc.html",
+    "Simulation.dc.html",
+    "Analysis.dc.html",
+    "Reports.dc.html",
+    "Settings.dc.html",
+    "SignIn.dc.html",
+    "SignUp.dc.html",
+    "Account.dc.html",
+    "Planning.dc.html",
+    "Trajectory.dc.html",
+    "Sweeps.dc.html",
+    "Sensors.dc.html",
+    "Formats.dc.html",
+    "Twin.dc.html",
+    "Calibration.dc.html",
+    "Uncertainty.dc.html",
+    "Benchmarks.dc.html",
+    "Mission.dc.html",
+    "Environment.dc.html",
+    "Integrate.dc.html",
+    "Scripting.dc.html",
+    "Review.dc.html",
+    "Demo.dc.html",
+    "Menus.dc.html",
+    "Palette.dc.html",
+    "Jobs.dc.html",
+    "States.dc.html",
+    "Control.dc.html",
+    "Tour.dc.html",
+    "Light.dc.html",
+    "Tablet.dc.html",
+    "Structure.dc.html",
+    "Vehicle.dc.html",
+    "Scene.dc.html",
+    "Conventions.dc.html",
+    "Compare.dc.html",
+    "Library.dc.html",
+    "Conflict.dc.html",
+    "Plugins.dc.html",
+    "Reset.dc.html",
+    "Help.dc.html",
+    "Notifications.dc.html",
+    "Audit.dc.html",
+    "About.dc.html",
+    "Phone.dc.html",
+    "Website.dc.html",
+    "Download.dc.html",
+    "Emails.dc.html",
+    "Database.dc.html",
+    "Robots.dc.html"
+  ],
+  "pages": [],
+  "title": "URDF2DT Redesign Mockup"
+}

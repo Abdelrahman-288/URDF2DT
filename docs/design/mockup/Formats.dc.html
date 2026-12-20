@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import and export</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+a{color:#8b949e;text-decoration:none}a:hover{color:#e6edf3}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;font-size:13px;color:#e6edf3;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:7px 9px;box-sizing:border-box;width:100%}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;position:relative;background:#0d1117">
+
+  <div aria-hidden="true" style="position:absolute;inset:0;display:flex;flex-direction:column;opacity:.35">
+    <div style="height:56px;border-bottom:1px solid #21262d"></div>
+    <div style="flex:1;display:flex"><div style="width:280px;border-right:1px solid #21262d"></div><div style="flex:1"></div><div style="width:320px;border-left:1px solid #21262d"></div></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(1,4,9,.7)"></div>
+
+  <div role="dialog" aria-label="Import and export" style="position:absolute;left:220px;top:110px;width:1000px;height:680px;box-sizing:border-box;background:#0d1117;border:1px solid #30363d;border-radius:12px;display:flex;flex-direction:column">
+    <div style="height:60px;box-sizing:border-box;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #21262d">
+      <h1 style="margin:0;font-size:17px;font-weight:600">Import and export</h1>
+      <a href="Main.dc.html" aria-label="Close" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg></a>
+    </div>
+
+    <div style="flex:1;min-height:0;display:flex">
+      <section style="flex:1;box-sizing:border-box;padding:20px 24px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #21262d;font-size:13px">
+        <h2 style="margin:0;font-size:15px;font-weight:600">Import a model</h2>
+        <div style="padding:22px;border:1.5px dashed #30363d;border-radius:10px;text-align:center;color:#8b949e">Drop a file here or <span style="color:#58a6ff">browse</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;padding:9px 12px;border:1px solid #21262d;border-radius:8px"><span><span style="font-family:'JetBrains Mono',monospace">.urdf</span> URDF</span><span style="color:#3fb950">Supported</span></div>
+          <div style="display:flex;justify-content:space-between;padding:9px 12px;border:1px solid #21262d;border-radius:8px"><span><span style="font-family:'JetBrains Mono',monospace">.xacro</span> xacro macros</span><span style="color:#3fb950">Expanded on import</span></div>
+          <div style="display:flex;justify-content:space-between;padding:9px 12px;border:1px solid #21262d;border-radius:8px"><span><span style="font-family:'JetBrains Mono',monospace">.sdf</span> SDF models and worlds</span><span style="color:#3fb950">Supported</span></div>
+          <div style="display:flex;justify-content:space-between;padding:9px 12px;border:1px solid #21262d;border-radius:8px"><span><span style="font-family:'JetBrains Mono',monospace">.xml</span> MJCF (MuJoCo)</span><span style="color:#3fb950">Supported</span></div>
+        </div>
+        <label style="display:flex;flex-direction:column;gap:4px;color:#8b949e">Resolve package:// paths from<input value="~/ros2_ws/src"></label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked="" style="width:auto">Check the model after import and show a report</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto">Import the SDF world as a simulation environment</label>
+      </section>
+
+      <section style="flex:1;box-sizing:border-box;padding:20px 24px;display:flex;flex-direction:column;gap:14px;font-size:13px">
+        <h2 style="margin:0;font-size:15px;font-weight:600">Export</h2>
+        <div style="color:#8b949e">Model</div>
+        <div style="display:flex;gap:4px;padding:3px;border:1px solid #30363d;border-radius:8px">
+          <button style="flex:1;padding:7px;border-radius:6px;background:#21262d">URDF</button>
+          <button style="flex:1;padding:7px;border-radius:6px;color:#8b949e">MJCF</button>
+          <button style="flex:1;padding:7px;border-radius:6px;color:#8b949e">DH table (CSV)</button>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked="" style="width:auto">Include meshes and a README with the DH convention</label>
+        <div style="color:#8b949e;margin-top:6px">Data</div>
+        <label style="display:flex;flex-direction:column;gap:4px;color:#8b949e">What to export<select><option>Simulation run 3 (all signals)</option><option>Study: ROV current sweep</option><option>Trajectory: pick and place</option></select></label>
+        <div style="display:flex;gap:4px;padding:3px;border:1px solid #30363d;border-radius:8px">
+          <button style="flex:1;padding:7px;border-radius:6px;color:#8b949e">CSV</button>
+          <button style="flex:1;padding:7px;border-radius:6px;background:#21262d">MAT (MATLAB)</button>
+          <button style="flex:1;padding:7px;border-radius:6px;color:#8b949e">HDF5</button>
+        </div>
+        <div style="padding:12px;border:1px solid #21262d;border-radius:8px;color:#8b949e;font-size:12px;line-height:1.5">Every export includes units, the app version and the input hash, so results can be traced back to their run.</div>
+      </section>
+    </div>
+
+    <div style="height:64px;box-sizing:border-box;padding:0 24px;display:flex;align-items:center;justify-content:flex-end;gap:10px;border-top:1px solid #21262d">
+      <a href="Main.dc.html" style="padding:9px 16px;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:13px">Cancel</a>
+      <a href="Main.dc.html" style="padding:9px 16px;border:1px solid #30363d;border-radius:6px;color:#e6edf3;font-size:13px">Export</a>
+      <a href="Main.dc.html" style="padding:9px 16px;border-radius:6px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">Import</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

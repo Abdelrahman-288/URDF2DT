@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+a{color:#8b949e;text-decoration:none}a:hover{color:#e6edf3}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;font-size:13px;color:#e6edf3;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:8px 10px;box-sizing:border-box}
+.side a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:6px;font-size:13px}
+td{padding:11px 12px}
+.chip{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid #30363d;color:#8b949e}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;background:#0d1117">
+  <header style="height:56px;box-sizing:border-box;padding:0 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #21262d">
+    <a href="Start.dc.html" style="display:flex;align-items:center;gap:10px;color:#e6edf3;font-weight:600;font-size:15px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h10"/><path d="M8 21l2-8 6-4 4 3"/><circle cx="10" cy="13" r="1.6"/><circle cx="16" cy="9" r="1.6"/></svg>URDF2DT</a>
+    <nav aria-label="Main" style="display:flex;gap:2px;font-size:13px">
+      <a href="Main.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Model<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Simulation.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Simulate<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Analysis.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Verify<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+      <a href="Reports.dc.html" style="padding:6px 10px;border-radius:6px;display:flex;align-items:center;gap:5px">Share<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></a>
+    </nav>
+    <div style="display:flex;gap:2px">
+      <button aria-label="Undo (Ctrl Z)" style="width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#8b949e"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+      <button aria-label="Redo (Ctrl Shift Z)" style="width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#8b949e"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+    </div>
+    <a href="Palette.dc.html" style="width:230px;height:32px;box-sizing:border-box;padding:0 10px;display:flex;align-items:center;gap:8px;border:1px solid #30363d;border-radius:6px;font-size:13px;color:#8b949e"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span style="flex:1">Search or run a command</span><span style="font-size:11px;padding:1px 5px;border:1px solid #30363d;border-radius:4px">Ctrl K</span></a>
+    <div style="flex:1"></div>
+    <a href="Notifications.dc.html" aria-label="Notifications, 3 unread" style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:#8b949e"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/></svg><span style="position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#f85149"></span></a>
+    <a href="Jobs.dc.html" style="display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #30363d;border-radius:999px;font-size:12px;color:#e6edf3"><span style="width:7px;height:7px;border-radius:50%;background:#58a6ff"></span>2 jobs</a>
+    <a href="Settings.dc.html" aria-label="Settings and engines" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #30363d;border-radius:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
+    <a href="Account.dc.html" aria-label="Account" style="width:34px;height:34px;border-radius:50%;background:#1f6feb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">AE</a>
+  </header>
+
+  <div style="flex:1;min-height:0;display:flex">
+    <aside class="side" style="width:240px;box-sizing:border-box;padding:16px;border-right:1px solid #21262d;display:flex;flex-direction:column;gap:2px">
+      <div style="font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8b949e;padding:0 10px 8px">Library</div>
+      <a href="Library.dc.html" style="background:#21262d;color:#e6edf3">Projects<span>12</span></a>
+      <a href="Library.dc.html">Robots and vehicles<span>21</span></a>
+      <a href="Library.dc.html">Scenes<span>7</span></a>
+      <a href="Environment.dc.html">Environments<span>5</span></a>
+      <a href="Compare.dc.html">Runs<span>418</span></a>
+      <a href="Reports.dc.html">Reports<span>16</span></a>
+      <a href="Integrate.dc.html">Controllers<span>4</span></a>
+      <div style="font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8b949e;padding:16px 10px 8px">Owner</div>
+      <a href="Library.dc.html">Mine</a><a href="Library.dc.html">Team: [Lab name]</a><a href="Library.dc.html">Shared with me</a>
+      <div style="margin-top:auto;padding:10px;font-size:12px;color:#8b949e">Local 2.1 GB · team 8.4 GB of 50 GB</div>
+    </aside>
+
+    <main style="flex:1;min-width:0;box-sizing:border-box;padding:20px 24px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:10px;align-items:center">
+        <h1 style="margin:0;font-size:20px;font-weight:600;flex:1">Projects</h1>
+        <input aria-label="Search projects" placeholder="Search by name, robot or tag" style="width:320px">
+        <button style="padding:8px 12px;border:1px solid #30363d;border-radius:6px;font-size:13px">Sort: last opened</button>
+        <a href="Start.dc.html" style="padding:8px 14px;border-radius:6px;background:#1f6feb;color:#fff;font-size:13px;font-weight:500">New project</a>
+      </div>
+      <div style="flex:1;min-height:0;overflow:auto;border:1px solid #21262d;border-radius:10px">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="background:#161b22;color:#8b949e;text-align:left"><td style="font-weight:500">Name</td><td style="font-weight:500">Robot</td><td style="font-weight:500">Latest version</td><td style="font-weight:500">Owner</td><td style="font-weight:500">Last opened</td><td style="font-weight:500">Sync</td></tr></thead>
+          <tbody>
+            <tr style="border-top:1px solid #21262d"><td><a href="Main.dc.html" style="color:#e6edf3">Panda DH validation</a></td><td style="color:#8b949e">Franka Panda</td><td>v7 <span class="chip" style="color:#e3b341;border-color:#6e5216">in review</span></td><td style="color:#8b949e">You</td><td style="color:#8b949e">Today</td><td style="color:#3fb950">Synced</td></tr>
+            <tr style="border-top:1px solid #21262d"><td><a href="Simulation.dc.html" style="color:#e6edf3">Harbour ROV trials</a></td><td style="color:#8b949e">rov_heavy_8thruster</td><td>v3</td><td style="color:#8b949e">You</td><td style="color:#8b949e">Today</td><td style="color:#e3b341"><a href="Conflict.dc.html" style="color:#e3b341">1 conflict</a></td></tr>
+            <tr style="border-top:1px solid #21262d"><td><a href="Mission.dc.html" style="color:#e6edf3">AUV survey planning</a></td><td style="color:#8b949e">torpedo_auv</td><td>v2</td><td style="color:#8b949e">[Team member]</td><td style="color:#8b949e">Yesterday</td><td style="color:#3fb950">Synced</td></tr>
+            <tr style="border-top:1px solid #21262d"><td><a href="Planning.dc.html" style="color:#e6edf3">UR5 ablation study</a></td><td style="color:#8b949e">UR5</td><td>v5</td><td style="color:#8b949e">You</td><td style="color:#8b949e">3 days ago</td><td style="color:#8b949e">Local only</td></tr>
+            <tr style="border-top:1px solid #21262d"><td><a href="Simulation.dc.html" style="color:#e6edf3">Quadruped stairs</a></td><td style="color:#8b949e">quadruped_12dof</td><td>v1</td><td style="color:#8b949e">[Team member]</td><td style="color:#8b949e">Last week</td><td style="color:#3fb950">Synced</td></tr>
+            <tr style="border-top:1px solid #21262d"><td style="color:#8b949e">Old SCARA project</td><td style="color:#8b949e">SCARA</td><td>v2</td><td style="color:#8b949e">You</td><td style="color:#8b949e">2 months ago</td><td style="color:#f85149">File missing · <button style="color:#58a6ff;font-size:13px">locate</button> · <button style="color:#58a6ff;font-size:13px">remove</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <footer style="height:28px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #21262d;font-size:12px;color:#8b949e">
+    <span>Missing files are shown with a fix, never as silent "unavailable" entries</span>
+    <span>Example values</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
