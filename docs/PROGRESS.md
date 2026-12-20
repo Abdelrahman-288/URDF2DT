@@ -217,3 +217,18 @@ All in `pytest -m benchmark`. Measured values:
 - Steps done: 1 (dynamics speed), 2 (API), 3 (web UI), 4 (run and screenshots). Step 5 blocked as above.
 - Full suite: 934 passed, 1 skipped (Pinocchio), 0 xfail; Vitest 56 passed; `tsc` clean; `vite build` clean; API `mypy` clean.
 - Phase 5 is planned for review by a stronger model (plan 4f.5); this step was built by Haiku at the owner's request.
+
+## Phase 5 — review fixes (from the planning session)
+
+Commits on `preserve/app-build-2026-11-15`, one topic each: viewport and F shortcut (cef2125), header and status bar (e6b9949), undo and IK precision (0545aa1), per-point manipulability in the API (57b3661), workspace cloud in 3D (43d327c), a test fix (171a60d), OBJ and DAE in the API (41d3c14), OBJ and DAE in the viewer (3542552), code splitting (bb67b22), screenshots (a2857ca). No Rust install was attempted.
+
+- Viewport: the robot is under a group rotated -90° about x, so URDF z is up and the floor grid is the URDF x-y plane. The camera frames the robot on load, on the "Fit view (F)" button and on F. Checked by eye for the Panda, UR5, SCARA and the scratch DAE and OBJ robots.
+- Header: one row, with Model, Simulate, Verify and Share as dropdowns; the pages of the current group form a tab bar under it. Items after 1.0 stay greyed in the dropdowns. The status bar sits at the bottom of the window (flex column; the screen area takes the rest and scrolls).
+- IK target fields show the chosen decimal places. The full value is kept and used unless the text was edited.
+- Undo and redo cover joint poses, the IK target and settings (theme, angles, decimals). Settings changes made while a robot is open are undoable; before a robot opens they are only stored. Undo restores the theme and the stored settings.
+- Workspace cloud: 3D by default (points coloured by manipulability, with a legend); the 2D top view is an option with the same colour scale. The API returns one manipulability value per returned point.
+- DAE and OBJ meshes: the API serves the file bytes with the format on each mesh entry; the viewer parses them with three's `ColladaLoader` and `OBJLoader`. Their meshes are simplified in the browser with the same vertex-clustering budget (20,000 triangles) as the STL path. Their own colours are not used. Checked in the browser on two scratch robots (a DAE upper arm and forearm from the UR5 meshes, and a cube OBJ); no DAE or OBJ robot is in the screenshot set.
+- Code splitting: the 3D viewer and the mesh loaders load on demand. Main chunk 46.6 kB (was 578 kB); three.js is a separate 580 kB chunk (148 kB gzip). The start page and the other screens do not load three.js.
+- Screenshots: the review-era set is in `docs/design/screens/before/`; the new set is in `docs/design/screens/` (01 to 12, with 05b for the 2D cloud and 12 for the SCARA). The capture script takes the new screens too.
+- Tests after these fixes: Python 935 passed, 1 skipped (Pinocchio), 0 failed; Vitest 64 passed (13 files); `tsc` clean; `vite build` clean; API `mypy` clean; legacy `urdf2dt.ui` import OK.
+- Open: the Open dialog does not ask for a tip link. A URDF with several leaves (for example `robots/ur5/ur5_upstream.urdf`) is refused with 422 "Choose tip=". The API accepts the choice; the UI does not offer it yet. The Settings form is not refreshed when undo changes a setting while the screen is open. DAE and OBJ colours are not used.
