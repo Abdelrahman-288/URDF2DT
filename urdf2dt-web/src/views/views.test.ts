@@ -8,6 +8,7 @@ import { Command } from "../lib/commands";
 import { Ctx } from "./context";
 import { mountStart } from "./start";
 import { mountDynamics } from "./dynamics";
+import { mountSettings } from "./settings";
 
 function ctxWith(fetchImpl: (url: string) => { status: number; body: unknown } | "down", session = new Session()) {
   const api = createApi(async (url: string) => {
@@ -121,5 +122,21 @@ describe("command palette", () => {
     document.querySelector<HTMLInputElement>(".palette-input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(run).not.toHaveBeenCalled();
     expect(document.querySelector(".palette")).toBeNull();
+  });
+});
+
+describe("Settings screen", () => {
+  it("shows the restored precision after undo, while the screen is open", () => {
+    document.body.innerHTML = "<div id='root'></div>";
+    const root = document.getElementById("root") as HTMLElement;
+    const session = new Session();
+    session.open({ id: "r1", name: "arm", dof: 1, joint_names: ["j1"] } as unknown as RobotInfo);
+    const { ctx } = ctxWith(() => ({ status: 200, body: {} }), session);
+    mountSettings(root, ctx);
+    const precision = () => (root.querySelector('input[name="precision"]') as HTMLInputElement).value;
+    session.setSettings({ ...session.settings, precision: 6 });
+    expect(precision()).toBe("6");
+    session.undo();
+    expect(precision()).toBe("4");
   });
 });

@@ -60,6 +60,19 @@ export const mountSettings: Mount = (root, ctx) => {
     event.preventDefault();
     apply(read(event.target as HTMLFormElement));
   });
+  // Undo can change the settings while this screen is open: the form follows them (typed values that
+  // were not changed by undo stay as they are).
+  let shown = JSON.stringify(current);
+  const unsubscribe = ctx.session.subscribe(() => {
+    const json = JSON.stringify(ctx.session.settings);
+    const form = root.querySelector<HTMLFormElement>('[data-form="settings"]');
+    if (json === shown || !form) return;
+    shown = json;
+    const next = ctx.session.settings;
+    (form.elements.namedItem("precision") as HTMLInputElement).value = String(next.precision);
+    form.querySelector<HTMLInputElement>(`input[name="angleUnit"][value="${next.angleUnit}"]`)!.checked = true;
+    form.querySelector<HTMLInputElement>(`input[name="theme"][value="${next.theme}"]`)!.checked = true;
+  });
   root.addEventListener("click", (event) => {
     const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
     if (action === "defaults") {
@@ -74,5 +87,5 @@ export const mountSettings: Mount = (root, ctx) => {
       ctx.notify("Recent list cleared", "ok");
     }
   });
-  return undefined;
+  return unsubscribe;
 };
