@@ -77,3 +77,14 @@
 - Permanent delete of `outputs/tmp`: approve or keep.
 - GitHub account name, and whether to push phase 0 for CI.
 - Whether to keep the baseline and phase-0 commits on `preserve/app-build-2026-11-15` or move them to a new branch.
+
+## Phase 2 — step 1: inverse kinematics (done)
+
+- New `urdf2dt/ik/`: `IKBackend` adapter interface and a registry (`get_backend`). The built-in `numeric` backend is `solve_numeric` in `ik/numeric.py`: batched Levenberg-Marquardt, all random restarts run together as one batch, damping adapted per restart, joint limits applied by clipping, deterministic (`IKOptions.seed`).
+- `Robot.ik(target, seed=None, *, backend="numeric", options=None)` returns `IKResult` (`status` solved or unreachable, distinct solutions sorted by joint-space distance from the seed, errors of the nearest or closest attempt, a reason). An unreachable target does not raise. `Robot.joint_limits` gives (lower, upper) per coordinate; -inf/inf for continuous joints.
+- `IKOptions(position_only=True)` solves position only (3 rows). It is needed for the planar 2R closed-form check; a planar arm cannot match an arbitrary 6-D orientation.
+- New `urdf2dt/batch_kinematics.py`: DH FK and geometric Jacobian for a whole batch of q (N x dof), the same equations as the scalar code.
+- Deviation from plan section 3: the plan names `kinematics/`, but `urdf2dt/kinematics.py` is an existing module (58 importers). IK lives in `urdf2dt/ik/` instead. Renaming would touch every importer; not done.
+- Orientation error uses atan2 on the skew part. arccos of the trace stalled at about 1.5e-8 rad near zero angle (found by SCARA tests).
+- Tests: `tests/test_inverse_kinematics.py` (33). Batched FK and Jacobian equal the scalar code at 1e-12. FK then IK returns the pose at 1e-6 m and 1e-6 rad (UR5, SCARA, Panda serial). Panda: solutions are within limits, distinct, and sorted by distance from the seed. Planar 2R equals the closed form at 1e-7 rad (both elbows, seed ranking, a limit that removes one elbow, unreachable target).
+- Test result in `.venv312`: 833 passed, 4 xfailed (800 + 33); snapshots unchanged; `mypy` clean.

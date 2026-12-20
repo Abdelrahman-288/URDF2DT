@@ -13,14 +13,17 @@ DH row, that is per movable joint of the chosen serial chain.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import inf
 from pathlib import Path
 from typing import Sequence
 
 import numpy as np
 
+from urdf2dt.analysis.manipulability import Manipulability, manipulability
 from urdf2dt.config import EditorConfig, load_config
 from urdf2dt.dh.dh_solver import StandardDHSolver
-from urdf2dt.dh.types import DHModel, DHRow, KinematicChain
+from urdf2dt.dh.types import DHModel, DHRow, JointType, KinematicChain
+from urdf2dt.ik import IKOptions, IKResult, get_backend
 from urdf2dt.jacobian import geometric_jacobian
 from urdf2dt.kinematics import dh_fk, urdf_fk
 from urdf2dt.model.tree import KinematicTree
@@ -65,6 +68,30 @@ class Robot:
     def jacobian(self, q: Sequence[float]) -> np.ndarray:
         """6 x dof geometric Jacobian (linear rows first) in the base frame."""
         return np.array(geometric_jacobian(self.model, q), dtype=float)
+
+    def manipulability(self, q: Sequence[float]) -> Manipulability:
+        """Yoshikawa measure, condition number and singularity flag of the Jacobian at ``q``."""
+        return manipulability(self.jacobian(q))
+
+    @property
+    def joint_limits(self) -> tuple[np.ndarray, np.ndarray]:
+        """(lower, upper) per coordinate of ``q``; -inf and inf for continuous joints."""
+        movable = [joint for joint in self.chain.joints if joint.joint_type != JointType.FIXED]
+        lower = [joint.limit.lower if joint.limit is not None else -inf for joint in movable]
+        upper = [joint.limit.upper if joint.limit is not None else inf for joint in movable]
+        return np.array(lower, dtype=float), np.array(upper, dtype=float)
+
+    def ik(self, target: np.ndarray, seed: Sequence[float] | None = None, *, backend: str = "numeric",
+           options: IKOptions | None = None) -> IKResult:
+        """Joint vectors that place the tool at the 4x4 ``target`` pose (base frame), within limits.
+
+        Solutions are distinct and sorted by distance from ``seed`` (nearest first). An
+        unreachable target returns ``status == "unreachable"`` with no solutions; it does not raise.
+        """
+        lower, upper = self.joint_limits
+        return get_backend(backend).solve(self.model, lower, upper, np.asarray(target, dtype=float),
+                                          None if seed is None else np.asarray(seed, dtype=float),
+                                          options if options is not None else IKOptions())
 
 
 def open_robot(source: str | Path | URDFInput, *, base: str | None = None, tip: str | None = None,
