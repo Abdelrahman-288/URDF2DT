@@ -95,3 +95,12 @@
 - `Robot.manipulability(q)` returns `Manipulability`. `manipulability_batch` does the same for (N, 6, n) stacks.
 - Tests: `tests/test_manipulability.py` (11). Yoshikawa equals sqrt(det(J J^T)) at 1e-9 relative (UR5). SCARA equals sqrt(det(J^T J)) at 1e-9. Planar 2R equals the closed form l1 sqrt(1 + (l2 sin q2)^2) at 1e-9 for five q2. The UR5 wrist singularity (wrist-2 at zero) is flagged; a generic pose is not. The batch equals the single pose at 1e-12.
 - Note for the record: a planar 2R arm's 6-row Jacobian never loses rank (the angular z row keeps it full rank), so the planar singularities are position-only; the test uses the 6-row case.
+
+## Phase 2 — step 3: workspace sampling (done)
+
+- New `urdf2dt/analysis/workspace.py`: `sample_workspace(model, lower, upper, count, seed, batch_size)` draws joint vectors uniformly within the limits (continuous joints: [-pi, pi]) and evaluates them in batches with the vectorized kernel. `WorkspaceSample` holds joints, tool points (base frame, m), manipulability, smallest singular value and the singular flag. `to_npz_bytes` / `from_npz_bytes` give a compressed `.npz`.
+- `Robot.sample_workspace(count, seed=0, batch_size=20000)`. Storage: `ProjectStore.add_report(model_id, "workspace-npz", sample.to_npz_bytes())`. No schema change.
+- Timing (UR5, 100,000 samples, this machine, two runs): 1.33 s and 1.63 s. The benchmark test (`pytest -m benchmark`) asserts under 10 s and prints the time; the bound is loose on purpose for slow CI runners.
+- Tests: `tests/test_workspace.py` (8): batched points and manipulability equal the scalar code (1e-12), samples lie in the limits, reach bound (1.2 m for UR5), same seed gives the same samples whatever the batch size, unlimited joints on [-pi, pi], invalid input refused, and a stored sample reloads bit-equal from the library. `tests/test_benchmark_workspace.py` (1, marker `benchmark`).
+- The `benchmark` marker is registered in `pyproject.toml`.
+- Test result in `.venv312`: 852 passed, 4 xfailed (with benchmarks); snapshots unchanged; `mypy` clean.

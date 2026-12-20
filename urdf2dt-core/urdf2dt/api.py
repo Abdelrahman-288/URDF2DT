@@ -20,6 +20,7 @@ from typing import Sequence
 import numpy as np
 
 from urdf2dt.analysis.manipulability import Manipulability, manipulability
+from urdf2dt.analysis.workspace import WorkspaceSample, sample_workspace
 from urdf2dt.config import EditorConfig, load_config
 from urdf2dt.dh.dh_solver import StandardDHSolver
 from urdf2dt.dh.types import DHModel, DHRow, JointType, KinematicChain
@@ -72,6 +73,11 @@ class Robot:
     def manipulability(self, q: Sequence[float]) -> Manipulability:
         """Yoshikawa measure, condition number and singularity flag of the Jacobian at ``q``."""
         return manipulability(self.jacobian(q))
+
+    def sample_workspace(self, count: int, *, seed: int = 0, batch_size: int = 20_000) -> WorkspaceSample:
+        """Tool positions and manipulability at ``count`` random joint vectors within the limits."""
+        lower, upper = self.joint_limits
+        return sample_workspace(self.model, lower, upper, count, seed=seed, batch_size=batch_size)
 
     @property
     def joint_limits(self) -> tuple[np.ndarray, np.ndarray]:
