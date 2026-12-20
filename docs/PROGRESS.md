@@ -104,3 +104,8 @@
 - Tests: `tests/test_workspace.py` (8): batched points and manipulability equal the scalar code (1e-12), samples lie in the limits, reach bound (1.2 m for UR5), same seed gives the same samples whatever the batch size, unlimited joints on [-pi, pi], invalid input refused, and a stored sample reloads bit-equal from the library. `tests/test_benchmark_workspace.py` (1, marker `benchmark`).
 - The `benchmark` marker is registered in `pyproject.toml`.
 - Test result in `.venv312`: 852 passed, 4 xfailed (with benchmarks); snapshots unchanged; `mypy` clean.
+
+## Phase 2 — step 4a: property checks (done)
+
+- `tests/test_kinematics_properties.py` (15): the Jacobian (all 6 rows) equals central differences of `fk_urdf` on UR5, SCARA and Panda serial, step 1e-6, absolute tolerance 1e-7 per entry. Standard-DH FK equals the URDF FK at 30 random configurations per robot, absolute tolerance 1e-9.
+- FK then IK returns the pose (1e-6 m, 1e-6 rad) and the closed-form planar 2R check are in `tests/test_inverse_kinematics.py` (step 1).
