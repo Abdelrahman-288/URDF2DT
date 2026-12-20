@@ -365,6 +365,7 @@ pyyaml==6.0.5
     #   jupyter-events
     #   trame
     #   urdf2dt
+    #   xacro
 pyzmq==27.3.0
     # via
     #   ipykernel
@@ -545,5 +546,7 @@ wslink==2.7.0
     #   trame-pyvista
     #   trame-rca
     #   trame-server
+xacro==2.2.0
+    # via -r requirements/py312-full.in
 yarl==1.25.1
     # via aiohttp
