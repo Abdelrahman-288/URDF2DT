@@ -123,3 +123,44 @@
 - `.github/workflows/tests.yml`: the main step runs `-m "not benchmark"`, so each test runs once in CI; a new step runs `-m benchmark -s` and writes `benchmark-results.xml`, which is uploaded with the test results. The workspace time is printed in that step's log.
 - Result here: benchmark group 41 passed, 1 skipped (Pinocchio); non-benchmark group 826 passed, 1 skipped, 4 xfailed. Full suite (both groups) 867 passed, 1 skipped, 4 xfailed.
 - Not verified on Ubuntu or macOS (CI has not run; nothing pushed).
+
+## Phase 3 — dynamics (step 0 to step 5)
+
+**Step 0: reference data (chosen before code, plan 4f.3)**
+- Closed form, two-link planar arm: Spong, Hutchinson and Vidyasagar, *Robot Modeling and Control* (2006), two-link planar example in the Lagrangian dynamics chapter. Section number not checked offline. Used in `tests/test_dynamics_planar.py` at 1e-10 N m.
+- UR5 masses and centres of mass: Universal Robots, "DH Parameters for calculations of kinematics and dynamics" (article last modified 4 Oct 2018). UR5 links 1 to 6: 3.7, 8.393, 2.33, 1.219, 1.219, 0.1879 kg, with the CoM offsets in the joint frame. **The article gives no inertia tensor for UR5** (its inertia tables cover UR3e, UR5e, UR7e, UR8 Long, UR10e and larger). So UR5 uses a stand-in inertia: a uniform solid sphere of radius 0.05 m on each link. Results on UR5 test the algorithms, not the UR5 physics; both our code and MuJoCo use the same stand-in.
+- Published UR5 torques or identified inertias: none used. Found but not used: Raviola et al. (Politecnico di Torino) UR5 identification work, and Clochiatti et al. (2024) on the UR5e. Their full text was not read, so they are not cited as data.
+- Panda: the inertial values in `robots/panda/panda_serial.urdf` (Franka's URDF). The source identification paper is not checked here.
+- Deviation from plan section 3: the dynamics code lives in `urdf2dt/dynamics/` inside the package (like `ik/`), not in the top-level `urdf2dt-core/dynamics/` README folder.
+
+**Step 1: inertial data from the tree (done)**
+- `urdf2dt/dynamics/inertia.py`: `read_inertial` (mass, centre of mass and inertia in the link frame, with the URDF inertial origin rotation applied) and `check_inertia`. Missing, non-numeric, negative, zero or non-physical inertia gives a warning code and is used as zero. Codes: `inertial_missing`, `inertial_invalid_number`, `mass_negative`, `mass_zero`, `inertia_zero`, `inertia_asymmetric`, `inertia_not_positive_definite`, `inertia_triangle_violated`.
+- `KinematicTree.inertials` and `inertia_of(link)` carry the parsed data. Loading a URDF never fails on inertia. `Robot.inertia_issues()` reports on the chain's links only, so the phase 1 import counts are unchanged.
+- Tests: `tests/test_inertia_data.py` (10).
+
+**Step 2: our numpy reference (done)**
+- `urdf2dt/dynamics/serial.py`: recursive Newton-Euler over the serial chain from the tree (world coordinates, base frame). Fixed joints are zero-DOF links. Mass matrix by RNEA column by column; gravity is RNEA with zero velocity; Coriolis is RNEA with zero acceleration and no gravity; forward dynamics solves M qdd = tau - C qd - g.
+- **This numpy RNEA is our own physics code.** It is the independent reference used by the tests because Pinocchio has no Windows wheel. This is a deviation from plan section 3 ("no own physics code"); the MuJoCo check below is the second, independent engine.
+- Units: SI in the base frame. Gravity is -9.81 m/s^2 along -z of the base frame.
+
+**Step 3: MuJoCo adapter (done; mujoco installed)**
+- Install: `uv pip install --python .venv312\Scripts\python.exe mujoco` gave mujoco 4.2.0 (Windows wheel) plus `mujoco-core`, `mujoco-studio`, `mujoco-studio-wasm`, `pyopengl`, `websockets`, `glfw`. Added `mujoco` to `requirements/py312-full.in` and regenerated `requirements/py312-full.lock.txt` with the same uv command. The lock diff only adds these packages.
+- `urdf2dt/dynamics/mujoco_adapter.py`: MJCF generated from the chain (not MuJoCo's URDF compiler, so frames and inertia are the tree's own). Armature, damping, friction and limits are 0. Uses `mj_inverse`, `mj_fullM` and `qfrc_bias`.
+
+**Step 4: validation (benchmark group)**
+All in `pytest -m benchmark`. Measured values:
+- Planar 2R against the closed form: mass matrix, gravity and inverse dynamics, tolerance 1e-10 N m. Measured within the tolerance (the test asserts it).
+- Numpy RNEA against MuJoCo, UR5 (stand-in inertia) and Panda, 20 random states: inverse dynamics, M and g, tolerance 1e-8. Panda measured max difference about 1e-15 (single-state check). The UR5 figure is in the test output.
+- M symmetric (1e-12 relative) and positive definite: UR5 and Panda, 20 states each.
+- Mdot - 2C skew-symmetric: C built from Christoffel symbols of M (central differences, h = 1e-6), tolerance 1e-6 relative. C qd also equals the RNEA Coriolis term.
+- Forward then inverse dynamics returns tau: 1e-9 N m, UR5 and Panda.
+- Energy conservation, Panda, RK4, dt = 1e-3 s, 2 s, no torque, no friction: measured max relative drift **8.3e-7** (max |dE| 7.45e-5 J on E0 = 89.3 J). Test bound 1e-6.
+- Published data: the UR5 masses in the model equal the UR table exactly (test `test_ur5_loads_published_masses`). No published torques were used.
+
+**Step 5: API (done)**
+- `Robot.mass_matrix(q)`, `Robot.gravity(q)`, `Robot.inverse_dynamics(q, qd, qdd)`, `Robot.forward_dynamics(q, qd, tau)`, `Robot.inertia_issues()`. Units SI and conventions in the docstrings.
+
+**Open questions**
+- UR5 needs a real inertia tensor for physics-level validation (the UR article has none). Candidate sources: the UR forum, the Raviola et al. identification papers (full text not read), or a measured identification.
+- The energy test takes about 5 minutes (python RNEA in RK4). It is in the benchmark group; a faster engine or a shorter dt would cut it.
+- The Panda URDF's `panda_link8` has no inertial (treated as massless, warned).
