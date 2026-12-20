@@ -255,3 +255,34 @@ def test_file_check_keeps_existing_only(api, tmp_path):
     gone = str(tmp_path / "gone.urdf")
     body = api.post("/api/files/check", json={"paths": [str(present), gone]}).json()
     assert body == {"existing": [str(present)], "missing": [gone]}
+
+
+def test_frames_match_core_for_links_and_dh(api):
+    panda = open_robot(PANDA)
+    rid = api.post("/api/robots", json={"path": str(PANDA)}).json()["id"]
+    q = [0.2, -0.5, 0.1, -1.6, 0.3, 1.2, 0.4]
+    body = api.post(f"/api/robots/{rid}/frames", json={"q": q}).json()
+    assert len(body["links"]) == len(panda.chain.joints) + 1
+    assert len(body["dh"]) == panda.dof + 1
+    assert np.max(np.abs(np.asarray(body["links"][-1]["matrix"]) - panda.fk_urdf(q))) < 1e-9
+    assert np.max(np.abs(np.asarray(body["dh"][0]["matrix"]) - panda.model.base_transform)) < 1e-12
+    assert api.post(f"/api/robots/{rid}/frames", json={"q": [0.0]}).status_code == 422
+
+
+def test_visuals_list_meshes_with_urls(api):
+    rid = api.post("/api/robots", json={"path": str(PANDA)}).json()["id"]
+    body = api.get(f"/api/robots/{rid}/visuals").json()
+    meshes = [v for v in body["visuals"] if v["kind"] == "mesh"]
+    assert meshes and meshes[0]["url"] == f"/api/robots/{rid}/meshes/0"
+    assert all(v["kind"] in {"mesh", "box", "cylinder", "sphere", "unsupported"} for v in body["visuals"])
+
+
+def test_mesh_endpoint_serves_a_readable_stl(api):
+    from urdf2dt_api.meshes import read_stl
+
+    rid = api.post("/api/robots", json={"path": str(PANDA)}).json()["id"]
+    response = api.get(f"/api/robots/{rid}/meshes/0")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("model/stl")
+    assert len(read_stl(response.content)) > 0
+    assert api.get(f"/api/robots/{rid}/meshes/999").status_code == 404

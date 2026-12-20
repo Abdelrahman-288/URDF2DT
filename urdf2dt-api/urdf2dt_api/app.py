@@ -13,18 +13,20 @@ from typing import Any
 
 import numpy as np
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from urdf2dt import Robot, open_robot
 from urdf2dt.counts import link_count
-from urdf2dt.dh.types import JointType
+from urdf2dt.kinematics import dh_frame_transforms, urdf_link_transforms
 from urdf2dt.model.tree import URDFTreeError
 from urdf2dt.parser.urdf_input import URDFInput
 from urdf2dt.storage.errors import StorageError
 from urdf2dt.storage.store import ProjectStore
 from urdf2dt_api.display import DEFAULT_PRECISION, MAX_PRECISION, decimal
+from urdf2dt_api.meshes import MAX_TRIANGLES, read_stl, simplify, write_stl
 from urdf2dt_api.recent import visible_recent
+from urdf2dt_api.visuals import Visual, read_visuals
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "1.0.0-dev"
@@ -138,6 +140,7 @@ def _checked(values: list[float] | None, dof: int, name: str) -> list[float]:
 def create_app() -> FastAPI:
     app = FastAPI(title="URDF2DT API", version=VERSION)
     robots: dict[str, Robot] = {}
+    visuals: dict[str, tuple[Visual, ...]] = {}
     ids = itertools.count(1)
 
     def robot_of(rid: str) -> Robot:
@@ -333,6 +336,49 @@ def create_app() -> FastAPI:
         info = register(robot)
         info["q"] = payload["q"]
         return info
+
+    def visuals_of(rid: str) -> tuple[Visual, ...]:
+        if rid not in visuals:
+            robot = robot_of(rid)
+            urdf = None if robot.source_path is None else Path(robot.source_path)
+            visuals[rid] = read_visuals(robot.tree.source.content, urdf, _link_names(robot))
+        return visuals[rid]
+
+    @app.post("/api/robots/{rid}/frames")
+    def frames(rid: str, body: Q) -> dict[str, Any]:
+        robot = robot_of(rid)
+        links = urdf_link_transforms(robot.chain, body.q)
+        dh_frames = dh_frame_transforms(robot.model, body.q)
+        return {"links": [{"name": n, "matrix": _matrix(T)} for n, T in zip(_link_names(robot), links)],
+                "dh": [{"name": f"F{i}", "matrix": _matrix(T)} for i, T in enumerate(dh_frames)],
+                "units": {"matrix": "m (translation), unitless rotation, base frame"}}
+
+    @app.get("/api/robots/{rid}/visuals")
+    def visual_list(rid: str) -> dict[str, Any]:
+        items = []
+        mesh_index = 0
+        for v in visuals_of(rid):
+            item: dict[str, Any] = {"link": v.link, "kind": v.kind, "origin_xyz_m": list(v.origin_xyz),
+                                    "origin_rpy_rad": list(v.origin_rpy), "size_m": list(v.size), "note": v.note}
+            if v.kind == "mesh":
+                item["url"] = f"/api/robots/{rid}/meshes/{mesh_index}"
+                mesh_index += 1
+            items.append(item)
+        return {"visuals": items, "units": {"origin_xyz": "m", "origin_rpy": "rad", "size": "m"}}
+
+    @app.get("/api/robots/{rid}/meshes/{index}")
+    def mesh(rid: str, index: int) -> Response:
+        meshes = [v for v in visuals_of(rid) if v.kind == "mesh"]
+        if not 0 <= index < len(meshes):
+            raise ApiError(404, "unknown_mesh", f"No mesh {index} for this robot.")
+        path = meshes[index].mesh_path
+        if path is None:
+            raise ApiError(404, "unknown_mesh", "The mesh file is missing.")
+        triangles = read_stl(path.read_bytes())
+        simplified = simplify(triangles, MAX_TRIANGLES)
+        return Response(content=write_stl(simplified), media_type="model/stl",
+                        headers={"X-Triangles": str(len(simplified)),
+                                 "X-Simplified": str(len(simplified) < len(triangles)).lower()})
 
     @app.post("/api/files/check")
     def check(body: FileCheck) -> dict[str, Any]:

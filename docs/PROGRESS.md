@@ -183,3 +183,10 @@ All in `pytest -m benchmark`. Measured values:
 - Phase-0 bug tests (`tests/test_current_app_bugs.py`): the four strict xfails now call the rebuild's code (`urdf2dt_api.display.decimal`, `urdf2dt_api.display.angle_display`, `urdf2dt_api.recent.visible_recent`, `urdf2dt.counts.link_count`). The xfail marks are removed. They no longer test the legacy Qt modules, which keep their own behaviour.
 - Note: the UR5 sample (`robots/ur5/ur5_serial.urdf`) has no `<inertial>`, so its mass matrix is zero and forward dynamics returns 422 `singular_mass_matrix`. The UI must show this state. Open question for the owner: which inertia source the 1.0 industrial-arm sample uses (the phase-3 stand-in is only in the test).
 - Full suite (`.venv312`): 922 passed, 1 skipped, 0 xfailed.
+
+## Phase 5 — step 2b: viewport data in the API (done)
+
+- `POST /api/robots/{id}/frames` (chain link poses and DH frames), `GET /api/robots/{id}/visuals` (visual geometry per link from the URDF: STL meshes, boxes, cylinders, spheres; other mesh formats are reported as `unsupported`), `GET /api/robots/{id}/meshes/{n}` (STL, simplified above 20,000 triangles by vertex clustering, plan 4f.7).
+- Simplification is a shortcut: vertex clustering keeps sharp edges poorly; it is for display only, never for measurement.
+- Tests: `tests/test_api.py` (frames, visuals, mesh endpoint) and `tests/test_api_meshes.py` (STL round trip, ASCII, budget and bounds on an 80,000-triangle sphere).
+- Not done: DAE and OBJ meshes (the UR5 sample has no meshes; the Panda sample uses STL).
