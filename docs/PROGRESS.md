@@ -18,7 +18,18 @@
 - `serial_document(base, tip)` reads a serial chain out of the tree; mimic joints on the path are rejected. The DH kernel (`StandardDHSolver`, `SerialURDFParser`) is untouched.
 - Tests: `tests/test_kinematic_tree.py` (20 tests). Serial chains from UR5, SCARA and `panda_serial` equal `validate_urdf`'s document exactly and give the same DH rows and base/tool transforms (tolerance 0). The full `robots/franka_panda/panda.urdf` (world root, 14 links, 13 joints, hand branch, end-effector branch) loads as a tree; its arm chain `world -> panda_link8` gives the same DH rows as `panda_serial.urdf` (tolerance 0). Synthetic tests cover branches, fixed joints, mimic joints, two roots, cycles, two parents, bad mimic references and XML entities.
 - Test result in `.venv312`: 431 passed, 4 xfailed (411 before + 20 new). Snapshots unchanged. `mypy` clean.
-- Not in this step: the full Panda's `<mimic>`-free finger joints are plain prismatic joints in this file (no mimic in `robots/`), so the mimic path is covered by synthetic tests only. Meshes, xacro and `package://` are not resolved by the tree (step 3).
+- Not in this step: the full Panda's `<mimic>`-free finger joints are plain prismatic joints in this file (no mimic in `robots/`), so the mimic path is covered by synthetic tests only.
+- Commit: `c2ce776`.
+
+## Phase 1 — step 3: robust import (partial: xacro not done)
+
+- New `urdf2dt/parser/urdf_import.py`: `import_robot(path) -> ImportResult` with status pass / warn / fail. Meshes are resolved with the existing `resolve_mesh` (`package://`, relative, `file://`). Mesh formats STL, DAE, OBJ are accepted; others warn. A missing mesh warns (`mesh_not_found`). Ignored link children warn once per tag.
+- Tree-mode leniency (only `load_tree`; the serial validator is unchanged): unknown attributes warn; zero axis on a fixed joint is ignored; unknown joint types (floating, planar) are skipped with a warning and their child becomes a root; missing limits on revolute or prismatic joints warn and load unlimited; mimic joints that follow a skipped joint warn and become free; a format version other than 1.0 warns.
+- Tests: `tests/test_robot_import.py` imports every `.urdf` under `robots/` (310 files; the nested `youbot_description` repository is skipped) and writes `docs/import_report.md`. Synthetic tests cover mesh warnings, skipped joints, missing limits, ignored elements, fatal structure and missing files.
+- Result (310 files): **pass 144, warn 152, fail 14**. The fails are real structural or syntax faults (missing links or names, duplicate names, malformed XML, invalid limits or numbers, no links) and one file with unexpanded xacro. Most warnings are `ignored_extensions` (Gazebo/transmission blocks, 106 files).
+- Test result in `.venv312`: 754 passed, 4 xfailed; snapshots unchanged; `mypy` clean.
+- **Not done: xacro expansion.** The `xacro` package install and the lock change were blocked by the auto-mode permission check, so nothing was installed and the lock was not changed. Files with xacro macros or `${...}` fail with `unexpanded_xacro` or `invalid_number`. Expansion needs: `xacro` in `requirements/py312-full.in` and the lock recompiled, plus a decision on security. xacro evaluates `${...}` expressions as Python, so expanding an untrusted file runs its code; this needs a subprocess or an explicit trust choice before it is on by default.
+- Mesh bodies are not parsed (only existence and format are checked).
 
 ## 2026-12-20 — Phase 0 (Foundation): done, with the caveats below
 

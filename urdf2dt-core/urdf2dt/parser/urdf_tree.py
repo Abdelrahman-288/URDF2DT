@@ -20,6 +20,7 @@ from urdf2dt.parser.urdf_input import InputPolicy, URDFInput, URDFInputError, UR
 from urdf2dt.parser.urdf_validator import ValidatedJoint, _joint, _numbers
 
 _TOP_LEVEL = {"link", "joint", "material", "transmission", "gazebo", "ros2_control"}
+_JOINT_TYPES = {kind.value for kind in JointType}
 
 
 def load_tree(source: str | Path | URDFInput, policy: InputPolicy = InputPolicy()) -> KinematicTree:
@@ -43,22 +44,31 @@ def load_tree(source: str | Path | URDFInput, policy: InputPolicy = InputPolicy(
     if not robot_name.strip():
         errors.append(URDFIssue("missing_robot_name", "The <robot> must have a nonempty name."))
     if root.get("version", "1.0") != "1.0":
-        errors.append(URDFIssue("unsupported_version", "URDF format 1.0 is supported."))
+        warnings.append(URDFIssue("unsupported_version", "Only URDF format 1.0 is documented; the tree is read as 1.0."))
     for element in root:
         if element.tag not in _TOP_LEVEL:
             warnings.append(URDFIssue("ignored_element", f"Top-level <{element.tag}> is ignored by the tree model.", element.tag))
     if any(root.find(tag) is not None for tag in ("transmission", "gazebo", "ros2_control")):
         warnings.append(URDFIssue("ignored_extensions", "Simulation/control extensions are not executed or validated."))
     link_names = _names(root.findall("link"), "link", errors)
-    joint_elements = root.findall("joint")
-    _names(joint_elements, "joint", errors)
+    all_joints = root.findall("joint")
+    _names(all_joints, "joint", errors)
     if not link_names:
         errors.append(URDFIssue("no_links", "Robot must contain at least one <link>."))
+    # Joint types outside the four URDF kinds (floating, planar) are skipped with a warning:
+    # their child link then has no parent in the tree and becomes a root.
+    joint_elements, skipped = [], set()
+    for element in all_joints:
+        if element.get("type", "") in _JOINT_TYPES:
+            joint_elements.append(element)
+        else:
+            skipped.add(element.get("name", ""))
+            warnings.append(URDFIssue("unsupported_joint_type", f"Joint '{element.get('name', '')}' has type '{element.get('type', '')}' and is skipped.", element.get("name", "")))
     joints = [j for el in joint_elements if (j := _joint(el, errors, warnings, tree=True)) is not None]
     mimics = {el.get("name", ""): _mimic(el, errors) for el in joint_elements}
     if errors:
         raise URDFTreeError(tuple(errors))
-    _check_mimics(joints, mimics, errors)
+    _check_mimics(joints, mimics, skipped, warnings, errors)
     _check_topology(link_names, joints, errors)
     if errors:
         raise URDFTreeError(tuple(errors))
@@ -111,7 +121,8 @@ def _mimic(element: Element, errors: list[URDFIssue]) -> Mimic | None:
     return Mimic(reference, multiplier[0], offset[0])
 
 
-def _check_mimics(joints: list[ValidatedJoint], mimics: dict[str, Mimic | None], errors: list[URDFIssue]) -> None:
+def _check_mimics(joints: list[ValidatedJoint], mimics: dict[str, Mimic | None], skipped: set[str],
+                  warnings: list[URDFIssue], errors: list[URDFIssue]) -> None:
     by_name = {j.name: j for j in joints}
     for joint in joints:
         mimic = mimics.get(joint.name)
@@ -119,7 +130,11 @@ def _check_mimics(joints: list[ValidatedJoint], mimics: dict[str, Mimic | None],
             continue
         context = f"joint '{joint.name}' mimic"
         target = by_name.get(mimic.joint)
-        if target is None:
+        if target is None and mimic.joint in skipped:
+            # The driving joint was skipped as unsupported; this joint stays a free coordinate.
+            warnings.append(URDFIssue("ignored_mimic", f"{context} follows skipped joint '{mimic.joint}'; kept as a free joint.", joint.name))
+            mimics[joint.name] = None
+        elif target is None:
             errors.append(URDFIssue("invalid_mimic", f"{context} references unknown joint '{mimic.joint}'.", joint.name))
         elif target.joint_type == JointType.FIXED:
             errors.append(URDFIssue("invalid_mimic", f"{context} references fixed joint '{mimic.joint}'.", joint.name))

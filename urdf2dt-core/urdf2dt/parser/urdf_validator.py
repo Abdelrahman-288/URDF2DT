@@ -124,7 +124,9 @@ def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue],
     start = len(errors)
     name = element.get("name", "")
     context = f"joint '{name}'"
-    _attributes(element, {"name", "type"}, errors, context)
+    # Unknown attributes are warnings in tree mode; the serial validator still rejects them.
+    sink = warnings if tree else errors
+    _attributes(element, {"name", "type"}, sink, context)
     allowed_children = {"parent", "child", "origin", "axis", "limit", "mimic", "dynamics", "calibration", "safety_controller"}
     for nested in element:
         if nested.tag not in allowed_children:
@@ -139,8 +141,8 @@ def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue],
         return None
     parent = _one(element, "parent", errors, context, True)
     child = _one(element, "child", errors, context, True)
-    _attributes(parent, {"link"}, errors, f"{context} parent")
-    _attributes(child, {"link"}, errors, f"{context} child")
+    _attributes(parent, {"link"}, sink, f"{context} parent")
+    _attributes(child, {"link"}, sink, f"{context} child")
     parent_name = parent.get("link", "") if parent is not None else ""
     child_name = child.get("link", "") if child is not None else ""
     for tag, reference in (("parent", parent_name), ("child", child_name)):
@@ -151,30 +153,33 @@ def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue],
     if element.find("mimic") is not None and not tree:
         errors.append(URDFIssue("unsupported_mimic", f"{context} uses mimic coupling, unsupported in v1.", context))
     origin = _one(element, "origin", errors, context)
-    _attributes(origin, {"xyz", "rpy"}, errors, f"{context} origin")
+    _attributes(origin, {"xyz", "rpy"}, sink, f"{context} origin")
     xyz = _numbers(origin.get("xyz", "0 0 0") if origin is not None else "0 0 0", 3, errors, f"{context} origin xyz")
     rpy = _numbers(origin.get("rpy", "0 0 0") if origin is not None else "0 0 0", 3, errors, f"{context} origin rpy")
     axis_element = _one(element, "axis", errors, context)
-    _attributes(axis_element, {"xyz"}, errors, f"{context} axis")
+    _attributes(axis_element, {"xyz"}, sink, f"{context} axis")
     # URDF's default is X, unlike DH's conventionally chosen Z joint axes.
     axis = _numbers(axis_element.get("xyz") if axis_element is not None else "1 0 0", 3, errors, f"{context} axis xyz")
     if axis is not None:
         norm = hypot(*axis)
         if norm == 0 or not isfinite(norm):
-            errors.append(URDFIssue("invalid_axis", f"{context} axis must have a finite nonzero norm.", context))
+            if tree and kind == JointType.FIXED:
+                axis = (1.0, 0.0, 0.0)  # a fixed joint never uses its axis
+            else:
+                errors.append(URDFIssue("invalid_axis", f"{context} axis must have a finite nonzero norm.", context))
         else:
             axis = tuple(v / norm for v in axis)
-    bounds = _one(element, "limit", errors, context, kind in (JointType.REVOLUTE, JointType.PRISMATIC))
+    bounds = _one(element, "limit", errors, context, kind in (JointType.REVOLUTE, JointType.PRISMATIC) and not tree)
     acceleration = "{http://drake.mit.edu}acceleration"
-    _attributes(bounds, {"lower", "upper", "effort", "velocity", acceleration}, errors, f"{context} limit")
+    _attributes(bounds, {"lower", "upper", "effort", "velocity", acceleration}, sink, f"{context} limit")
     if bounds is not None and acceleration in bounds.attrib:
         warnings.append(URDFIssue("ignored_vendor_metadata", f"{context} Drake acceleration metadata is preserved in the source but is not modeled by this kinematic editor.", context))
     limit: JointLimit | None = None
     if bounds is not None:
         values: dict[str, float] = {}
         for attribute in ("lower", "upper", "effort", "velocity"):
-            required = kind in (JointType.REVOLUTE, JointType.PRISMATIC) or (
-                kind == JointType.CONTINUOUS and attribute in ("effort", "velocity"))
+            required = not tree and (kind in (JointType.REVOLUTE, JointType.PRISMATIC) or (
+                kind == JointType.CONTINUOUS and attribute in ("effort", "velocity")))
             raw = bounds.get(attribute)
             if raw is not None or required:
                 parsed = _numbers(raw, 1, errors, f"{context} limit {attribute}")
@@ -189,6 +194,8 @@ def _joint(element: Element, errors: list[URDFIssue], warnings: list[URDFIssue],
                 limit = JointLimit(values["lower"], values["upper"])
         if kind in (JointType.FIXED, JointType.CONTINUOUS) and ("lower" in values or "upper" in values):
             warnings.append(URDFIssue("ignored_position_limits", f"{context} position bounds do not apply to {kind.value} joints.", context))
+    if tree and kind in (JointType.REVOLUTE, JointType.PRISMATIC) and limit is None:
+        warnings.append(URDFIssue("missing_limit", f"{context} has no usable position limits; it is kept unlimited.", context))
     if len(errors) != start or xyz is None or rpy is None or axis is None:
         return None
     return ValidatedJoint(name, parent_name, child_name, kind, xyz, rpy, axis, limit)
