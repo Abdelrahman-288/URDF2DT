@@ -3,6 +3,17 @@ import { addRecent, keepExisting, readRecent, RecentItem, writeRecent } from "..
 import { ApiError } from "../lib/api";
 import { errorState, Mount } from "./context";
 
+/** The tip picker for a URDF with several leaves. The default is tool0 (the usual arm flange) when it is a leaf. */
+function tipChoice(path: string, leaves: readonly string[]): string {
+  const preferred = leaves.includes("tool0") ? "tool0" : leaves[0];
+  const options = leaves.map((l) => `<option value="${esc(l)}" ${l === preferred ? "selected" : ""}>${esc(l)}</option>`).join("");
+  return `<form class="tip-choice" data-form="tip" data-path="${esc(path)}">
+      <p>This URDF has ${leaves.length} ends. Choose the tip link for the chain.</p>
+      <label>Tip link <select class="mono" name="tip">${options}</select></label>
+      ${button("Open with this tip", 'type="submit"', "primary")}
+    </form>`;
+}
+
 /** Start: open the sample or a file, and recent items that still exist (plan 4c). */
 export const mountStart: Mount = (root, ctx) => {
   const storage = window.localStorage;
@@ -79,8 +90,12 @@ export const mountStart: Mount = (root, ctx) => {
       ctx.go("workspace");
     } catch (error) {
       busy = false;
+      root.querySelector(".open-error")?.remove();
       const detail = error instanceof ApiError && error.status === 404 ? " The file was not found." : "";
-      root.querySelector(".start-grid")?.insertAdjacentHTML("afterend", `<div class="open-error">${errorState(error, "Dismiss")}${detail ? `<p>${esc(detail)}</p>` : ""}</div>`);
+      // Several leaves: ask for the tip, then open the same file with it (plan 4f.2).
+      const tips = error instanceof ApiError && path !== undefined && error.leaves.length > 0 ? tipChoice(path, error.leaves) : "";
+      const body = tips || `${errorState(error, "Dismiss")}${detail ? `<p>${esc(detail)}</p>` : ""}`;
+      root.querySelector(".start-grid")?.insertAdjacentHTML("afterend", `<div class="open-error">${body}</div>`);
       return;
     }
     busy = false;
@@ -107,6 +122,12 @@ export const mountStart: Mount = (root, ctx) => {
   root.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
+    if (form.dataset.form === "tip") {
+      const tip = (form.elements.namedItem("tip") as HTMLSelectElement).value;
+      const tipPath = form.dataset.path ?? "";
+      void open(() => ctx.api.openPath(tipPath, tip), tipPath);
+      return;
+    }
     const path = (form.elements.namedItem("path") as HTMLInputElement).value.trim();
     if (path === "") {
       ctx.notify("Type the full path of a .urdf file first.", "error");

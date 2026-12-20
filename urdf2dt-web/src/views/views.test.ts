@@ -140,3 +140,25 @@ describe("Settings screen", () => {
     expect(precision()).toBe("4");
   });
 });
+
+describe("Start screen tip choice", () => {
+  it("offers the leaves when the URDF has several and defaults to tool0", async () => {
+    window.localStorage.clear();
+    document.body.innerHTML = "<div id='root'></div>";
+    const root = document.getElementById("root") as HTMLElement;
+    const { ctx } = ctxWith(() => ({
+      status: 422,
+      body: { error: { code: "invalid_input", message: "Choose tip=", leaves: ["base", "tool0", "ee_link"] } },
+    }));
+    mountStart(root, ctx);
+    await flush();
+    const input = root.querySelector<HTMLInputElement>("#path-input")!;
+    input.value = "/robots/ur5_upstream.urdf";
+    root.querySelector("form.open-path")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    await flush();
+    const select = root.querySelector<HTMLSelectElement>('form[data-form="tip"] select[name="tip"]')!;
+    expect([...select.options].map((o) => o.value)).toEqual(["base", "tool0", "ee_link"]);
+    expect(select.value).toBe("tool0");
+  });
+});

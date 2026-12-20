@@ -6,6 +6,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly issues: ReadonlyArray<{ code: string; message: string }> = [],
+    /** Set when a URDF has several leaves: the tips the user can pick (API 422). */
+    readonly leaves: ReadonlyArray<string> = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -78,10 +80,10 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     } catch {
       throw new ApiError(0, "unreachable", "The urdf2dt API is not running. Start it with the dev script or python -m urdf2dt_api.");
     }
-    const data = (await response.json().catch(() => ({}))) as { error?: { code: string; message: string; issues?: Array<{ code: string; message: string }> } };
+    const data = (await response.json().catch(() => ({}))) as { error?: { code: string; message: string; issues?: Array<{ code: string; message: string }>; leaves?: string[] } };
     if (!response.ok) {
       const error = data.error ?? { code: "http_error", message: `Request failed with status ${response.status}.` };
-      throw new ApiError(response.status, error.code, error.message, error.issues ?? []);
+      throw new ApiError(response.status, error.code, error.message, error.issues ?? [], error.leaves ?? []);
     }
     return data as T;
   }
@@ -90,7 +92,7 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     health: () => call<{ status: string; version: string; open_robots: number }>("GET", "/health"),
     samples: () => call<{ samples: Sample[] }>("GET", "/samples"),
     openSample: (id: string) => call<RobotInfo>("POST", "/robots", { sample: id }),
-    openPath: (path: string) => call<RobotInfo>("POST", "/robots", { path }),
+    openPath: (path: string, tip?: string) => call<RobotInfo>("POST", "/robots", tip ? { path, tip } : { path }),
     info: (id: string) => call<RobotInfo>("GET", `/robots/${id}`),
     tree: (id: string) => call<TreeResponse>("GET", `/robots/${id}/tree`),
     dh: (id: string, precision: number) => call<{ rows: DhRow[]; precision: number }>("GET", `/robots/${id}/dh?precision=${precision}`),
