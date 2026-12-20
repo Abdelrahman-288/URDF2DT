@@ -67,7 +67,7 @@ markers = [
     "benchmark: fixed-answer benchmark cases (plan 4b #9); run with pytest -m benchmark",
 ]
 # The importable package lives in urdf2dt-core/ (phase 0 layout); tests must find it without an install.
-pythonpath = ["urdf2dt-core"]
+pythonpath = ["urdf2dt-core", "urdf2dt-api"]
 
 [tool.mypy]
 # Use the active interpreter version (CI also runs Python 3.10).

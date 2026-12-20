@@ -4,3 +4,6 @@ ipywidgets
 pythreejs
 xacro
 mujoco
+fastapi
+uvicorn
+httpx
