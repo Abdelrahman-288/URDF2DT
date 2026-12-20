@@ -15,7 +15,7 @@ import pytest
 
 import urdf2dt
 from urdf2dt.batch_kinematics import dh_fk_batch, dh_jacobian_batch
-from urdf2dt.dh.types import DHModel, DHRow
+from urdf2dt.dh.types import DHModel, DHRow, JointType
 from urdf2dt.ik import IKOptions, available_backends, get_backend
 from urdf2dt.jacobian import geometric_jacobian
 from urdf2dt.kinematics import dh_fk
@@ -238,3 +238,15 @@ def test_options_reject_invalid_values() -> None:
         IKOptions(restarts=0)
     with pytest.raises(ValueError):
         IKOptions(position_tolerance=0.0)
+
+
+def test_unlimited_prismatic_joint_is_not_wrapped_like_an_angle() -> None:
+    # A slide along z with no limits: 5 m must come back as 5 m, not 5 - 2*pi.
+    model = DHModel("slide", (DHRow(0.0, 0.0, 0.0, 0.0, "slide", JointType.PRISMATIC),), "test fixture")
+    target = np.eye(4)
+    target[2, 3] = 5.0
+    result = get_backend("numeric").solve(
+        model, np.full(1, -np.inf), np.full(1, np.inf), target, np.array([4.0]),
+        IKOptions(position_only=True))
+    assert result.success, result.reason
+    assert abs(result.best[0] - 5.0) <= 1e-9

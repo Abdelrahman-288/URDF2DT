@@ -17,7 +17,7 @@ from math import pi
 import numpy as np
 
 from urdf2dt.batch_kinematics import dh_fk_batch, dh_pose_and_jacobian_batch
-from urdf2dt.dh.types import DHModel
+from urdf2dt.dh.types import DHModel, JointType
 
 TWO_PI = 2.0 * pi
 # Sampling range for joints without a limit (continuous joints).
@@ -129,7 +129,9 @@ def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions
     high = np.asarray(upper, dtype=float)
     if low.shape != (count,) or high.shape != (count,) or np.any(low > high):
         raise ValueError(f"limits must hold {count} ordered (lower, upper) pairs")
-    circular = ~np.isfinite(low) & ~np.isfinite(high)
+    # Only unlimited revolute joints wrap; an unlimited prismatic joint is a straight line.
+    revolute = np.array([row.joint_type == JointType.REVOLUTE for row in model.rows])
+    circular = revolute & ~np.isfinite(low) & ~np.isfinite(high)
     span_low = np.where(np.isfinite(low), low, UNLIMITED_SAMPLE_RANGE[0])
     span_high = np.where(np.isfinite(high), high, UNLIMITED_SAMPLE_RANGE[1])
     rng = np.random.default_rng(options.seed)
