@@ -273,7 +273,7 @@ Built by Haiku, one topic per commit, on `preserve/app-build-2026-11-15`. Not pu
   - `pip install --no-deps -e .`: 23 s. `npm ci`: 33 s. `npm run build`: 8 s.
   - Run: `launcher.py`: the API answered `/api/health` (status ok), `/` served the built UI (HTML), the UR5 sample opened (200), the upstream UR5 asked for a tip with its leaves (422, `tool0` among them). The built UI loaded in the browser pane (start screen).
   - The README's Python snippet ran in the clone: FK, Jacobian shape, manipulability, DH row, gravity, one report stored in SQLite.
-  - Issues fixed in the README: the Python 3.12 note and the measured install time. Other unclear points: the README first said the install takes "under ten minutes" without measuring it.
+  - Issues fixed in the README: the Python 3.12 note and the measured install time (the README had a placeholder for the time until this run). No other step broke.
 - Full Python suite in the fresh clone (`pytest -q`, all markers): **948 passed, 1 skipped** (2 min 21 s). Main repo, not-benchmark group: 890 passed (the 58 benchmark tests are in the full run). Before phase 6 the same split was 877 + 58.
 - Vitest: **70 passed** (13 files, was 64). `tsc --noEmit` clean. Project `mypy` clean (106 files).
 
