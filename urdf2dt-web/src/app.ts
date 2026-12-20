@@ -136,8 +136,16 @@ export function startApp(root: HTMLElement): void {
   };
 
   // Autosave the working pose (debounced) and mark a clean exit so a crash can be recovered next start.
+  // Settings can change by undo as well, so the theme and the stored settings follow the session.
   let saveTimer: number | undefined;
+  let storedSettings = JSON.stringify(session.settings);
   session.subscribe(() => {
+    const json = JSON.stringify(session.settings);
+    if (json !== storedSettings) {
+      storedSettings = json;
+      saveSettings(window.localStorage, session.settings);
+      document.documentElement.dataset.theme = session.settings.theme;
+    }
     updateStatus();
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => {

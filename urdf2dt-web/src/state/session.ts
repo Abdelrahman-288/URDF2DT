@@ -2,26 +2,41 @@ import { History } from "./history";
 import { RobotInfo } from "../lib/api";
 import { DEFAULT_SETTINGS, Settings } from "../lib/settings";
 
+/** Everything undo and redo cover: joint values, the IK target position (metres) and the settings. */
+export interface EditState {
+  q: number[];
+  target: number[] | null;
+  settings: Settings;
+}
+
 /**
- * The one working state of the app: the open robot, its joint values (with undo and redo) and the
- * settings. Views subscribe and re-render when it changes.
+ * The one working state of the app: the open robot, its edits (with undo and redo) and the settings.
+ * Views subscribe and re-render when it changes. Settings are part of the undo history, so Ctrl Z
+ * also reverts a theme or precision change made after the last pose edit.
  */
 export class Session {
   robot: RobotInfo | null = null;
-  settings: Settings = { ...DEFAULT_SETTINGS };
-  private pose: History<number[]> = new History<number[]>([]);
+  private edits: History<EditState> = new History<EditState>({ q: [], target: null, settings: { ...DEFAULT_SETTINGS } });
   private listeners = new Set<() => void>();
 
   get q(): number[] {
-    return this.pose.value;
+    return this.edits.value.q;
+  }
+
+  get target(): number[] | null {
+    return this.edits.value.target;
+  }
+
+  get settings(): Settings {
+    return this.edits.value.settings;
   }
 
   get canUndo(): boolean {
-    return this.pose.canUndo;
+    return this.edits.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.pose.canRedo;
+    return this.edits.canRedo;
   }
 
   subscribe(listener: () => void): () => void {
@@ -33,16 +48,20 @@ export class Session {
     for (const listener of this.listeners) listener();
   }
 
-  /** Open a robot; its pose starts at the saved pose or at zero. */
+  /** Open a robot; its pose starts at the saved pose or at zero, and the history starts afresh. */
   open(robot: RobotInfo): void {
     this.robot = robot;
-    this.pose = new History<number[]>(robot.q ?? new Array<number>(robot.dof).fill(0));
+    this.edits = new History<EditState>({
+      q: robot.q ?? new Array<number>(robot.dof).fill(0),
+      target: null,
+      settings: this.settings,
+    });
     this.emit();
   }
 
   close(): void {
     this.robot = null;
-    this.pose = new History<number[]>([]);
+    this.edits = new History<EditState>({ q: [], target: null, settings: this.settings });
     this.emit();
   }
 
@@ -50,8 +69,8 @@ export class Session {
   setPose(q: number[]): void {
     if (!this.robot) return;
     if (q.length !== this.robot.dof) throw new RangeError(`pose needs ${this.robot.dof} values`);
-    if (q.every((v, i) => v === this.pose.value[i])) return;
-    this.pose.push(q.slice());
+    if (q.every((v, i) => v === this.q[i])) return;
+    this.edits.push({ ...this.edits.value, q: q.slice() });
     this.emit();
   }
 
@@ -61,20 +80,35 @@ export class Session {
     this.setPose(next);
   }
 
+  /** The IK target position in metres, or null to follow the current tool position. */
+  setTarget(target: number[] | null): void {
+    if (!this.robot) return;
+    const same = target === null ? this.target === null
+      : this.target !== null && target.every((v, i) => v === this.target![i]);
+    if (same) return;
+    this.edits.push({ ...this.edits.value, target: target === null ? null : target.slice() });
+    this.emit();
+  }
+
+  /** Settings are recorded for undo only while a robot is open; before that they are just stored. */
+  setSettings(next: Settings): void {
+    const value = { ...next };
+    const current = this.settings;
+    if (value.precision === current.precision && value.angleUnit === current.angleUnit && value.theme === current.theme) return;
+    if (this.robot) this.edits.push({ ...this.edits.value, settings: value });
+    else this.edits.replaceCurrent({ ...this.edits.value, settings: value });
+    this.emit();
+  }
+
   undo(): boolean {
-    const changed = this.pose.undo() !== undefined;
+    const changed = this.edits.undo() !== undefined;
     if (changed) this.emit();
     return changed;
   }
 
   redo(): boolean {
-    const changed = this.pose.redo() !== undefined;
+    const changed = this.edits.redo() !== undefined;
     if (changed) this.emit();
     return changed;
-  }
-
-  setSettings(next: Settings): void {
-    this.settings = { ...next };
-    this.emit();
   }
 }

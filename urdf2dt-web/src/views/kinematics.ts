@@ -12,7 +12,6 @@ export const mountKinematics: Mount = (root, ctx) => {
   const s = () => ctx.session.settings;
   const angle = (v: number) => formatAngle(v, s().angleUnit, s().precision);
   const unitLabel = () => s().angleUnit;
-  let target: number[] | null = null;
   let prismatic: boolean[] = [];
   let disposed = false;
 
@@ -60,8 +59,7 @@ export const mountKinematics: Mount = (root, ctx) => {
         </dl>
         <h3>Pose matrix (m, base frame)</h3>
         ${matrixTable(fk.matrix, (v) => formatNumber(v, s().precision))}`;
-      if (!target) target = fk.position_m.slice();
-      setTargetFields(target);
+      setTargetFields(ctx.session.target ?? fk.position_m);
     } catch (error) {
       box.innerHTML = errorState(error, "Try again");
     }
@@ -78,12 +76,23 @@ export const mountKinematics: Mount = (root, ctx) => {
     }
   }
 
+  // The fields show the chosen precision. The full value is kept, and used unless the text was edited.
+  let fieldFull: number[] = [];
+  let fieldShown: string[] = [];
   function setTargetFields(position: number[]): void {
     const form = root.querySelector<HTMLFormElement>('[data-form="ik"]');
     if (!form) return;
+    fieldFull = position.slice();
+    fieldShown = position.map((v) => formatNumber(v, s().precision));
     (["x", "y", "z"] as const).forEach((name, i) => {
       const input = form.elements.namedItem(name) as HTMLInputElement;
-      if (document.activeElement !== input) input.value = String(position[i]);
+      if (document.activeElement !== input) input.value = fieldShown[i];
+    });
+  }
+  function readTarget(form: HTMLFormElement): number[] {
+    return (["x", "y", "z"] as const).map((name, i) => {
+      const text = (form.elements.namedItem(name) as HTMLInputElement).value;
+      return text === fieldShown[i] ? fieldFull[i] : Number(text);
     });
   }
 
@@ -131,12 +140,12 @@ export const mountKinematics: Mount = (root, ctx) => {
   root.querySelector<HTMLFormElement>('[data-form="ik"]')!.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
-    const values = (["x", "y", "z"] as const).map((n) => Number((form.elements.namedItem(n) as HTMLInputElement).value));
+    const values = readTarget(form);
     if (values.some((v) => !Number.isFinite(v))) {
       ctx.notify("Enter x, y and z in metres.", "error");
       return;
     }
-    target = values;
+    ctx.session.setTarget(values);
     void solve(values, (form.elements.namedItem("position_only") as HTMLInputElement).checked);
   });
 

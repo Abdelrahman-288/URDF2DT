@@ -27,6 +27,11 @@ export class History<T> {
     this.future = [];
   }
 
+  /** Replace the current state without recording it (for values that are not edits). */
+  replaceCurrent(next: T): void {
+    this.current = next;
+  }
+
   undo(): T | undefined {
     const previous = this.past.pop();
     if (previous === undefined) return undefined;

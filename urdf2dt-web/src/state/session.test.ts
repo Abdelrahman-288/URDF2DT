@@ -45,4 +45,35 @@ describe("Session", () => {
     s.open({ ...robot, q: [1, 2, 3] } as RobotInfo);
     expect(s.q).toEqual([1, 2, 3]);
   });
+
+  it("records the IK target and reverts it with undo", () => {
+    const s = new Session();
+    s.open(robot);
+    s.setTarget([0.1, 0.2, 0.3]);
+    expect(s.target).toEqual([0.1, 0.2, 0.3]);
+    s.setJoint(0, 1);
+    expect(s.undo()).toBe(true);
+    expect(s.target).toEqual([0.1, 0.2, 0.3]);
+    expect(s.undo()).toBe(true);
+    expect(s.target).toBeNull();
+  });
+
+  it("records a settings change and reverts it with undo, keeping the pose", () => {
+    const s = new Session();
+    s.open(robot);
+    s.setJoint(1, 0.5);
+    s.setSettings({ precision: 2, angleUnit: "deg", theme: "light" });
+    expect(s.settings.precision).toBe(2);
+    expect(s.undo()).toBe(true);
+    expect(s.settings.precision).toBe(4);
+    expect(s.settings.theme).toBe("night");
+    expect(s.q).toEqual([0, 0.5, 0]);
+  });
+
+  it("stores settings without recording them when no robot is open", () => {
+    const s = new Session();
+    s.setSettings({ precision: 6, angleUnit: "rad", theme: "night" });
+    expect(s.settings.precision).toBe(6);
+    expect(s.canUndo).toBe(false);
+  });
 });
