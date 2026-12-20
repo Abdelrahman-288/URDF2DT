@@ -22,7 +22,7 @@ def git_provenance() -> dict[str, Any]:
     frozen = build_provenance()
     if frozen is not None:
         return frozen
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]  # repository root (file is in urdf2dt-core/urdf2dt/)
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
         dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()

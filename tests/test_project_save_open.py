@@ -9,7 +9,7 @@ from urdf2dt.projects import copy_mesh, prepare_project, save_project
 
 
 def test_chain_label_has_no_mojibake():
-    text = Path(__file__).resolve().parents[1].joinpath('urdf2dt', 'projects.py').read_text(encoding='utf-8')
+    text = Path(__file__).resolve().parents[1].joinpath('urdf2dt-core', 'urdf2dt', 'projects.py').read_text(encoding='utf-8')
     assert 'â' not in text and '→' in text
 
 

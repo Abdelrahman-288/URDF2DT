@@ -30,7 +30,7 @@ data += [(str(root / "config"), "resources/config"),
          (str(root / "build/windows/build-info.json"), "resources"),
          (str(root / "build/windows/session.schema.json"), "resources/schemas")]
 
-a = Analysis([str(root / "packaging/windows/entry.py")], pathex=[str(root)],
+a = Analysis([str(root / "packaging/windows/entry.py")], pathex=[str(root), str(root / "urdf2dt-core")],
              binaries=binaries, datas=data, hiddenimports=hidden,
              excludes=unused_qt + ["PyQt5", "PyQt6", "PySide2", "IPython", "jupyter", "notebook",
                        "pytest", "mypy", "tkinter"], noarchive=False)

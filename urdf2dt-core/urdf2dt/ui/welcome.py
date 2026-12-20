@@ -213,7 +213,7 @@ class Welcome:
             e.workspace.results.setCurrentIndex(2)
 
     def manual(self):
-        root = Path(__file__).resolve().parents[2]
+        root = Path(__file__).resolve().parents[3]  # repository root (file is in urdf2dt-core/urdf2dt/ui/)
         candidates = [root / 'User Manual/URDF2DT_User_Manual.pdf']
         if getattr(sys, 'frozen', False):
             home = Path(sys.executable).parent

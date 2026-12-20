@@ -24,6 +24,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+sys.path.insert(0, str(ROOT / "urdf2dt-core"))
 from urdf2dt.app import Application
 from urdf2dt.config import EditorConfig, ValidationConfig
 from urdf2dt.dh.recompute import FrameEdit

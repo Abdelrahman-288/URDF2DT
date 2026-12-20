@@ -334,7 +334,7 @@ def write_tables(result: dict[str, Any], folder: Path) -> None:
 
 def code_fingerprint(root: Path) -> dict[str, str]:
     """Hash research/core source files so unrelated dirty notebooks cannot obscure code identity."""
-    paths = sorted((root / "urdf2dt").rglob("*.py")) + [root / "scripts/run_stage14.py"]
+    paths = sorted((root / "urdf2dt-core" / "urdf2dt").rglob("*.py")) + [root / "scripts/run_stage14.py"]
     return {
         p.relative_to(root).as_posix(): sha256(p.read_bytes()).hexdigest()
         for p in paths

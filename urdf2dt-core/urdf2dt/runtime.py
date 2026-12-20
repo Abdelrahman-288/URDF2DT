@@ -8,7 +8,8 @@ from typing import Any
 
 def asset_path(relative: str) -> Path:
     """Locate read-only bundled assets independently of the working directory."""
-    root = Path(getattr(sys, "_MEIPASS")) / "resources" if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
+    # parents[2] is the repository root: runtime.py lives in urdf2dt-core/urdf2dt/.
+    root = Path(getattr(sys, "_MEIPASS")) / "resources" if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]
     return root / relative
 
 

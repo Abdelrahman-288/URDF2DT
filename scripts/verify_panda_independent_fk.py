@@ -21,6 +21,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "urdf2dt-core"))
 URDF = ROOT / "robots/franka_panda/panda.urdf"
 OUTPUT = ROOT / "outputs/research/paper_camera_ready/panda_independent_fk.json"
 SAMPLES = 50

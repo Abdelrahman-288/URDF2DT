@@ -17,6 +17,7 @@ def main() -> None:
     # A reused build environment may have an editable install of an older worktree.
     # Build metadata and schema must come from the same checkout as the frozen code.
     sys.path.insert(0, str(root))
+    sys.path.insert(0, str(root / "urdf2dt-core"))
     if sys.platform != "win32":
         raise RuntimeError("Build on Windows using the pinned Windows environment")
     build = root / "build/windows"
