@@ -1,6 +1,6 @@
 /** Screens and the four-group menu (plan 4c: Model, Simulate, Verify, Share). Simulate and Share wait for 1.0+. */
 
-export type Route = "start" | "workspace" | "structure" | "kinematics" | "dynamics" | "analysis" | "settings";
+export type Route = "start" | "workspace" | "structure" | "kinematics" | "dynamics" | "analysis" | "reports" | "settings";
 
 export interface RouteInfo {
   route: Route;
@@ -15,6 +15,7 @@ export const ROUTES: Record<Route, RouteInfo> = {
   kinematics: { route: "kinematics", title: "Kinematics", shortcut: "Alt+4" },
   dynamics: { route: "dynamics", title: "Dynamics", shortcut: "Alt+5" },
   analysis: { route: "analysis", title: "Analysis", shortcut: "Alt+6" },
+  reports: { route: "reports", title: "Reports" },
   settings: { route: "settings", title: "Settings", shortcut: "Alt+7" },
 };
 
@@ -44,7 +45,7 @@ export const MENU: MenuGroup[] = [
   { name: "Verify", items: [{ title: "Analysis", route: "analysis" }, { title: "Validation", note: "after 1.0" }] },
   {
     name: "Share",
-    items: [{ title: "Reports", note: "phase 6" }, { title: "Review", note: "after 1.0" }, { title: "Integrate", note: "after 1.0" }],
+    items: [{ title: "Reports", route: "reports" }, { title: "Review", note: "after 1.0" }, { title: "Integrate", note: "after 1.0" }],
   },
 ];
 

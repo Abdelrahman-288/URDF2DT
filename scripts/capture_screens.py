@@ -130,6 +130,22 @@ async def run(args) -> None:
             await settle(page, 1.0)
             await page.shot(out / "07-settings.png")
 
+            await page.js("location.hash = '#/reports'")
+            await settle(page, 1.0)
+            project = (Path(tempfile.gettempdir()) / "urdf2dt-screenshot-reports.sqlite").as_posix()
+            await page.js("(() => { const i = document.querySelector('input[name=project]'); i.value = " + json.dumps(project)
+                          + "; document.querySelector('form[data-form=report]').requestSubmit(); })()")
+            await settle(page, 3.0)
+            await page.shot(out / "13-reports.png")
+
+            await page.js("location.hash = '#/start'")
+            await settle(page, 1.0)
+            upstream = (ROOT / "robots/ur5/ur5_upstream.urdf").as_posix()
+            await page.js("(() => { document.querySelector('#path-input').value = " + json.dumps(upstream)
+                          + "; document.querySelector('form[data-form=open-path]').requestSubmit(); })()")
+            await settle(page, 2.5)
+            await page.shot(out / "14-open-tip-choice.png")
+
             await page.js("location.hash = '#/workspace'")
             await settle(page, 2.0)
             await page.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'k', ctrlKey: true, bubbles: true}))")

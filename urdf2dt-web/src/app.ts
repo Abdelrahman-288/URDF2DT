@@ -14,6 +14,7 @@ import { mountKinematics } from "./views/kinematics";
 import { mountDynamics } from "./views/dynamics";
 import { mountAnalysis } from "./views/analysis";
 import { mountSettings } from "./views/settings";
+import { mountReports } from "./views/reports";
 import type { Mount } from "./views/context";
 
 const MOUNTS: Record<Route, Mount> = {
@@ -23,6 +24,7 @@ const MOUNTS: Record<Route, Mount> = {
   kinematics: mountKinematics,
   dynamics: mountDynamics,
   analysis: mountAnalysis,
+  reports: mountReports,
   settings: mountSettings,
 };
 

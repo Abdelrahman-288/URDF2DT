@@ -9,6 +9,7 @@ import { Ctx } from "./context";
 import { mountStart } from "./start";
 import { mountDynamics } from "./dynamics";
 import { mountSettings } from "./settings";
+import { mountReports, REPORT_PROJECT_KEY } from "./reports";
 
 function ctxWith(fetchImpl: (url: string) => { status: number; body: unknown } | "down", session = new Session()) {
   const api = createApi(async (url: string) => {
@@ -160,5 +161,32 @@ describe("Start screen tip choice", () => {
     const select = root.querySelector<HTMLSelectElement>('form[data-form="tip"] select[name="tip"]')!;
     expect([...select.options].map((o) => o.value)).toEqual(["base", "tool0", "ee_link"]);
     expect(select.value).toBe("tool0");
+  });
+});
+
+describe("Reports screen", () => {
+  it("creates the report, shows where it is stored and its digest", async () => {
+    window.localStorage.clear();
+    document.body.innerHTML = "<div id='root'></div>";
+    const root = document.getElementById("root") as HTMLElement;
+    const session = new Session();
+    session.open({ id: "r1", name: "arm", dof: 1, joint_names: ["j1"] } as unknown as RobotInfo);
+    const { ctx } = ctxWith(() => ({
+      status: 200,
+      body: {
+        report_id: 7, project: "/p.sqlite", format: "html", generated_at: "2026-12-20T10:00:00+00:00",
+        content_sha256: "ab12", filename: "arm-report.html", content_base64: btoa("<!DOCTYPE html><p>x</p>"),
+      },
+    }), session);
+    (URL as unknown as { createObjectURL: () => string }).createObjectURL = () => "blob:test";
+    mountReports(root, ctx);
+    (root.querySelector('input[name="project"]') as HTMLInputElement).value = "/p.sqlite";
+    root.querySelector("form.report-form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    await flush();
+    expect(root.textContent).toContain("report 7 in /p.sqlite");
+    expect(root.textContent).toContain("ab12");
+    expect(root.querySelector("iframe")!.getAttribute("sandbox")).toBe("");
+    expect(window.localStorage.getItem(REPORT_PROJECT_KEY)).toBe("/p.sqlite");
   });
 });

@@ -44,6 +44,13 @@ export interface TreeResponse {
   chain: { base: string; tip: string; links: string[] };
 }
 export interface FkResponse { matrix: number[][]; position_m: number[]; rpy_rad: number[] }
+export interface ReportRequest {
+  format: "html" | "pdf"; project: string; q?: number[]; precision: number; angle_unit: "rad" | "deg";
+}
+export interface ReportResponse {
+  report_id: number; project: string; format: "html" | "pdf"; generated_at: string; content_sha256: string;
+  filename: string; content_base64: string;
+}
 export interface IkResponse {
   status: string; success: boolean; reason: string; solutions: number[][]; distances: number[];
   position_error_m: number; rotation_error_rad: number;
@@ -91,6 +98,7 @@ export function createApi(fetcher: Fetcher, base = "/api") {
   return {
     health: () => call<{ status: string; version: string; open_robots: number }>("GET", "/health"),
     samples: () => call<{ samples: Sample[] }>("GET", "/samples"),
+    report: (id: string, body: ReportRequest) => call<ReportResponse>("POST", `/robots/${id}/reports`, body),
     openSample: (id: string) => call<RobotInfo>("POST", "/robots", { sample: id }),
     openPath: (path: string, tip?: string) => call<RobotInfo>("POST", "/robots", tip ? { path, tip } : { path }),
     info: (id: string) => call<RobotInfo>("GET", `/robots/${id}`),
