@@ -11,6 +11,6 @@ describe("manipulability colour scale", () => {
   });
 
   it("gives a legend gradient with the same stops", () => {
-    expect(legendGradient()).toMatch(/^linear-gradient\(to right, rgb\(68, 1, 84\)/);
+    expect(legendGradient()).toMatch(/^linear-gradient\(to right, rgb\(68,1,84\)/);
   });
 });
