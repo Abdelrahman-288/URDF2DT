@@ -164,8 +164,9 @@ All in `pytest -m benchmark`. Measured values:
 - `Robot.mass_matrix(q)`, `Robot.gravity(q)`, `Robot.inverse_dynamics(q, qd, qdd)`, `Robot.forward_dynamics(q, qd, tau)`, `Robot.inertia_issues()`. Units SI and conventions in the docstrings.
 
 **Open questions**
-- UR5 tensors are cylinder estimates from the thesis, not measured. A measured or identified set (Kovincic et al. 2019 for the UR5 itself, full text not read) would replace them; the mapping stays the same.
-- The energy test takes about 5 minutes (python RNEA in RK4). It is in the benchmark group; a faster engine or a shorter dt would cut it.
+- UR5 tensors are cylinder estimates from the thesis, not measured. A measured or identified set would replace them; the mapping stays the same. Kovincic et al. (2019) and Raviola et al. (2021) could not be read: research.jku.at returned 403 and iris.polito.it returned 403 for the PDF. The thesis convention is confirmed by its eq. (3.8): the tensor is about the centre of mass Gi.
+- The UR5 sample in the app has no inertia; whether to add the thesis values to it is the owner's decision (not done).
+- The energy test now runs in about 16 s (earlier 5 min, before the phase 5 faster mass matrix); it passes.
 - The Panda URDF's `panda_link8` has no inertial (treated as massless, warned).
 
 ## Phase 5 — step 1: faster dynamics (done)
