@@ -17,3 +17,6 @@ outputs/notebooks/
 .venv-new/
 # Upstream clone with its own .git; not vendored into this repository
 robots/youbot_description/
+
+# Web UI packages (urdf2dt-web/node_modules)
+urdf2dt-web/node_modules/

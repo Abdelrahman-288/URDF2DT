@@ -1,0 +1,78 @@
+import { DEFAULT_SETTINGS, saveSettings, Settings } from "../lib/settings";
+import { DEFAULT_SHORTCUTS } from "../lib/commands";
+import { MAX_PRECISION, MIN_PRECISION } from "../lib/format";
+import { writeRecent } from "../lib/recent";
+import { button, table } from "../ui/dom";
+import { Mount } from "./context";
+
+/** Settings: precision, degrees or radians, theme, shortcuts, and clearing the recent list. */
+export const mountSettings: Mount = (root, ctx) => {
+  const current = ctx.session.settings;
+  const shortcutRows = Object.entries(DEFAULT_SHORTCUTS)
+    .map(([id, keys]) => [id.replace(".", " › "), `<kbd>${keys}</kbd>`]);
+  root.innerHTML = `
+    <div class="page narrow">
+      <header class="page-head"><h1>Settings</h1><p class="muted">Saved on this computer.</p></header>
+      <section class="card">
+        <form class="settings-form" data-form="settings">
+          <label>Decimal places <span class="muted small">(${MIN_PRECISION} to ${MAX_PRECISION}, default ${DEFAULT_SETTINGS.precision})</span>
+            <input class="mono" name="precision" type="number" min="${MIN_PRECISION}" max="${MAX_PRECISION}" step="1" value="${current.precision}" /></label>
+          <fieldset><legend>Angles</legend>
+            <label class="check"><input type="radio" name="angleUnit" value="rad" ${current.angleUnit === "rad" ? "checked" : ""}/> radians (rad)</label>
+            <label class="check"><input type="radio" name="angleUnit" value="deg" ${current.angleUnit === "deg" ? "checked" : ""}/> degrees (°)</label>
+          </fieldset>
+          <fieldset><legend>Theme</legend>
+            <label class="check"><input type="radio" name="theme" value="night" ${current.theme === "night" ? "checked" : ""}/> Night Blue (dark)</label>
+            <label class="check"><input type="radio" name="theme" value="light" ${current.theme === "light" ? "checked" : ""}/> Light</label>
+          </fieldset>
+          ${button("Save", 'type="submit"', "primary")}
+          ${button("Reset to defaults", 'data-action="defaults"', "ghost")}
+          ${button("Clear recent list", 'data-action="clear-recent"', "ghost")}
+        </form>
+        <p class="saved small muted" aria-live="polite"></p>
+      </section>
+      <section class="card">
+        <h2>Keyboard shortcuts</h2>
+        ${table(["Action", "Keys"], shortcutRows)}
+        <p class="small muted">Ctrl K opens the command palette. Cmd works in place of Ctrl on macOS.</p>
+      </section>
+    </div>`;
+
+  const read = (form: HTMLFormElement): Settings => {
+    const precision = Number((form.elements.namedItem("precision") as HTMLInputElement).value);
+    const angleUnit = (form.querySelector<HTMLInputElement>('input[name="angleUnit"]:checked')?.value ?? "rad") as Settings["angleUnit"];
+    const theme = (form.querySelector<HTMLInputElement>('input[name="theme"]:checked')?.value ?? "night") as Settings["theme"];
+    return { precision, angleUnit, theme };
+  };
+
+  const apply = (next: Settings) => {
+    if (!Number.isInteger(next.precision) || next.precision < MIN_PRECISION || next.precision > MAX_PRECISION) {
+      ctx.notify(`Decimal places must be a whole number from ${MIN_PRECISION} to ${MAX_PRECISION}.`, "error");
+      return;
+    }
+    saveSettings(window.localStorage, next);
+    document.documentElement.dataset.theme = next.theme;
+    ctx.session.setSettings(next);
+    root.querySelector<HTMLElement>(".saved")!.textContent = "Saved.";
+  };
+
+  root.addEventListener("submit", (event) => {
+    event.preventDefault();
+    apply(read(event.target as HTMLFormElement));
+  });
+  root.addEventListener("click", (event) => {
+    const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
+    if (action === "defaults") {
+      const form = root.querySelector<HTMLFormElement>('[data-form="settings"]')!;
+      (form.elements.namedItem("precision") as HTMLInputElement).value = String(DEFAULT_SETTINGS.precision);
+      form.querySelector<HTMLInputElement>(`input[name="angleUnit"][value="${DEFAULT_SETTINGS.angleUnit}"]`)!.checked = true;
+      form.querySelector<HTMLInputElement>(`input[name="theme"][value="${DEFAULT_SETTINGS.theme}"]`)!.checked = true;
+      apply({ ...DEFAULT_SETTINGS });
+    }
+    if (action === "clear-recent") {
+      writeRecent(window.localStorage, []);
+      ctx.notify("Recent list cleared", "ok");
+    }
+  });
+  return undefined;
+};

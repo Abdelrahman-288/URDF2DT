@@ -1,0 +1,119 @@
+import { esc, button, stateBlock } from "../ui/dom";
+import { addRecent, keepExisting, readRecent, RecentItem, writeRecent } from "../lib/recent";
+import { ApiError } from "../lib/api";
+import { errorState, Mount } from "./context";
+
+/** Start: open the sample or a file, and recent items that still exist (plan 4c). */
+export const mountStart: Mount = (root, ctx) => {
+  const storage = window.localStorage;
+  let busy = false;
+
+  const paint = async (): Promise<void> => {
+    const recent = readRecent(storage);
+    let shown: RecentItem[] = recent;
+    let missing = 0;
+    let note = "";
+    if (recent.length > 0) {
+      try {
+        const check = await ctx.api.checkFiles(recent.map((r) => r.path));
+        shown = keepExisting(recent, new Set(check.existing));
+        missing = recent.length - shown.length;
+      } catch (error) {
+        note = errorState(error, "Try again");
+      }
+    }
+    const recentHtml = shown.length === 0
+      ? stateBlock({ kind: "empty", title: "No recent robots", body: "Robots you open appear here. Items whose files are gone are not listed." })
+      : `<ul class="recent-list">${shown
+          .map((r) => `<li><button type="button" class="recent-item" data-open-path="${esc(r.path)}">
+              <strong>${esc(r.name)}</strong><span class="mono muted">${esc(r.path)}</span></button></li>`)
+          .join("")}</ul>`;
+    const missingHtml = missing > 0
+      ? `<p class="notice">${missing} recent ${missing === 1 ? "item is" : "items are"} missing on this computer.
+           ${button("Remove missing", 'data-action="remove-missing"', "ghost")}</p>`
+      : "";
+    root.innerHTML = `
+      <div class="start">
+        <header class="page-head">
+          <h1>URDF2DT</h1>
+          <p class="muted">Robot kinematics and dynamics. Everything runs on this computer.</p>
+        </header>
+        <div class="start-grid">
+          <section class="card">
+            <h2>Open a robot</h2>
+            <p>Sample: Industrial arm (UR5), 6 joints, fixed base.</p>
+            ${button("Open the sample arm", 'data-action="open-sample"', "primary")}
+            <form class="open-path" data-form="open-path">
+              <label for="path-input">Or a URDF file on this computer</label>
+              <div class="row">
+                <input id="path-input" class="mono" name="path" placeholder="D:\\robots\\arm.urdf" autocomplete="off" />
+                ${button("Open", 'type="submit"')}
+              </div>
+            </form>
+            <p class="busy" aria-live="polite">${busy ? "Opening…" : ""}</p>
+            ${note}
+          </section>
+          <section class="card">
+            <h2>Recent</h2>
+            ${missingHtml}
+            ${recentHtml}
+          </section>
+        </div>
+      </div>`;
+  };
+
+  const open = async (request: () => Promise<import("../lib/api").RobotInfo>, path?: string) => {
+    if (busy) return;
+    busy = true;
+    const status = root.querySelector<HTMLElement>(".busy");
+    if (status) status.textContent = "Opening…";
+    try {
+      const info = await request();
+      ctx.session.open(info);
+      if (info.source_path) {
+        const recent = addRecent(readRecent(storage), { path: info.source_path, name: info.name, openedAt: new Date().toISOString() });
+        writeRecent(storage, recent);
+      }
+      void path;
+      ctx.notify(`Opened ${info.name}`, "ok");
+      ctx.go("workspace");
+    } catch (error) {
+      busy = false;
+      const detail = error instanceof ApiError && error.status === 404 ? " The file was not found." : "";
+      root.querySelector(".start-grid")?.insertAdjacentHTML("afterend", `<div class="open-error">${errorState(error, "Dismiss")}${detail ? `<p>${esc(detail)}</p>` : ""}</div>`);
+      return;
+    }
+    busy = false;
+  };
+
+  root.addEventListener("click", (event) => {
+    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action],[data-open-path]");
+    if (!target) return;
+    if (target.dataset.openPath) {
+      const path = target.dataset.openPath;
+      void open(() => ctx.api.openPath(path), path);
+    } else if (target.dataset.action === "open-sample") {
+      void open(() => ctx.api.openSample("ur5"));
+    } else if (target.dataset.action === "remove-missing") {
+      const recent = readRecent(storage);
+      void ctx.api.checkFiles(recent.map((r) => r.path)).then((check) => {
+        writeRecent(storage, keepExisting(recent, new Set(check.existing)));
+        void paint();
+      });
+    } else if (target.dataset.action === "retry") {
+      void paint();
+    }
+  });
+  root.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
+    const path = (form.elements.namedItem("path") as HTMLInputElement).value.trim();
+    if (path === "") {
+      ctx.notify("Type the full path of a .urdf file first.", "error");
+      return;
+    }
+    void open(() => ctx.api.openPath(path), path);
+  });
+
+  void paint();
+};
