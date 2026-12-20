@@ -68,6 +68,10 @@ class Robot:
         """4x4 tip pose from the URDF joint origins, independent of the DH rows."""
         return np.array(urdf_fk(self.chain, q), dtype=float)
 
+    def coriolis(self, q: Sequence[float], qd: Sequence[float]) -> np.ndarray:
+        """Coriolis and centrifugal torques C(q, qd) qd, N m (no gravity)."""
+        return _serial.coriolis_torque(self._serial_dynamics(), q, qd)
+
     def jacobian(self, q: Sequence[float]) -> np.ndarray:
         """6 x dof geometric Jacobian (linear rows first) in the base frame."""
         return np.array(geometric_jacobian(self.model, q), dtype=float)
