@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from urdf2dt.dh.types import JointType
+from urdf2dt.dynamics.inertia import LinkInertia
 from urdf2dt.parser.urdf_input import URDFInput, URDFIssue
 from urdf2dt.parser.urdf_validator import ValidatedJoint, ValidatedURDF
 
@@ -78,6 +79,8 @@ class KinematicTree:
     links: tuple[str, ...]
     joints: tuple[TreeJoint, ...]
     warnings: tuple[URDFIssue, ...] = ()
+    # (link name, parsed <inertial> or None) in document order; checked by dynamics, not on load.
+    inertials: tuple[tuple[str, LinkInertia | None], ...] = ()
 
     @property
     def roots(self) -> tuple[str, ...]:
@@ -89,6 +92,11 @@ class KinematicTree:
     def actuated_joint_names(self) -> tuple[str, ...]:
         """Independent coordinates in document order; mimic joints are excluded."""
         return tuple(j.name for j in self.joints if j.actuated)
+
+    def inertia_of(self, link: str) -> LinkInertia | None:
+        """The link's parsed <inertial>, or None when the link has none."""
+        self._require_link(link)
+        return next((value for name, value in self.inertials if name == link), None)
 
     def parent_joint(self, link: str) -> TreeJoint | None:
         """The joint that places ``link``, or None for a root."""

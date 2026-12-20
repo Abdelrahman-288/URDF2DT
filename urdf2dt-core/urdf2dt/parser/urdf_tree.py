@@ -15,6 +15,7 @@ from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from urdf2dt.dh.types import JointType
+from urdf2dt.dynamics.inertia import read_inertial
 from urdf2dt.model.tree import KinematicTree, Mimic, TreeJoint, URDFTreeError
 from urdf2dt.parser.urdf_input import InputPolicy, URDFInput, URDFInputError, URDFIssue
 from urdf2dt.parser.urdf_validator import ValidatedJoint, _joint, _numbers
@@ -73,7 +74,8 @@ def load_tree(source: str | Path | URDFInput, policy: InputPolicy = InputPolicy(
     if errors:
         raise URDFTreeError(tuple(errors))
     tree_joints = tuple(TreeJoint(j, mimics.get(j.name)) for j in joints)
-    return KinematicTree(robot_name, snapshot, tuple(link_names), tree_joints, tuple(warnings))
+    inertials = tuple((el.get("name", ""), read_inertial(el)) for el in root.findall("link"))
+    return KinematicTree(robot_name, snapshot, tuple(link_names), tree_joints, tuple(warnings), inertials)
 
 
 def _check_budget(root: Element, policy: InputPolicy, errors: list[URDFIssue]) -> None:
