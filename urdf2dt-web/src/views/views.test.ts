@@ -95,6 +95,21 @@ describe("Dynamics screen", () => {
     mountDynamics(root, { api: createApi(async () => new Response("{}")), session, go: vi.fn(), notify: vi.fn() });
     expect(root.querySelector('[data-state="warning"]')?.textContent).toContain("No inertial data for 2 links");
   });
+
+  it("names a massless tool frame in a note when the moving links have inertia", () => {
+    document.body.innerHTML = "<div id='root'></div>";
+    const session = new Session();
+    session.open({
+      id: "r1", name: "ur5", dof: 2, q: [0, 0], link_count: 3, link_count_note: "",
+      inertia_issues: [{ code: "inertial_missing", message: "Link 'tool0' has no <inertial>; treated as massless." }],
+      joint_names: ["a", "b"], joint_limits: { lower: [null, null], upper: [null, null], units: "" },
+      warnings: [], base_link: "w", tip_link: "t", source_path: null,
+    } as unknown as RobotInfo);
+    const root = document.getElementById("root") as HTMLElement;
+    mountDynamics(root, { api: createApi(async () => new Response("{}")), session, go: vi.fn(), notify: vi.fn() });
+    expect(root.querySelector('[data-state="warning"]')).toBeNull();
+    expect(root.querySelector(".notice")?.textContent).toContain("tool0");
+  });
 });
 
 describe("command palette", () => {

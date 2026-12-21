@@ -85,7 +85,7 @@ export function startApp(root: HTMLElement): void {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeMenus();
   });
-  const screen = root.querySelector<HTMLElement>("#screen")!;
+  let screen = root.querySelector<HTMLElement>("#screen")!;
   const banner = root.querySelector<HTMLElement>('[data-role="banner"]')!;
   const status = root.querySelector<HTMLElement>('[data-role="status"]')!;
   const toast = root.querySelector<HTMLElement>('[data-role="toast"]')!;
@@ -110,7 +110,10 @@ export function startApp(root: HTMLElement): void {
     const route = parseRoute(location.hash);
     if (typeof cleanup === "function") cleanup();
     cleanup = undefined;
-    screen.innerHTML = "";
+    // A fresh element per screen: listeners a screen puts on its root must not outlive it.
+    const fresh = screen.cloneNode(false) as HTMLElement;
+    screen.replaceWith(fresh);
+    screen = fresh;
     rendered = route;
     cleanup = MOUNTS[route](screen, ctx);
     const group = MENU.find((g) => g.items.some((item) => item.route === route));

@@ -21,11 +21,14 @@ export const mountDynamics: Mount = (root, ctx) => {
         <h1>Dynamics</h1>
         <p class="muted">${linkCountLine(robot)} · SI: kg m², N m, rad/s², m/s²</p>
       </header>
-      ${missing.length > 0 ? stateBlock({
+      ${missing.length >= robot.dof ? stateBlock({
         kind: "warning",
         title: `No inertial data for ${missing.length} link${missing.length === 1 ? "" : "s"}`,
         body: "Mass and inertia are zero where the URDF has no &lt;inertial&gt;. Gravity and dynamics results are not physical until the robot has inertia.",
-      }) : ""}
+      }) : missing.length > 0
+        // A few massless links are usually frames such as tool0 or a flange: a note, not an alarm.
+        ? `<p class="notice">Treated as massless (no &lt;inertial&gt;): ${esc(missing.map((i) => i.message.match(/'([^']+)'/)?.[1] ?? i.message).join(", "))}.</p>`
+        : ""}
       ${others.length > 0 ? `<p class="notice">${others.length} inertia note${others.length === 1 ? "" : "s"}: ${esc(others.map((i) => i.message).join(" "))}</p>` : ""}
       <section class="card">
         <form class="dyn-form" data-form="dyn">

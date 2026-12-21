@@ -71,9 +71,10 @@ def test_validation_reports_the_missing_inertia_of_the_sample(robot):
     content = build_content(robot, Q, versions=_versions())
     validation = content.sections[-1]
     assert dict(validation.items)["Status"] == "passed with warnings"
-    # Only the massless base_link and tool0 are still warned about; the six arm links have inertia.
-    assert len(validation.notes) == 2
-    assert all("inertial_missing" in note for note in validation.notes)
+    # Only the massless tool0 frame is noted: the six arm links have inertia, and base_link is fixed
+    # to the world before the first joint, so its mass never enters the dynamics.
+    assert len(validation.notes) == 1
+    assert "inertial_missing" in validation.notes[0] and "tool0" in validation.notes[0]
 
 
 def test_degrees_and_precision_are_chosen(robot):

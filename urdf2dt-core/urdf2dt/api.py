@@ -96,8 +96,11 @@ class Robot:
     def inertia_issues(self) -> tuple[URDFIssue, ...]:
         """Missing or physically invalid <inertial> data on the chain's moving-side links."""
         issues: list[URDFIssue] = []
+        moved = False  # links fixed to the base before the first moving joint never enter the dynamics
         for joint in self.chain.joints:
-            issues.extend(check_inertia(joint.child_link, self.tree.inertia_of(joint.child_link)))
+            moved = moved or joint.joint_type != JointType.FIXED
+            if moved:
+                issues.extend(check_inertia(joint.child_link, self.tree.inertia_of(joint.child_link)))
         return tuple(issues)
 
     def _serial_dynamics(self) -> _serial.SerialDynamics:
