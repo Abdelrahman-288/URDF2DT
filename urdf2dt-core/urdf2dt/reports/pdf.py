@@ -8,9 +8,6 @@ from __future__ import annotations
 import io
 import textwrap
 
-from matplotlib.backends.backend_pdf import PdfPages
-from matplotlib.figure import Figure
-
 from urdf2dt.reports.content import ReportContent, Section, Table
 from urdf2dt.version import APP_VERSION
 
@@ -25,6 +22,10 @@ WRAP = 96  # characters per line on the page
 
 def render_pdf(content: ReportContent, generated_at: str) -> bytes:
     """PDF bytes. ``generated_at`` is printed on the first line, as HTML does."""
+    # Imported here: matplotlib takes ~3 s to load and would delay app start for every user.
+    from matplotlib.backends.backend_pdf import PdfPages
+    from matplotlib.figure import Figure
+
     lines = _lines(content, generated_at)
     # Wide tables (many joints) shrink the body text so that no line runs past the page edge.
     longest = max(len(text) for _, text in lines)
