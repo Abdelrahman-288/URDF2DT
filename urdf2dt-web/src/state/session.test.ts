@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { Session } from "./session";
 import type { RobotInfo } from "../lib/api";
 
-const robot = { id: "r1", dof: 3, q: undefined } as unknown as RobotInfo;
+const robot = {
+  id: "r1", dof: 3, q: undefined, joint_limits: { lower: [null, -1, -2], upper: [null, 1, 2], units: "" },
+} as unknown as RobotInfo;
 
 describe("Session", () => {
   it("starts at zero pose and records each change for undo", () => {
@@ -15,6 +17,13 @@ describe("Session", () => {
     expect(s.q).toEqual([0.5, 0, 0]);
     expect(s.redo()).toBe(true);
     expect(s.q).toEqual([0.5, 0, -1]);
+  });
+
+  it("starts inside the limits when a joint does not allow zero", () => {
+    const s = new Session();
+    // Panda-like: joint 2 lives in [-3.07, -0.07], joint 3 in [0.5, 3.75].
+    s.open({ ...robot, joint_limits: { lower: [null, -3.07, 0.5], upper: [null, -0.07, 3.75], units: "" } });
+    expect(s.q).toEqual([0, -0.07, 0.5]);
   });
 
   it("does not record an unchanged pose", () => {

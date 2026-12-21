@@ -48,11 +48,11 @@ export class Session {
     for (const listener of this.listeners) listener();
   }
 
-  /** Open a robot; its pose starts at the saved pose or at zero, and the history starts afresh. */
+  /** Open a robot; its pose starts at the saved pose or at the home pose, and the history starts afresh. */
   open(robot: RobotInfo): void {
     this.robot = robot;
     this.edits = new History<EditState>({
-      q: robot.q ?? new Array<number>(robot.dof).fill(0),
+      q: robot.q ?? homePose(robot),
       target: null,
       settings: this.settings,
     });
@@ -111,4 +111,11 @@ export class Session {
     if (changed) this.emit();
     return changed;
   }
+}
+
+/** Zero for every joint, moved to the nearest limit where zero is not allowed (Panda joint 4, for one). */
+export function homePose(robot: RobotInfo): number[] {
+  const limits = robot.joint_limits;
+  return Array.from({ length: robot.dof }, (_, i) =>
+    Math.min(Math.max(0, limits?.lower[i] ?? -Infinity), limits?.upper[i] ?? Infinity));
 }

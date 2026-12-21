@@ -3,6 +3,7 @@ import { angleFromUnit, angleToUnit, coordinateUnit, formatAngle, formatNumber }
 import { button, esc, stateBlock, table } from "../ui/dom";
 import type { Viewport } from "../viewport/scene";
 import { errorState, linkCountLine, Mount, needRobot } from "./context";
+import { homePose } from "../state/session";
 
 /** Workspace: viewport with robot and frames, joint sliders, DH table and the structure summary. */
 export const mountWorkspace: Mount = (root, ctx) => {
@@ -135,7 +136,7 @@ export const mountWorkspace: Mount = (root, ctx) => {
     const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
     if (action === "undo") ctx.session.undo();
     if (action === "redo") ctx.session.redo();
-    if (action === "reset") ctx.session.setPose(new Array<number>(robot!.dof).fill(0));
+    if (action === "reset") ctx.session.setPose(homePose(robot!));
     if (action === "random") {
       const lower = robot!.joint_limits.lower;
       const upper = robot!.joint_limits.upper;
