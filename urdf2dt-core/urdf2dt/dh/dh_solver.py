@@ -37,14 +37,18 @@ def _perpendicular(z: Vector) -> Vector:
 
 
 def _next_frame(origin: Vector, z: Vector, next_origin: Vector, next_z: Vector,
-                previous_x: Vector | None, threshold: float, names: tuple[str, ...]) -> Transform:
+                previous_x: Vector | None, threshold: float, names: tuple[str, ...],
+                snapped: list[tuple[str, str, float]] | None = None) -> Transform:
     normal = cross(z, next_z)
     sine = hypot(*normal)
-    if _ROUND_OFF < sine <= threshold:
+    near_parallel = _ROUND_OFF < sine <= threshold
+    if near_parallel and snapped is None:
         raise DHSolverError("ill_conditioned_axes", "Near-parallel axes require reference review; "
                             "the solver will not approximate them as parallel.", names)
+    if near_parallel:
+        snapped.append((names[0], names[1], sine))  # type: ignore[union-attr]
     delta = subtract(next_origin, origin)
-    if sine <= _ROUND_OFF:
+    if sine <= _ROUND_OFF or near_parallel:
         # Coincident/opposite/parallel axes: choose the next origin in the same
         # normal plane as the current origin, placing no arbitrary axial offset.
         q = add(next_origin, scale(next_z, dot(subtract(origin, next_origin), next_z)))
@@ -84,7 +88,16 @@ def _row(previous: Transform, following: Transform, joint: Joint) -> DHRow:
 
 
 class StandardDHSolver:
-    """Implement DHSolver for well-conditioned fixed/revolute/continuous/prismatic chains."""
+    """Implement DHSolver for well-conditioned fixed/revolute/continuous/prismatic chains.
+
+    ``snap_near_parallel`` (off by default) treats axes within the parallel threshold as parallel
+    instead of refusing them; the pairs and their sines are listed in ``snapped`` after ``solve``.
+    It is the fallback for files whose rounded angles leave a tiny residue (1.5708 for pi/2).
+    """
+
+    def __init__(self, snap_near_parallel: bool = False):
+        self.snap_near_parallel = snap_near_parallel
+        self.snapped: list[tuple[str, str, float]] = []
 
     def solve(self, chain: KinematicChain, config: EditorConfig) -> DHModel:
         """Return one immutable row per movable joint, with unchanged q signs/order.
@@ -118,9 +131,11 @@ class StandardDHSolver:
         # Choose the point on joint 1's line closest to the selected URDF base origin.
         base_origin = subtract(origins[0], scale(axes[0], dot(origins[0], axes[0])))
         threshold = config.geometry.parallel_threshold
+        self.snapped = []
+        snapped = self.snapped if self.snap_near_parallel else None
         if len(movable) > 1:
             first_next = _next_frame(base_origin, axes[0], origins[1], axes[1], None,
-                                     threshold, (movable[0].name, movable[1].name))
+                                     threshold, (movable[0].name, movable[1].name), snapped)
             base_x = column(first_next, 0)
         else:
             base_x = _perpendicular(axes[0])
@@ -130,7 +145,7 @@ class StandardDHSolver:
         for i, joint in enumerate(movable):
             if i + 1 < len(movable):
                 following = _next_frame(position(previous), axes[i], origins[i+1], axes[i+1],
-                                        column(previous, 0), threshold, (joint.name, movable[i+1].name))
+                                        column(previous, 0), threshold, (joint.name, movable[i+1].name), snapped)
             else:
                 # Project the physical tip onto the final joint line. The fixed
                 # tool transform retains off-axis translation and orientation.

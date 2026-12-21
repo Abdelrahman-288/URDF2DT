@@ -338,7 +338,14 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         if body.qdd is not None:
             out["inverse_dynamics_Nm"] = robot.inverse_dynamics(q, qd, _checked(body.qdd, robot.dof, "qdd")).tolist()
         if body.tau is not None:
-            out["forward_dynamics"] = robot.forward_dynamics(q, qd, _checked(body.tau, robot.dof, "tau")).tolist()
+            try:
+                out["forward_dynamics"] = robot.forward_dynamics(q, qd, _checked(body.tau, robot.dof, "tau")).tolist()
+            except np.linalg.LinAlgError:
+                massless = [i.message.split("'")[1] for i in robot.inertia_issues() if i.code == "inertial_missing"]
+                why = (f"these links have no <inertial> in the URDF: {', '.join(massless)}" if massless
+                       else "the inertia of some joint's link is zero about its axis at this pose")
+                # The other results stay valid, so they are returned with the reason instead of an error.
+                out["forward_dynamics_error"] = "Forward dynamics needs mass and inertia for every moving link, but " + why + "."
         return out
 
     @app.post("/api/robots/{rid}/reports")

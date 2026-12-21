@@ -239,6 +239,16 @@ def test_forward_dynamics_on_sample_with_thesis_inertia(api, ur5_id):
     assert len(response.json()["forward_dynamics"]) == 6
 
 
+def test_forward_dynamics_without_inertia_keeps_the_other_results_and_says_why(api):
+    massless = ROOT / "robots/abb_crb15000_support/urdf/crb15000_5_95.urdf"  # no <inertial> anywhere
+    rid = api.post("/api/robots", json={"path": str(massless)}).json()["id"]
+    body = api.post(f"/api/robots/{rid}/dynamics", json={"q": [0.0] * 6, "tau": [0.0] * 6})
+    assert body.status_code == 200
+    result = body.json()
+    assert "mass_matrix" in result and "forward_dynamics" not in result
+    assert "no <inertial>" in result["forward_dynamics_error"]
+
+
 def test_dynamics_defaults_and_length_check(api, ur5_id):
     body = api.post(f"/api/robots/{ur5_id}/dynamics", json={"q": Q0}).json()
     assert "forward_dynamics" not in body and "inverse_dynamics_Nm" not in body

@@ -73,6 +73,7 @@ export const mountDynamics: Mount = (root, ctx) => {
       ];
       if (r.inverse_dynamics_Nm) cards.push(`<section class="card"><h2>Inverse dynamics τ</h2><p class="mono num">${vector(r.inverse_dynamics_Nm)} N·m</p></section>`);
       if (r.forward_dynamics) cards.push(`<section class="card"><h2>Forward dynamics q̈</h2><p class="mono num">${vector(r.forward_dynamics)} rad/s² (m/s² prismatic)</p></section>`);
+      if (r.forward_dynamics_error) cards.push(stateBlock({ kind: "warning", title: "No forward dynamics for this robot", body: esc(r.forward_dynamics_error) }));
       out.innerHTML = cards.join("");
     } catch (error) {
       out.innerHTML = error instanceof ApiError && error.code === "singular_mass_matrix"

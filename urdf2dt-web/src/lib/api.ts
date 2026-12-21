@@ -62,7 +62,7 @@ export interface ManipulabilityResponse {
 }
 export interface DynamicsResponse {
   mass_matrix: number[][]; gravity_Nm: number[]; coriolis_Nm: number[];
-  inverse_dynamics_Nm?: number[]; forward_dynamics?: number[];
+  inverse_dynamics_Nm?: number[]; forward_dynamics?: number[]; forward_dynamics_error?: string;
 }
 export interface WorkspaceResponse {
   count: number; points_m: number[][]; points_returned: number; manipulability_points: number[];

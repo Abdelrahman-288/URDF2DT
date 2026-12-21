@@ -2,7 +2,8 @@
 
     python scripts/check_all_robots.py [--json out.json]
 
-The tip is chosen the way the app chooses it when the user does not (urdf2dt.suggest_tip).
+The tip is chosen the way the app chooses it when the user does not (urdf2dt.tip_choices).
+Forward dynamics is left out: it needs <inertial> data that many files do not have (the app says so).
 Each feature is run in isolation, so one failure does not hide the others.
 """
 
@@ -38,7 +39,6 @@ def features(robot) -> dict:
         "manipulability": lambda: robot.manipulability(q),
         "workspace": lambda: robot.sample_workspace(2000),
         "dynamics": lambda: (robot.mass_matrix(q), robot.gravity(q)),
-        "forward_dynamics": lambda: robot.forward_dynamics(q, np.zeros_like(q), np.zeros_like(q)),
         "visuals": lambda: _visuals(robot),
     }
     out = {}
@@ -83,8 +83,16 @@ def main() -> int:
         row = {"file": rel}
         try:
             tree = load_tree(path)
-            row["tip"] = urdf2dt.suggest_tip(tree)
-            robot = urdf2dt.open_robot(path, tip=row["tip"])
+            robot, first_error = None, None
+            for tip in urdf2dt.tip_choices(tree)[:8]:  # the same order the app tries
+                try:
+                    robot = urdf2dt.open_robot(path, tip=tip)
+                    row["tip"] = tip
+                    break
+                except ValueError as exc:
+                    first_error = first_error or exc
+            if robot is None:
+                raise first_error or ValueError("no tip")
             row["dof"] = robot.dof
             row.update(features(robot))
         except Exception as exc:  # noqa: BLE001

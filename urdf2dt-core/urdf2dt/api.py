@@ -24,7 +24,7 @@ from urdf2dt.analysis.workspace import WorkspaceSample, sample_workspace
 from urdf2dt.config import EditorConfig, load_config
 from urdf2dt.dynamics import serial as _serial
 from urdf2dt.dynamics.inertia import check_inertia
-from urdf2dt.dh.dh_solver import StandardDHSolver
+from urdf2dt.dh.dh_solver import DHSolverError, StandardDHSolver
 from urdf2dt.dh.types import DHModel, DHRow, JointType, KinematicChain
 from urdf2dt.ik import IKOptions, IKResult, get_backend
 from urdf2dt.jacobian import geometric_jacobian
@@ -149,14 +149,27 @@ def open_robot(source: str | Path | URDFInput, *, base: str | None = None, tip: 
     document = tree.serial_document(base, selected_tip)
     effective = config if config is not None else load_config()
     chain = SerialURDFParser().parse(document, effective)
-    model = StandardDHSolver().solve(chain, effective)
+    warnings = tree.warnings
+    try:
+        model = StandardDHSolver().solve(chain, effective)
+    except DHSolverError as exc:
+        if exc.code != "ill_conditioned_axes":
+            raise
+        # Axes a rounding residue away from parallel (1.5708 for pi/2): solve them as parallel and say so.
+        solver = StandardDHSolver(snap_near_parallel=True)
+        model = solver.solve(chain, effective)
+        warnings = warnings + tuple(
+            URDFIssue("axes_treated_parallel",
+                      f"Axes of '{a}' and '{b}' are {sine:.1e} rad from parallel (rounding in the file); "
+                      "the DH model treats them as parallel.", a)
+            for a, b, sine in solver.snapped)
     return Robot(
         name=tree.robot_name,
         source_path=tree.source.source_path,
         tree=tree,
         chain=chain,
         model=model,
-        warnings=tree.warnings,
+        warnings=warnings,
     )
 
 
