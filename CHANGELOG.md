@@ -30,8 +30,9 @@ listed here; the build log is in `docs/PROGRESS.md`.
   Settings (decimal places, degrees or radians, theme), a command palette (Ctrl K) and keyboard shortcuts.
   Auto-save with recovery after a crash.
 - **Tip choice.** A URDF with several ends asks which one is the tip (for example `robots/ur5/ur5_upstream.urdf`).
-- **Portable Windows app** (`urdf2dt-desktop/portable/`): the API serves the built web interface and
-  opens the browser. Built with PyInstaller 6.22.3 (locked). The build script writes a zip and `SHA256SUMS`.
+- **Portable Windows app** (`urdf2dt-desktop/portable/`): a desktop window (Qt WebEngine) over the local
+  API, with a loading screen, the app icon, a Browse button with the Open dialog, and Save dialogs for
+  reports. Built with PyInstaller 6.22.3 (locked). The build script writes a zip and `SHA256SUMS`.
   See `urdf2dt-desktop/BUILD.md`.
 
 ### Changed

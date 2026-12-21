@@ -4,8 +4,8 @@ Run every command from the repository root unless it says otherwise. The example
 
 ## Portable app (Windows, 1.0)
 
-The portable app is a folder that runs the local API, serves the built web interface and opens the
-browser. It needs no Python on the user's computer.
+The portable app is a folder that runs the local API and shows the built web interface in its own
+window (Qt WebEngine), with a loading screen while it starts. It needs no Python on the user's computer.
 
 Requirements on the build computer: Python 3.12 with the locked packages (`requirements/py312-full.lock.txt`),
 Node.js 20 or later, and PyInstaller.
@@ -40,8 +40,9 @@ Check the zip before you publish it:
 Get-FileHash dist\URDF2DT-1.0.0-dev-windows-x64.zip -Algorithm SHA256
 ```
 
-Smoke test: unzip, run `URDF2DT.exe`, check that the console shows the address, that
-`http://127.0.0.1:8765/api/health` answers `"status":"ok"`, and that the browser shows the start screen.
+Smoke test: unzip, run `URDF2DT.exe`, check that the loading screen and then the URDF2DT window appear,
+that `http://127.0.0.1:8765/api/health` answers `"status":"ok"`, and that closing the window ends the
+process. Start-up messages go to `urdf2dt.log` in the temp folder (the window has no console).
 
 The launcher can also run from source, without PyInstaller, to test the same code path:
 

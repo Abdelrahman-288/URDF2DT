@@ -67,8 +67,8 @@ macOS and Linux:
 ```
 
 The launcher starts the local API on `127.0.0.1:8765` (another free port if that one is busy),
-serves the web interface that you built above, and opens it in your browser. Close the window
-to stop the app. Nothing leaves your computer.
+serves the web interface that you built above, and shows it in the URDF2DT desktop window (Qt).
+Close the window to stop the app; `--browser` opens your web browser instead. Nothing leaves your computer.
 
 ## Open the UR5 sample
 

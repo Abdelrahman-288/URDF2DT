@@ -1,5 +1,5 @@
 # PyInstaller spec for the portable app (folder build), plan phase 6. Run by build_portable.py from the repository root.
-# The launcher starts the API, serves the built web UI and opens the browser. Matplotlib stays in: PDF reports use it.
+# The launcher starts the API and shows the built web UI in a Qt window (app_window.py). Matplotlib stays in: PDF reports use it.
 import sys
 from pathlib import Path
 
@@ -10,14 +10,16 @@ from splash_image import draw_icon, draw_splash  # noqa: E402
 # The bootloader shows this the moment the exe starts; launcher.py updates its text and closes it.
 # PyInstaller has no splash on macOS, so it is left out there.
 SPLASH = sys.platform != "darwin"
+ICON = draw_icon(Path(workpath) / "urdf2dt.ico")  # noqa: F821  (exe icon, and the window icon at run time)
 
 a = Analysis(  # noqa: F821
     [str(ROOT / "urdf2dt-desktop" / "portable" / "launcher.py")],
-    pathex=[str(ROOT / "urdf2dt-core"), str(ROOT / "urdf2dt-api")],
+    pathex=[str(ROOT / "urdf2dt-core"), str(ROOT / "urdf2dt-api"), str(Path(SPECPATH))],  # noqa: F821
     binaries=[],
     datas=[
         (str(ROOT / "urdf2dt-web" / "dist"), "web"),
         (str(ROOT / "robots" / "ur5" / "ur5_serial.urdf"), "robots/ur5"),
+        (str(ICON), "."),
     ],
     hiddenimports=[
         "uvicorn.logging",
@@ -26,9 +28,44 @@ a = Analysis(  # noqa: F821
         "uvicorn.protocols.websockets.auto",
         "uvicorn.lifespan.on",
     ],
-    excludes=["tkinter", "PySide6", "PyQt5", "PyQt6", "IPython", "jupyter", "pyvista"],
+    excludes=["tkinter", "PyQt5", "PyQt6", "IPython", "jupyter", "pyvista", "pyvistaqt", "vtk", "vtkmodules"],
     noarchive=False,
 )
+# PyInstaller's Qt hooks pull in most of Qt (3D, Charts, QML, Quick3D...). The window needs only the web
+# view: keep the Qt DLLs it links to (worked out with PyInstaller's bindepend), English locale, no debug or
+# devtools files. That takes the folder from about 730 MB to about 330 MB.
+QT_KEEP = {f"Qt6{n}.dll" for n in (
+    "Core", "Gui", "Network", "OpenGL", "Pdf", "Positioning", "PrintSupport", "Qml", "QmlMeta", "QmlModels",
+    "QmlWorkerScript", "Quick", "QuickWidgets", "Svg", "WebChannel", "WebEngineCore", "WebEngineWidgets", "Widgets")}
+
+
+def _wanted(dest: str) -> bool:
+    path = dest.replace("\\", "/")
+    name = path.rsplit("/", 1)[-1]
+    if not path.startswith("PySide6/"):
+        return True
+    # No TLS in Qt: the window only talks to 127.0.0.1, and Qt's OpenSSL plugin made PyInstaller take
+    # libssl/libcrypto from whatever is on PATH (Git's copy), which broke Python's _ssl at start-up.
+    if path.startswith(("PySide6/qml/", "PySide6/plugins/qmltooling/", "PySide6/plugins/tls/")):
+        return False
+    if ".debug." in name or name.startswith("qtwebengine_devtools"):
+        return False
+    if path.startswith("PySide6/translations/"):
+        return name == "en-US.pak"
+    if name.startswith("Qt6") and name.endswith(".dll"):
+        return name in QT_KEEP
+    return True
+
+
+a.binaries = [entry for entry in a.binaries if _wanted(entry[0])]  # noqa: F821
+# _ssl.pyd must load the OpenSSL that ships with this Python; PyInstaller may have found another on PATH.
+_python_dlls = Path(sys.base_prefix) / "DLLs"
+a.binaries = [  # noqa: F821
+    (dest, str(_python_dlls / dest), kind)
+    if dest.lower().startswith(("libssl", "libcrypto")) and (_python_dlls / dest).is_file() else (dest, src, kind)
+    for dest, src, kind in a.binaries  # noqa: F821
+]
+a.datas = [entry for entry in a.datas if _wanted(entry[0])]  # noqa: F821
 pyz = PYZ(a.pure)  # noqa: F821
 splash_parts = []
 if SPLASH:
@@ -51,11 +88,11 @@ exe = EXE(  # noqa: F821
     [],
     exclude_binaries=True,
     name="URDF2DT",
-    icon=str(draw_icon(Path(workpath) / "urdf2dt.ico")) if sys.platform == "win32" else None,  # noqa: F821
+    icon=str(ICON) if sys.platform == "win32" else None,
     debug=False,
     strip=False,
     upx=False,
-    console=True,  # the console shows the address and is closed to stop the app
+    console=False,  # a windowed app: closing the URDF2DT window stops it
 )
 coll = COLLECT(  # noqa: F821
     exe,

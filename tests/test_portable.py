@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
+import json
 import importlib.util
 import subprocess
 import sys
@@ -72,3 +74,35 @@ def test_launcher_serves_api_and_web_ui_without_a_browser():
     finally:
         process.terminate()
         process.wait(timeout=20)
+
+
+_PROMPT_PROBE = r"""
+import sys
+sys.path.insert(0, sys.argv[1])
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication
+from app_window import PICK_URDF, make_page_class
+
+app = QApplication([])
+page = make_page_class(lambda: r"C:\robots\arm.urdf")()
+answers = []
+
+def ask(_ok):
+    page.runJavaScript(f"JSON.stringify(prompt({PICK_URDF!r}))", 0, lambda value: (answers.append(value), app.quit()))
+
+page.loadFinished.connect(ask)
+page.setHtml("<p>probe</p>")
+QTimer.singleShot(20000, app.quit)
+app.exec()
+print(answers)
+"""
+
+
+def test_app_window_answers_the_browse_prompt_with_the_picked_path():
+    pytest.importorskip("PySide6.QtWebEngineWidgets")
+    env = {**__import__("os").environ, "QT_QPA_PLATFORM": "offscreen", "QTWEBENGINE_CHROMIUM_FLAGS": "--no-sandbox"}
+    done = subprocess.run([sys.executable, "-c", _PROMPT_PROBE, str(PORTABLE)], capture_output=True, text=True,
+                          timeout=60, env=env)
+    assert done.returncode == 0, done.stderr
+    # The page's prompt(PICK_URDF) gets the path the Open dialog returned (here a stand-in for the dialog).
+    assert json.loads(ast.literal_eval(done.stdout.strip().splitlines()[-1])[0]) == r"C:\robots\arm.urdf"

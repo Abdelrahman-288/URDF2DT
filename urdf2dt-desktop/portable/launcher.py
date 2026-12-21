@@ -10,6 +10,7 @@ import argparse
 import os
 import socket
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -68,7 +69,8 @@ def wait_until_healthy(url: str, seconds: float = 20.0) -> bool:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="URDF2DT portable: API and web UI on this computer")
     parser.add_argument("--port", type=int, default=8765, help="preferred port (a free one is used if busy)")
-    parser.add_argument("--no-browser", action="store_true", help="do not open the browser (used by the tests)")
+    parser.add_argument("--no-browser", action="store_true", help="serve only, open no window (used by the tests)")
+    parser.add_argument("--browser", action="store_true", help="open in the web browser instead of the app window")
     parser.add_argument("--web-dist", type=Path, default=None, help="built web UI (default: the bundled one)")
     args = parser.parse_args(argv)
     try:
@@ -77,7 +79,16 @@ def main(argv: list[str] | None = None) -> int:
         splash(None)  # never leave the loading screen up after a start-up error
 
 
+def _log_to_file_without_console() -> None:
+    """A windowed build has no console (stdout is None): keep messages in a log file instead."""
+    if sys.stdout is None or sys.stderr is None:
+        log = open(Path(tempfile.gettempdir()) / "urdf2dt.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115
+        sys.stdout = sys.stdout or log
+        sys.stderr = sys.stderr or log
+
+
 def _run(args: argparse.Namespace) -> int:
+    _log_to_file_without_console()
     root = bundle_root()
     os.environ.setdefault("URDF2DT_ROOT", str(root))  # the API reads the UR5 sample from here
     default_web = root / "web" if getattr(sys, "frozen", False) else root / "urdf2dt-web" / "dist"
@@ -106,8 +117,17 @@ def _run(args: argparse.Namespace) -> int:
         print("The API did not start.", file=sys.stderr)
         return 1
     print(f"URDF2DT is running at {url}")
+    if not args.no_browser and not args.browser:
+        splash("Opening the URDF2DT window…  (3 of 3)")
+        from app_window import run_window
+
+        icon = root / "urdf2dt.ico" if getattr(sys, "frozen", False) else None
+        code = run_window(url, icon, on_shown=lambda: splash(None))
+        server.should_exit = True
+        thread.join(5)
+        return code
     print("Close this window to stop it.")
-    if not args.no_browser:
+    if args.browser:
         splash("Opening URDF2DT in your browser…  (3 of 3)")
         webbrowser.open(url)
         time.sleep(1.5)  # keep the screen up until the browser window has appeared
