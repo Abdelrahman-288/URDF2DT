@@ -1,5 +1,20 @@
 # Changelog
 
+
+## Unreleased: fixes from testing every robot
+
+- Robots with fingers, sensors or several arms open at once, at the end of the arm (tool0,
+  flange, end effector); a Tip link menu in the Workspace switches to another end.
+- Joint sliders follow the mouse smoothly; one drag is one Undo step.
+- IK Solve was blocked by the browser when the target had more than two decimals; fixed.
+- Axes a rounding residue from parallel (Kinova, Schunk LWA4P, AL5D, PhantomX) open with a
+  warning instead of being refused. 283 of the 310 files under robots/ now pass every feature
+  (scripts/check_all_robots.py); the other 27 are grippers with coupled joints, mobile bases with
+  no moving joint, or broken files, and say why.
+- Forward dynamics on a file without mass data names the links that lack it and keeps the other
+  results.
+- After an update the window never shows the old screens from its cache.
+
 ## 1.0.0 (not yet tagged)
 
 The first release of the rebuilt URDF2DT, for robot arms. The rebuild replaces the 0.4 Qt

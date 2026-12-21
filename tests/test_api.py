@@ -322,6 +322,7 @@ def test_web_ui_is_served_at_root_when_built(tmp_path):
     app = create_app(tmp_path)
     page = Api(app).get("/")
     assert page.status_code == 200 and "URDF2DT" in page.text
+    assert page.headers["cache-control"] == "no-cache"  # an updated app must not show the old page
     assert Api(app).get("/api/health").json()["status"] == "ok"
 
 

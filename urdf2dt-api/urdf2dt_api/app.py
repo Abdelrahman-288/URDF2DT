@@ -458,4 +458,12 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
 
     if web_dist is not None and (web_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
+
+        @app.middleware("http")
+        async def _fresh_page(request: Request, call_next: Any) -> Any:
+            # index.html names the hashed bundles, so it must never come from a cache after an update.
+            response = await call_next(request)
+            if not request.url.path.startswith(("/api/", "/assets/")):
+                response.headers["Cache-Control"] = "no-cache"
+            return response
     return app

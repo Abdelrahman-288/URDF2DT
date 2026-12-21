@@ -30,7 +30,7 @@ def make_page_class(pick: Callable[[], str]):
 def run_window(url: str, icon: Path | None, on_shown: Callable[[], None]) -> int:
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QIcon
-    from PySide6.QtWebEngineCore import QWebEngineDownloadRequest
+    from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEngineProfile
     from PySide6.QtWebEngineWidgets import QWebEngineView
     from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
 
@@ -45,6 +45,7 @@ def run_window(url: str, icon: Path | None, on_shown: Callable[[], None]) -> int
     window.resize(1440, 900)
     window.setStyleSheet("QMainWindow { background: #0d1117; }")  # no white flash before the page paints
 
+    QWebEngineProfile.defaultProfile().clearHttpCache()  # after an update, never show the old screens
     view = QWebEngineView(window)
 
     def pick_urdf() -> str:

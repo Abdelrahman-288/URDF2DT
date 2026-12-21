@@ -30,9 +30,9 @@ export const mountKinematics: Mount = (root, ctx) => {
           <h2 id="ik-h">Inverse kinematics</h2>
           <p class="muted small">Target position in metres. The orientation is held at the current pose.</p>
           <form class="ik-form" data-form="ik">
-            <label>x <input class="mono" name="x" type="number" step="0.01" /></label>
-            <label>y <input class="mono" name="y" type="number" step="0.01" /></label>
-            <label>z <input class="mono" name="z" type="number" step="0.01" /></label>
+            <label>x <input class="mono" name="x" type="number" step="any" /></label>
+            <label>y <input class="mono" name="y" type="number" step="any" /></label>
+            <label>z <input class="mono" name="z" type="number" step="any" /></label>
             <label class="check"><input type="checkbox" name="position_only" /> position only</label>
             ${button("Solve", 'type="submit"', "primary")}
           </form>

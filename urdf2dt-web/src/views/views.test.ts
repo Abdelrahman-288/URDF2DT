@@ -10,6 +10,7 @@ import { mountStart } from "./start";
 import { mountDynamics } from "./dynamics";
 import { mountSettings } from "./settings";
 import { mountReports, REPORT_PROJECT_KEY } from "./reports";
+import { mountKinematics } from "./kinematics";
 
 function ctxWith(fetchImpl: (url: string) => { status: number; body: unknown } | "down", session = new Session()) {
   const api = createApi(async (url: string) => {
@@ -176,6 +177,25 @@ describe("Start screen tip choice", () => {
     const select = root.querySelector<HTMLSelectElement>('form[data-form="tip"] select[name="tip"]')!;
     expect([...select.options].map((o) => o.value)).toEqual(["base", "tool0", "ee_link"]);
     expect(select.value).toBe("tool0");
+  });
+});
+
+describe("Kinematics screen", () => {
+  it("accepts an IK target with four decimals (the prefilled pose), so Solve is not blocked", () => {
+    document.body.innerHTML = "<div id='root'></div>";
+    const session = new Session();
+    session.open({
+      id: "r1", name: "arm", dof: 1, q: [0], link_count: 2, link_count_note: "", inertia_issues: [],
+      joint_names: ["a"], joint_limits: { lower: [-1], upper: [1], units: "" },
+      warnings: [], base_link: "w", tip_link: "t", source_path: null,
+    } as unknown as RobotInfo);
+    const root = document.getElementById("root") as HTMLElement;
+    mountKinematics(root, { api: createApi(async () => new Response("{}", { status: 500 })), session, go: vi.fn(), notify: vi.fn() });
+    const form = root.querySelector<HTMLFormElement>('form[data-form="ik"]')!;
+    for (const [name, value] of [["x", "0.0880"], ["y", "0.0000"], ["z", "0.8676"]]) {
+      (form.elements.namedItem(name) as HTMLInputElement).value = value;
+    }
+    expect(form.checkValidity()).toBe(true);
   });
 });
 
