@@ -5,11 +5,28 @@ import { writeRecent } from "../lib/recent";
 import { button, table } from "../ui/dom";
 import { Mount } from "./context";
 
+const SHORTCUT_LABELS: Record<string, string> = {
+  "palette.open": "Open the command palette",
+  "edit.undo": "Undo",
+  "edit.redo": "Redo",
+  "go.start": "Go to Start",
+  "go.workspace": "Go to Workspace",
+  "go.structure": "Go to Structure",
+  "go.kinematics": "Go to Kinematics",
+  "go.dynamics": "Go to Dynamics",
+  "go.analysis": "Go to Analysis",
+  "go.settings": "Go to Settings",
+};
+
 /** Settings: precision, degrees or radians, theme, shortcuts, and clearing the recent list. */
 export const mountSettings: Mount = (root, ctx) => {
   const current = ctx.session.settings;
   const shortcutRows = Object.entries(DEFAULT_SHORTCUTS)
-    .map(([id, keys]) => [id.replace(".", " › "), `<kbd>${keys}</kbd>`]);
+    .filter(([id]) => id !== "edit.redoAlt")
+    .map(([id, keys]) => [
+      SHORTCUT_LABELS[id] ?? id,
+      id === "edit.redo" ? `<kbd>${keys}</kbd> or <kbd>${DEFAULT_SHORTCUTS["edit.redoAlt"]}</kbd>` : `<kbd>${keys}</kbd>`,
+    ]);
   root.innerHTML = `
     <div class="page narrow">
       <header class="page-head"><h1>Settings</h1><p class="muted">Saved on this computer.</p></header>
