@@ -132,6 +132,21 @@ def test_solutions_are_within_limits_distinct_and_sorted_by_distance_from_seed()
         assert np.linalg.norm(pose[:3, 3] - obj.fk(q_true)[:3, 3]) <= POSITION_TOL
 
 
+def test_full_turn_twins_are_one_solution_at_the_turn_nearest_the_seed() -> None:
+    # UR5 joints allow +-2 pi, so q and q + 2 pi are both legal but the same physical pose.
+    obj = urdf2dt.open_robot(ROBOTS["ur5"])
+    lower, upper = obj.joint_limits
+    seed = np.array([-0.3, -1.2, 1.0, -0.5, 1.1, 0.4])
+    result = obj.ik(obj.fk(np.array([0.3, -2.0, 1.5, -1.0, 1.5, 0.2])), seed=seed)
+    assert result.success, result.reason
+    solutions = np.array(result.solutions)
+    on_circle = (solutions[:, None, :] - solutions[None, :, :] + pi) % (2 * pi) - pi
+    pairs = np.linalg.norm(on_circle, axis=2) + np.eye(len(solutions))
+    assert np.all(pairs > 1e-6), "two solutions differ only by full turns"
+    assert np.all(np.abs(solutions - seed) <= pi + 1e-9), "a joint is a full turn away from the seed"
+    assert np.all(solutions >= lower - 1e-12) and np.all(solutions <= upper + 1e-12)
+
+
 def test_unreachable_target_returns_a_clear_failure_not_an_exception() -> None:
     obj = urdf2dt.open_robot(ROBOTS["ur5"])
     far = np.eye(4)

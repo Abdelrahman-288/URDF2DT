@@ -185,13 +185,17 @@ def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions
                     "the target may be outside the reachable workspace or the joint limits"),
         )
 
+    # A revolute joint at q and q + 2*pi*k is the same physical pose: move each solution to the
+    # turn nearest the reference that the limits allow, and treat such twins as one solution.
     found = q[converged]
-    distances = np.linalg.norm(_joint_delta(found, reference, circular), axis=1)
+    nearest = found + np.round((reference - found) / TWO_PI) * TWO_PI
+    allowed = revolute & (nearest >= low) & (nearest <= high)
+    wrapped = np.where(allowed, nearest, found)
+    distances = np.linalg.norm(wrapped - reference, axis=1)
     order = np.argsort(distances, kind="stable")
-    wrapped = np.where(circular, (found + pi) % TWO_PI - pi, found)
     kept: list[int] = []
     for index in order:
-        if all(np.linalg.norm(_joint_delta(wrapped[index], wrapped[other], circular)) > options.distinct_tolerance
+        if all(np.linalg.norm(_joint_delta(wrapped[index], wrapped[other], revolute)) > options.distinct_tolerance
                for other in kept):
             kept.append(int(index))
     solved_positions = position_norm[converged]
