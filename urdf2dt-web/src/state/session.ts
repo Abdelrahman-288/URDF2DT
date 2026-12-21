@@ -74,10 +74,17 @@ export class Session {
     this.emit();
   }
 
-  setJoint(index: number, value: number): void {
+  /** Set one joint. ``continuing`` (later steps of one slider drag) replaces the last undo step instead of adding one. */
+  setJoint(index: number, value: number, continuing = false): void {
     const next = this.q.slice();
     next[index] = value;
-    this.setPose(next);
+    if (!continuing) {
+      this.setPose(next);
+      return;
+    }
+    if (!this.robot || next.every((v, i) => v === this.q[i])) return;
+    this.edits.replaceCurrent({ ...this.edits.value, q: next });
+    this.emit();
   }
 
   /** The IK target position in metres, or null to follow the current tool position. */

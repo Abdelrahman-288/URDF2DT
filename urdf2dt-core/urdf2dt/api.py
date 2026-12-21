@@ -169,6 +169,50 @@ class TipChoiceError(ValueError):
         super().__init__(f"Choose tip= from the leaves below '{base}': {', '.join(self.leaves)}.")
 
 
+# Leaf names that mark the end of an arm, and names of side branches (fingers, sensors, wheels).
+_TIP_WORDS = ("tool0", "tcp", "end_effector", "endeffector", "ee_link", "ee", "flange", "tool", "hand", "tip", "link8")
+_SIDE_WORDS = ("finger", "knuckle", "camera", "sensor", "laser", "lidar", "imu", "wheel", "caster", "thumb", "palm",
+               "optical", "depth", "rgb", "head", "gripper_pad", "pad")
+
+
+def suggest_tip(tree: KinematicTree, base: str | None = None) -> str:
+    """The leaf to use as tip when the user has not chosen one: the end of the longest moving chain.
+
+    Leaves named like fingers or sensors come last; then the most moving joints from ``base`` (or
+    the first root), then an end-of-arm name such as tool0 or flange, then the longer path, then
+    the name. A robot with a single leaf gets that leaf.
+    """
+    return tip_choices(tree, base)[0]
+
+
+def tip_choices(tree: KinematicTree, base: str | None = None) -> list[str]:
+    """Every leaf below ``base`` (or the first root), best tip first (see ``suggest_tip``)."""
+    start = base if base is not None else tree.roots[0]
+    leaves = _leaves(tree, start)
+
+    def rank(leaf: str) -> tuple:
+        path = tree.path(start, leaf)
+        name = leaf.lower()
+        tip_word = next((i for i, w in enumerate(_TIP_WORDS) if w in name), len(_TIP_WORDS))
+        side = any(w in name for w in _SIDE_WORDS)
+        moving = sum(1 for j in path if j.movable and j.mimic is None)
+        return (side, -moving, tip_word, -len(path), leaf)
+
+    return sorted(leaves, key=rank)
+
+
+def _leaves(tree: KinematicTree, start: str) -> list[str]:
+    leaves: list[str] = []
+    pending = [start]
+    while pending:
+        link = pending.pop()
+        children = tree.children(link)
+        if not children:
+            leaves.append(link)
+        pending.extend(j.child for j in children)
+    return sorted(leaves)
+
+
 def _default_tip(tree: KinematicTree, base: str | None) -> str:
     """The single leaf below ``base`` (or below the first root); several leaves need an explicit tip."""
     start = base if base is not None else tree.roots[0]

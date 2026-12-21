@@ -22,7 +22,8 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from urdf2dt import Robot, open_robot
+from urdf2dt import Robot, open_robot, tip_choices
+from urdf2dt.parser.urdf_tree import load_tree
 from urdf2dt.reports import build_content, current_versions, render_html, render_pdf, save_report
 from urdf2dt.version import APP_VERSION
 from urdf2dt.api import TipChoiceError
@@ -134,6 +135,7 @@ def _robot_info(rid: str, robot: Robot) -> dict[str, Any]:
         "source_path": robot.source_path,
         "base_link": robot.chain.base_link,
         "tip_link": robot.chain.tip_link,
+        "tip_choices": tip_choices(robot.tree, robot.chain.base_link),  # best first; the UI lets the user switch
         "dof": robot.dof,
         "joint_names": list(robot.joint_names),
         "joint_limits": {"lower": [_num(v) for v in lower], "upper": [_num(v) for v in upper],
@@ -216,7 +218,18 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
                 raise ApiError(422, "invalid_input", "Only .urdf or .xml files can be opened.")
             if not source.is_file():
                 raise ApiError(404, "file_missing", f"File not found: {source}")
-        return register(open_robot(source, base=body.base, tip=body.tip))
+        if body.tip is not None:
+            return register(open_robot(source, base=body.base, tip=body.tip))
+        # No tip given: try the leaves best first, so a robot with fingers or sensors opens at its arm's end
+        # without a question; the tip can be changed afterwards (tip_choices in the reply).
+        choices = tip_choices(load_tree(source), body.base)
+        first_error: Exception | None = None
+        for tip in choices[:8]:
+            try:
+                return register(open_robot(source, base=body.base, tip=tip))
+            except (ValueError, URDFTreeError) as exc:
+                first_error = first_error or exc
+        raise first_error or ApiError(422, "invalid_input", "This URDF has no link to use as the tip.")
 
     @app.get("/api/robots/{rid}")
     def info(rid: str) -> dict[str, Any]:

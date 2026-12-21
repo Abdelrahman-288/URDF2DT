@@ -99,7 +99,7 @@ print(answers)
 
 
 def test_app_window_answers_the_browse_prompt_with_the_picked_path():
-    pytest.importorskip("PySide6.QtWebEngineWidgets")
+    pytest.importorskip("PySide6.QtWebEngineWidgets", exc_type=ImportError)  # Linux CI has no libEGL
     env = {**__import__("os").environ, "QT_QPA_PLATFORM": "offscreen", "QTWEBENGINE_CHROMIUM_FLAGS": "--no-sandbox"}
     done = subprocess.run([sys.executable, "-c", _PROMPT_PROBE, str(PORTABLE)], capture_output=True, text=True,
                           timeout=60, env=env)

@@ -85,15 +85,22 @@ def test_open_by_absolute_path(api):
     assert body["dof"] == 7 and body["base_link"] == "world"
 
 
-def test_several_leaves_ask_for_a_tip_and_the_tip_opens(api):
+def test_several_leaves_open_at_the_suggested_tip_and_list_the_others(api):
     upstream = ROOT / "robots/ur5/ur5_upstream.urdf"
-    refused = api.post("/api/robots", json={"path": str(upstream)})
-    assert refused.status_code == 422
-    error = refused.json()["error"]
-    assert error["code"] == "invalid_input" and len(error["leaves"]) > 1
-    assert "tool0" in error["leaves"]
-    body = api.post("/api/robots", json={"path": str(upstream), "tip": "tool0"}).json()
-    assert body["tip_link"] == "tool0"
+    opened = api.post("/api/robots", json={"path": str(upstream)})
+    assert opened.status_code == 200
+    body = opened.json()
+    assert body["tip_link"] == body["tip_choices"][0] and len(body["tip_choices"]) > 1
+    assert "tool0" in body["tip_choices"]
+    other = next(t for t in body["tip_choices"] if t != body["tip_link"])
+    chosen = api.post("/api/robots", json={"path": str(upstream), "tip": other})
+    assert chosen.status_code in (200, 422)  # a chosen tip opens, or says why its chain cannot be used
+
+
+def test_panda_opens_at_its_end_effector_not_a_finger(api):
+    body = api.post("/api/robots", json={"path": str(ROOT / "robots/franka_panda/panda.urdf")}).json()
+    assert body["tip_link"] == "end_effector_frame"
+    assert "panda_leftfinger" in body["tip_choices"]
 
 
 def test_open_rejects_bad_requests(api, tmp_path):

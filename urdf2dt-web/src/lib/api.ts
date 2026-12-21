@@ -20,6 +20,8 @@ export interface RobotInfo {
   source_path: string | null;
   base_link: string;
   tip_link: string;
+  /** Every leaf that can be the tip, best first (absent from older servers). */
+  tip_choices?: string[];
   dof: number;
   joint_names: string[];
   joint_limits: { lower: (number | null)[]; upper: (number | null)[]; units: string };

@@ -26,6 +26,19 @@ describe("Session", () => {
     expect(s.q).toEqual([0, -0.07, 0.5]);
   });
 
+  it("records one slider drag as one undo step", () => {
+    const s = new Session();
+    s.open(robot);
+    s.setJoint(1, 0.1);
+    s.setJoint(1, 0.2, true);
+    s.setJoint(1, 0.3, true);
+    expect(s.q).toEqual([0, 0.3, 0]);
+    expect(s.undo()).toBe(true);
+    expect(s.q).toEqual([0, 0, 0]);
+    expect(s.redo()).toBe(true);
+    expect(s.q).toEqual([0, 0.3, 0]);
+  });
+
   it("does not record an unchanged pose", () => {
     const s = new Session();
     s.open(robot);
