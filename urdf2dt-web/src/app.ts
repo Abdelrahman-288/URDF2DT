@@ -6,7 +6,7 @@ import { MENU, parseRoute, Route, ROUTES, routeHash } from "./lib/routes";
 import { markClean, pendingRecovery, writeAutosave } from "./lib/recovery";
 import { esc } from "./ui/dom";
 import { openPalette } from "./ui/palette";
-import { Session } from "./state/session";
+import { homePose, Session } from "./state/session";
 import { mountStart } from "./views/start";
 import { mountWorkspace } from "./views/workspace";
 import { mountStructure } from "./views/structure";
@@ -201,7 +201,7 @@ export function startApp(root: HTMLElement): void {
     } },
     { id: "edit.undo", title: "Undo", group: "Edit", shortcut: DEFAULT_SHORTCUTS["edit.undo"], run: () => session.undo() },
     { id: "edit.redo", title: "Redo", group: "Edit", shortcut: DEFAULT_SHORTCUTS["edit.redo"], run: () => session.redo() },
-    { id: "pose.reset", title: "Reset pose to zero", group: "Edit", run: () => session.robot && session.setPose(new Array<number>(session.robot.dof).fill(0)) },
+    { id: "pose.reset", title: "Reset pose", group: "Edit", run: () => session.robot && session.setPose(homePose(session.robot)) },
     { id: "view.deg", title: "Show angles in degrees", group: "Settings", run: () => setSettings({ ...session.settings, angleUnit: "deg" }) },
     { id: "view.rad", title: "Show angles in radians", group: "Settings", run: () => setSettings({ ...session.settings, angleUnit: "rad" }) },
     { id: "view.light", title: "Switch to the light theme", group: "Settings", run: () => setSettings({ ...session.settings, theme: "light" }) },
