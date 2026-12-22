@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from urdf2dt_api.meshes import read_stl, simplify, write_stl
+from urdf2dt.meshes import read_stl, simplify, write_stl
 
 
 def _sphere(rings: int = 200, segments: int = 200, radius: float = 0.3) -> np.ndarray:
@@ -50,7 +50,7 @@ def test_garbage_is_refused():
 
 
 def test_written_stl_has_unit_normals_for_shading():
-    from urdf2dt_api.meshes import _normals_of_binary
+    from urdf2dt.meshes import _normals_of_binary
 
     tri = _sphere(10, 12)
     lengths = np.linalg.norm(_normals_of_binary(write_stl(tri)), axis=1)

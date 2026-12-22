@@ -95,7 +95,7 @@ class URDFInput:
 def _check_name(name: str) -> None:
     if not isinstance(name, str) or not name.strip() or "\x00" in name:
         raise URDFInputError(URDFIssue("invalid_filename", "Select a named .urdf file."))
-    if Path(name).suffix.lower() != ".urdf":
+    if Path(name).suffix.lower() not in (".urdf", ".xml"):
         raise URDFInputError(URDFIssue("invalid_extension", "Select a .urdf file; expand Xacro files first."))
 
 

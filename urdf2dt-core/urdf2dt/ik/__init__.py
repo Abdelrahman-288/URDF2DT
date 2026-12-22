@@ -11,6 +11,7 @@ from typing import Protocol
 
 import numpy as np
 
+from urdf2dt.coupling import Coupling
 from urdf2dt.dh.types import DHModel
 from urdf2dt.ik.numeric import IKOptions, IKResult, solve_numeric
 
@@ -21,7 +22,7 @@ class IKBackend(Protocol):
     name: str
 
     def solve(self, model: DHModel, lower: np.ndarray, upper: np.ndarray, target: np.ndarray,
-              seed: np.ndarray | None, options: IKOptions) -> IKResult: ...
+              seed: np.ndarray | None, options: IKOptions, coupling: Coupling | None = None) -> IKResult: ...
 
 
 class NumericIKBackend:
@@ -30,8 +31,8 @@ class NumericIKBackend:
     name = "numeric"
 
     def solve(self, model: DHModel, lower: np.ndarray, upper: np.ndarray, target: np.ndarray,
-              seed: np.ndarray | None, options: IKOptions) -> IKResult:
-        return solve_numeric(model, lower, upper, target, seed, options)
+              seed: np.ndarray | None, options: IKOptions, coupling: Coupling | None = None) -> IKResult:
+        return solve_numeric(model, lower, upper, target, seed, options, coupling)
 
 
 _BACKENDS: dict[str, IKBackend] = {NumericIKBackend.name: NumericIKBackend()}

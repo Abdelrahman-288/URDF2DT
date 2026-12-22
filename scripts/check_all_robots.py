@@ -63,7 +63,7 @@ def _ik(robot, q) -> None:
 
 
 def _visuals(robot) -> None:
-    from urdf2dt_api.visuals import read_visuals  # noqa: PLC0415
+    from urdf2dt.geometry_read import read_visuals  # noqa: PLC0415
 
     links = (robot.chain.base_link, *[j.child_link for j in robot.chain.joints])
     read_visuals(robot.tree.source.content, None if robot.source_path is None else Path(robot.source_path), links)

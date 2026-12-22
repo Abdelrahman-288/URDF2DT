@@ -17,6 +17,7 @@ from math import pi
 import numpy as np
 
 from urdf2dt.batch_kinematics import dh_fk_batch, dh_pose_and_jacobian_batch
+from urdf2dt.coupling import Coupling
 from urdf2dt.dh.types import DHModel, JointType
 
 TWO_PI = 2.0 * pi
@@ -67,6 +68,7 @@ class IKResult:
     position_error: float
     rotation_error: float
     reason: str
+    closest: tuple[float, ...] | None = None  # the nearest attempt, also when the target is unreachable
 
     @property
     def success(self) -> bool:
@@ -117,20 +119,26 @@ def _joint_delta(a: np.ndarray, b: np.ndarray, circular: np.ndarray) -> np.ndarr
     return np.where(circular, (delta + pi) % TWO_PI - pi, delta)
 
 
-def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions) -> IKResult:
+def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions,
+                  coupling: Coupling | None = None) -> IKResult:
     """Find the configurations within ``lower``..``upper`` that place the tool at ``target``.
 
     ``lower`` and ``upper`` hold one bound per DH coordinate; ``-inf``/``inf`` mean no limit.
     ``seed`` (optional) ranks the solutions and is the first restart.
     """
     pose_target = check_target(target)
-    count = len(model.rows)
+    types = tuple(row.joint_type for row in model.rows) if coupling is None else coupling.types
+    count = len(types)
+
+    def rows(values: np.ndarray) -> np.ndarray:
+        return values if coupling is None else coupling.expand(values)
+
     low = np.asarray(lower, dtype=float)
     high = np.asarray(upper, dtype=float)
     if low.shape != (count,) or high.shape != (count,) or np.any(low > high):
         raise ValueError(f"limits must hold {count} ordered (lower, upper) pairs")
     # Only unlimited revolute joints wrap; an unlimited prismatic joint is a straight line.
-    revolute = np.array([row.joint_type == JointType.REVOLUTE for row in model.rows])
+    revolute = np.array([kind != JointType.PRISMATIC for kind in types])
     circular = revolute & ~np.isfinite(low) & ~np.isfinite(high)
     span_low = np.where(np.isfinite(low), low, UNLIMITED_SAMPLE_RANGE[0])
     span_high = np.where(np.isfinite(high), high, UNLIMITED_SAMPLE_RANGE[1])
@@ -148,20 +156,22 @@ def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions
     dimensions = 3 if options.position_only else 6
     damping: np.ndarray = np.full(options.restarts, 1e-3)
     identity = np.eye(dimensions)
-    poses = dh_fk_batch(model, q)
+    poses = dh_fk_batch(model, rows(q))
     error, position_norm, angle = _errors(poses, pose_target, options.position_only)
     cost = np.sum(error ** 2, axis=1)
     for _ in range(options.max_iterations):
         converged = (position_norm <= options.position_tolerance) & (angle <= options.rotation_tolerance)
         if np.all(converged):
             break
-        _, jacobian_full = dh_pose_and_jacobian_batch(model, q)
+        _, jacobian_full = dh_pose_and_jacobian_batch(model, rows(q))
+        if coupling is not None:
+            jacobian_full = jacobian_full @ coupling.matrix
         jacobian = jacobian_full[:, :dimensions, :]
         system = jacobian @ jacobian.transpose(0, 2, 1) + (damping ** 2)[:, None, None] * identity
         multiplier = np.linalg.solve(system, error[:, :, None])[:, :, 0]
         step = np.einsum("rkn,rk->rn", jacobian, multiplier)
         candidate = np.clip(q + step, low, high)
-        candidate_poses = dh_fk_batch(model, candidate)
+        candidate_poses = dh_fk_batch(model, rows(candidate))
         candidate_error, candidate_position, candidate_angle = _errors(
             candidate_poses, pose_target, options.position_only)
         candidate_cost = np.sum(candidate_error ** 2, axis=1)
@@ -183,6 +193,7 @@ def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions
             reason=(f"no pose within tolerance after {options.restarts} restarts "
                     f"(closest: {position_norm[closest]:.3g} m, {angle[closest]:.3g} rad); "
                     "the target may be outside the reachable workspace or the joint limits"),
+            closest=tuple(float(v) for v in q[closest]),
         )
 
     # A revolute joint at q and q + 2*pi*k is the same physical pose: move each solution to the
@@ -208,4 +219,5 @@ def solve_numeric(model: DHModel, lower, upper, target, seed, options: IKOptions
         position_error=float(solved_positions[first]),
         rotation_error=float(solved_angles[first]),
         reason=f"{len(kept)} distinct solution(s)",
+        closest=tuple(float(v) for v in wrapped[first]),
     )

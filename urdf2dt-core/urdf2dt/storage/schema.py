@@ -70,9 +70,21 @@ _V1 = (
     )""",
 )
 
+_V2 = (
+    """CREATE TABLE notes (
+        id INTEGER PRIMARY KEY,
+        session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+        author TEXT NOT NULL,
+        body TEXT NOT NULL CHECK (length(body) > 0),
+        resolved INTEGER NOT NULL DEFAULT 0 CHECK (resolved IN (0, 1)),
+        created_at TEXT NOT NULL
+    )""",
+)
+
 # Ordered; a database with an unknown newer version is refused, never downgraded.
 MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (1, "initial schema: robots, models, sessions, validation runs, reports", _V1),
+    (2, "review notes on sessions", _V2),
 )
 LATEST_VERSION = MIGRATIONS[-1][0]
 

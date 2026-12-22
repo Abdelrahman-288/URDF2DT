@@ -81,6 +81,7 @@ class KinematicTree:
     warnings: tuple[URDFIssue, ...] = ()
     # (link name, parsed <inertial> or None) in document order; checked by dynamics, not on load.
     inertials: tuple[tuple[str, LinkInertia | None], ...] = ()
+    velocity_limits: tuple[tuple[str, float], ...] = ()  # (joint, <limit velocity>) where the file gives one
 
     @property
     def roots(self) -> tuple[str, ...]:
@@ -125,18 +126,19 @@ class KinematicTree:
             current = joint.parent
         return tuple(reversed(reversed_path))
 
-    def serial_document(self, base: str | None, tip: str) -> ValidatedURDF:
+    def serial_document(self, base: str | None, tip: str, *, allow_mimic: bool = False) -> ValidatedURDF:
         """Serial chain base -> tip as the validated document the DH kernel consumes.
 
         ``base=None`` uses the root above ``tip``. Branches off the path are dropped.
-        Mimic joints on the path are rejected: the DH kernel has no coupled coordinates.
+        Mimic joints on the path are rejected unless ``allow_mimic``: the DH kernel has no coupled
+        coordinates, so the caller must then drive those rows itself (``urdf2dt.coupling``).
         """
         self._require_link(tip)
         if base is None:
             base = self._root_above(tip)
         joints = self.path(base, tip)
         for joint in joints:
-            if joint.mimic is not None:
+            if joint.mimic is not None and not allow_mimic:
                 raise URDFTreeError((URDFIssue(
                     "mimic_on_serial_path",
                     f"Joint '{joint.name}' is a mimic joint on the serial path; the DH kernel cannot use it.",

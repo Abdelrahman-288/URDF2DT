@@ -16,6 +16,7 @@ import numpy as np
 
 from urdf2dt.analysis.manipulability import SINGULAR_THRESHOLD, manipulability_batch
 from urdf2dt.batch_kinematics import dh_pose_and_jacobian_batch
+from urdf2dt.coupling import Coupling
 from urdf2dt.dh.types import DHModel
 
 WORKSPACE_FORMAT = "workspace-npz"
@@ -56,7 +57,7 @@ class WorkspaceSample:
 
 
 def sample_workspace(model: DHModel, lower, upper, count: int, *, seed: int = 0,
-                     batch_size: int = 20_000) -> WorkspaceSample:
+                     batch_size: int = 20_000, coupling: Coupling | None = None) -> WorkspaceSample:
     """Evaluate ``count`` uniform random configurations within ``lower``..``upper``.
 
     The same ``seed`` always gives the same samples. ``batch_size`` bounds the working memory.
@@ -65,7 +66,7 @@ def sample_workspace(model: DHModel, lower, upper, count: int, *, seed: int = 0,
         raise ValueError("count must be a positive integer")
     if type(batch_size) is not int or batch_size < 1:
         raise ValueError("batch_size must be a positive integer")
-    dof = len(model.rows)
+    dof = len(model.rows) if coupling is None else len(coupling.names)
     low = np.asarray(lower, dtype=float)
     high = np.asarray(upper, dtype=float)
     if low.shape != (dof,) or high.shape != (dof,) or np.any(low > high):
@@ -79,7 +80,10 @@ def sample_workspace(model: DHModel, lower, upper, count: int, *, seed: int = 0,
     singular = np.empty(count, dtype=bool)
     for start in range(0, count, batch_size):
         stop = min(start + batch_size, count)
-        poses, jacobians = dh_pose_and_jacobian_batch(model, joints[start:stop])
+        chunk = joints[start:stop]
+        poses, jacobians = dh_pose_and_jacobian_batch(model, chunk if coupling is None else coupling.expand(chunk))
+        if coupling is not None:
+            jacobians = jacobians @ coupling.matrix
         points[start:stop] = poses[:, :3, 3]
         measure[start:stop], _, smallest[start:stop], singular[start:stop] = manipulability_batch(jacobians)
     return WorkspaceSample(joints=joints, points=points, manipulability=measure,

@@ -38,7 +38,7 @@ describe("api client", () => {
     const { fetcher } = fakeFetch(() => "down");
     const error = (await createApi(fetcher).health().catch((e: unknown) => e)) as ApiError;
     expect(error.code).toBe("unreachable");
-    expect(error.message).toMatch(/not running/);
+    expect(error.message).toMatch(/did not answer/);
   });
 
   it("builds the DH query with the chosen precision", async () => {

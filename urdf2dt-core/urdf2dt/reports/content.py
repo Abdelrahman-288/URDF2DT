@@ -112,6 +112,7 @@ def build_content(robot: Robot, q: Sequence[float], *, precision: int = 4, angle
     deg = angle_unit == "deg"
     rows = robot.dh_table()
     prismatic = [row.joint_type == JointType.PRISMATIC for row in rows]
+    prismatic_q = [kind == JointType.PRISMATIC for kind in robot.joint_types]  # q: linked joints have no entry
 
     def angle(value: float) -> float:
         return math.degrees(value) if deg else value

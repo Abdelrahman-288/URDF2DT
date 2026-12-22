@@ -175,6 +175,28 @@ class ProjectStore:
             "SELECT path, sha256 FROM session_files WHERE session_id = ? ORDER BY path", (session_id,))}
         return SessionRecord(row[0], row[1], row[2], row[3], json.loads(row[4]), files, row[5], row[6])
 
+    def sessions(self) -> tuple[SessionRecord, ...]:
+        """Every session, newest first."""
+        rows = self._connection.execute("SELECT id FROM sessions ORDER BY id DESC").fetchall()
+        return tuple(self.session(int(r[0])) for r in rows)
+
+    def add_note(self, session_id: int, author: str, body: str) -> int:
+        self.session(session_id)
+        if not body.strip():
+            raise StorageError("Write something in the note first")
+        return _last_id(self._connection.execute(
+            "INSERT INTO notes (session_id, author, body, created_at) VALUES (?, ?, ?, ?)",
+            (session_id, author.strip(), body.strip(), _now())))
+
+    def resolve_note(self, note_id: int, resolved: bool) -> None:
+        if self._connection.execute("UPDATE notes SET resolved = ? WHERE id = ?", (int(resolved), note_id)).rowcount != 1:
+            raise StorageError(f"unknown note {note_id}")
+
+    def notes(self, session_id: int) -> tuple[dict[str, Any], ...]:
+        rows = self._connection.execute(
+            "SELECT id, author, body, resolved, created_at FROM notes WHERE session_id = ? ORDER BY id", (session_id,))
+        return tuple({"id": r[0], "author": r[1], "body": r[2], "resolved": bool(r[3]), "created_at": r[4]} for r in rows)
+
     def session_file(self, session_id: int, path: str) -> bytes:
         digest = self.session(session_id).files.get(path)
         if digest is None:

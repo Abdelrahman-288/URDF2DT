@@ -1,4 +1,4 @@
-"""Visual geometry of each chain link, read from the URDF <visual> elements (for the 3D viewport)."""
+"""Shapes of each link, read from the URDF <visual> or <collision> elements (3D view, collision checks, mass estimates)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ class Visual:
     origin_rpy: tuple[float, float, float]
     size: tuple[float, ...] = ()    # box: x y z; cylinder: radius length; sphere: radius
     mesh_path: Path | None = None
+    scale: tuple[float, float, float] = (1.0, 1.0, 1.0)  # meshes only
     note: str = ""
 
 
@@ -29,8 +30,8 @@ def _floats(text: str | None, default: tuple[float, ...]) -> tuple[float, ...]:
 MESH_SUFFIXES = {".stl", ".obj", ".dae"}
 
 
-def read_visuals(content: bytes, urdf_path: Path | None, links: tuple[str, ...]) -> tuple[Visual, ...]:
-    """Every <visual> of the given links, in document order. Missing or unknown geometry is reported in ``note``."""
+def read_visuals(content: bytes, urdf_path: Path | None, links: tuple[str, ...], tag: str = "visual") -> tuple[Visual, ...]:
+    """Every <visual> (or <collision>, by ``tag``) of the given links, in document order. Missing or unknown geometry is reported in ``note``."""
     root = SafeET.fromstring(content, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     wanted = set(links)
     found: list[Visual] = []
@@ -38,7 +39,7 @@ def read_visuals(content: bytes, urdf_path: Path | None, links: tuple[str, ...])
         name = link.get("name", "")
         if name not in wanted:
             continue
-        for visual in link.findall("visual"):
+        for visual in link.findall(tag):
             origin = visual.find("origin")
             xyz = _floats(origin.get("xyz") if origin is not None else None, (0.0, 0.0, 0.0))
             rpy = _floats(origin.get("rpy") if origin is not None else None, (0.0, 0.0, 0.0))
@@ -59,7 +60,8 @@ def read_visuals(content: bytes, urdf_path: Path | None, links: tuple[str, ...])
                 if path is None or path.suffix.lower() not in MESH_SUFFIXES:
                     found.append(Visual(kind="unsupported", note=f"mesh {filename} is not an STL, OBJ or DAE file, or is missing", **base))
                 else:
-                    found.append(Visual(kind="mesh", mesh_path=path, **base))
+                    x, y, z = (_floats(child.get("scale"), (1.0,) * 3) * 3)[:3]  # one number means the same for all axes
+                    found.append(Visual(kind="mesh", mesh_path=path, scale=(x, y, z), **base))
     return tuple(found)
 
 

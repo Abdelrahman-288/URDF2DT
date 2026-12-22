@@ -3,7 +3,7 @@
 The package imports no GUI code: importing it needs numpy and the core only.
 """
 
-from urdf2dt.api import Robot, open_robot, suggest_tip, tip_choices
+from urdf2dt.api import Robot, open_robot, read_tree, suggest_tip, tip_choices
 from urdf2dt.model.tree import KinematicTree, Mimic, TreeJoint, URDFTreeError
 from urdf2dt.parser.urdf_import import ImportResult, import_robot
 
@@ -15,6 +15,7 @@ __all__ = [
     "TreeJoint",
     "URDFTreeError",
     "import_robot",
+    "read_tree",
     "suggest_tip",
     "tip_choices",
     "open_robot",

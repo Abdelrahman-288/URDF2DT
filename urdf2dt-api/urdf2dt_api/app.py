@@ -23,20 +23,23 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from urdf2dt import Robot, open_robot, tip_choices
-from urdf2dt.parser.urdf_tree import load_tree
+from urdf2dt.api import read_tree
+from urdf2dt.parser.repair import repair_urdf
+from urdf2dt.parser.xacro_expand import expand_xacro, is_xacro
 from urdf2dt.reports import build_content, current_versions, render_html, render_pdf, save_report
 from urdf2dt.version import APP_VERSION
 from urdf2dt.api import TipChoiceError
 from urdf2dt.counts import link_count
-from urdf2dt.kinematics import dh_frame_transforms, urdf_link_transforms
 from urdf2dt.model.tree import URDFTreeError
 from urdf2dt.parser.urdf_input import URDFInput
 from urdf2dt.storage.errors import StorageError
 from urdf2dt.storage.store import ProjectStore
 from urdf2dt_api.display import DEFAULT_PRECISION, MAX_PRECISION, decimal
-from urdf2dt_api.meshes import MAX_TRIANGLES, read_stl, simplify, write_stl
+from urdf2dt.meshes import MAX_TRIANGLES, read_stl, simplify, write_stl
+from urdf2dt_api.motion_routes import add_motion_routes
+from urdf2dt_api.project_routes import add_project_routes, library
 from urdf2dt_api.recent import visible_recent
-from urdf2dt_api.visuals import Visual, read_visuals
+from urdf2dt.geometry_read import Visual, read_visuals
 
 ROOT = Path(os.environ.get("URDF2DT_ROOT") or Path(__file__).resolve().parents[2])  # the desktop sidecar sets URDF2DT_ROOT
 VERSION = APP_VERSION
@@ -51,6 +54,14 @@ class ApiError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+class RepairableError(Exception):
+    """A rejected URDF that opens once ``repairs`` are made; the screen asks before making them."""
+
+    def __init__(self, cause: URDFTreeError, repairs: list[str]):
+        super().__init__(str(cause))
+        self.cause, self.repairs = cause, repairs
+
+
 class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -60,6 +71,8 @@ class OpenRequest(_Body):
     path: str | None = None
     base: str | None = None
     tip: str | None = None
+    repair: bool = False
+    estimate_mass: bool = False
 
 
 class Q(_Body):
@@ -74,6 +87,7 @@ class IKRequest(_Body):
     target: list[list[float]] = Field(min_length=4, max_length=4)
     seed: list[float] | None = None
     position_only: bool = False
+    follow: bool = False  # one quick attempt from the seed, for dragging the tool
 
 
 class WorkspaceRequest(_Body):
@@ -126,6 +140,23 @@ def _link_names(robot: Robot) -> tuple[str, ...]:
     return (robot.chain.base_link,) + tuple(joint.child_link for joint in robot.chain.joints)
 
 
+def _open(source: str | Path | URDFInput, body: OpenRequest) -> Robot:
+    """The robot with the given tip, or with the best leaf that works."""
+    options: dict[str, Any] = {"repair": body.repair, "estimate_mass": body.estimate_mass}
+    if body.tip is not None:
+        return open_robot(source, base=body.base, tip=body.tip, **options)
+    # No tip given: try the leaves best first, so a robot with fingers or sensors opens at its arm's end
+    # without a question; the tip can be changed afterwards (tip_choices in the reply).
+    choices = tip_choices(read_tree(source, repair=body.repair), body.base)
+    first_error: Exception | None = None
+    for tip in choices[:8]:
+        try:
+            return open_robot(source, base=body.base, tip=tip, **options)
+        except (ValueError, URDFTreeError) as exc:
+            first_error = first_error or exc
+    raise first_error or ApiError(422, "invalid_input", "This URDF has no link to use as the tip.")
+
+
 def _robot_info(rid: str, robot: Robot) -> dict[str, Any]:
     lower, upper = robot.joint_limits
     links = _link_names(robot)
@@ -138,6 +169,10 @@ def _robot_info(rid: str, robot: Robot) -> dict[str, Any]:
         "tip_choices": tip_choices(robot.tree, robot.chain.base_link),  # best first; the UI lets the user switch
         "dof": robot.dof,
         "joint_names": list(robot.joint_names),
+        "joint_types": [kind.value for kind in robot.joint_types],
+        "linked_joints": [{"joint": j.name, "follows": j.mimic.joint, "multiplier": j.mimic.multiplier, "offset": j.mimic.offset}
+                          for j in robot.tree.joints if j.mimic is not None],
+        "mass_estimated": any(w.code == "inertia_estimated" for w in robot.warnings),
         "joint_limits": {"lower": [_num(v) for v in lower], "upper": [_num(v) for v in upper],
                          "units": "rad or m per joint"},
         "link_count": link_count(links),
@@ -177,11 +212,18 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
     async def _api_error(_: Request, exc: ApiError) -> JSONResponse:
         return JSONResponse(status_code=exc.status, content={"error": {"code": exc.code, "message": exc.message}})
 
-    @app.exception_handler(URDFTreeError)
-    async def _urdf_error(_: Request, exc: URDFTreeError) -> JSONResponse:
+    def rejected(exc: URDFTreeError, **extra: Any) -> JSONResponse:
         issues = [{"code": i.code, "message": i.message} for i in exc.errors]
         return JSONResponse(status_code=422, content={"error": {"code": "invalid_urdf", "message": "The URDF was rejected.",
-                                                                "issues": issues}})
+                                                                "issues": issues, **extra}})
+
+    @app.exception_handler(URDFTreeError)
+    async def _urdf_error(_: Request, exc: URDFTreeError) -> JSONResponse:
+        return rejected(exc)
+
+    @app.exception_handler(RepairableError)
+    async def _repairable(_: Request, exc: RepairableError) -> JSONResponse:
+        return rejected(exc.cause, repairs=exc.repairs)
 
     @app.exception_handler(ValueError)
     async def _value_error(_: Request, exc: ValueError) -> JSONResponse:
@@ -214,22 +256,22 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
             source: str | Path = ROOT / SAMPLES[body.sample]["path"]
         else:
             source = Path(body.path or "")
-            if source.suffix.lower() not in {".urdf", ".xml"}:
-                raise ApiError(422, "invalid_input", "Only .urdf or .xml files can be opened.")
+            if source.suffix.lower() not in {".urdf", ".xml", ".xacro"}:
+                raise ApiError(422, "invalid_input", "Only .urdf, .xacro or .xml files can be opened.")
             if not source.is_file():
                 raise ApiError(404, "file_missing", f"File not found: {source}")
-        if body.tip is not None:
-            return register(open_robot(source, base=body.base, tip=body.tip))
-        # No tip given: try the leaves best first, so a robot with fingers or sensors opens at its arm's end
-        # without a question; the tip can be changed afterwards (tip_choices in the reply).
-        choices = tip_choices(load_tree(source), body.base)
-        first_error: Exception | None = None
-        for tip in choices[:8]:
-            try:
-                return register(open_robot(source, base=body.base, tip=tip))
-            except (ValueError, URDFTreeError) as exc:
-                first_error = first_error or exc
-        raise first_error or ApiError(422, "invalid_input", "This URDF has no link to use as the tip.")
+        plain: str | Path | URDFInput = expand_xacro(source) if is_xacro(source) else source
+        try:
+            return register(_open(plain, body))
+        except URDFTreeError as exc:
+            repairs = [] if body.repair else [i.message.removeprefix("Repaired: ") for i in repair_urdf(plain)[1]]
+            if repairs:
+                try:
+                    _open(plain, body.model_copy(update={"repair": True}))
+                except (URDFTreeError, ValueError):
+                    raise exc from None  # the repairs would not be enough: do not offer them
+                raise RepairableError(exc, repairs) from exc
+            raise
 
     @app.get("/api/robots/{rid}")
     def info(rid: str) -> dict[str, Any]:
@@ -256,7 +298,7 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         robot = robot_of(rid)
         p = PrecisionQuery(precision=precision).precision
         rows = []
-        for name, row in zip(robot.joint_names, robot.dh_table()):
+        for name, row in zip(robot.model.joint_names, robot.dh_table()):
             rows.append({
                 "joint": name, "joint_type": row.joint_type.value,
                 "a_m": row.a, "alpha_rad": row.alpha, "d_m": row.d, "theta_offset_rad": row.theta_offset,
@@ -294,9 +336,12 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         if target.shape != (4, 4):
             raise ApiError(422, "invalid_input", "target must be a 4x4 homogeneous matrix.")
         seed = None if body.seed is None else _checked(body.seed, robot.dof, "seed")
-        result = robot.ik(target, seed=seed, options=IKOptions(position_only=body.position_only))
+        result = robot.ik(target, seed=seed, options=IKOptions(
+            position_only=body.position_only, **({"restarts": 1, "max_iterations": 60, "position_tolerance": 1e-6,
+                                                  "rotation_tolerance": 1e-6} if body.follow else {})))
         return {"status": result.status, "success": result.success, "reason": result.reason,
                 "solutions": [list(s) for s in result.solutions], "distances": list(result.distances),
+                "closest": None if result.closest is None else list(result.closest),
                 "position_error_m": result.position_error, "rotation_error_rad": result.rotation_error,
                 "units": {"solutions": "rad or m per joint", "distances": "rad or m (joint space)"}}
 
@@ -375,12 +420,13 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
     def save(body: ProjectSave) -> dict[str, Any]:
         robot = robot_of(body.robot_id)
         q = _checked(body.q, robot.dof, "q")
-        with ProjectStore(body.path) as store:
+        with library(body.path, create=True) as store:
             rid_db = store.add_robot(body.name)
             model_id = store.add_model(rid_db, "source", robot.tree.source.content)
             session_id = store.add_session(rid_db, model_id, "session", {
                 "robot_name": robot.name, "source_path": robot.source_path, "base": robot.chain.base_link,
-                "tip": robot.chain.tip_link, "q": q})
+                "tip": robot.chain.tip_link, "q": q,
+                "estimate_mass": any(w.code == "inertia_estimated" for w in robot.warnings)})
         return {"path": body.path, "model_id": model_id, "session_id": session_id,
                 "units": {"q": "rad or m"}}
 
@@ -395,27 +441,32 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
                 raise ApiError(404, "unknown_session", str(exc)) from exc
             content = store.model_content(session.model_id)
         payload = session.payload
-        source = URDFInput(name=f"{payload['robot_name']}.urdf", content=content,
+        source = URDFInput(name=f"{payload.get('robot_name') or 'robot'}.urdf", content=content,
                            source_path=payload.get("source_path"))
-        robot = open_robot(source, base=payload["base"], tip=payload["tip"])
+        # A project imported from the old app names no base or tip, and calls its joint values "pose".
+        robot = _open(source, OpenRequest(base=payload.get("base"), tip=payload.get("tip"),
+                                          estimate_mass=bool(payload.get("estimate_mass"))))
         info = register(robot)
-        info["q"] = payload["q"]
+        pose = payload.get("q", payload.get("pose"))
+        if isinstance(pose, list) and len(pose) == robot.dof:
+            info["q"] = pose
         return info
 
     def visuals_of(rid: str) -> tuple[Visual, ...]:
         if rid not in visuals:
             robot = robot_of(rid)
             urdf = None if robot.source_path is None else Path(robot.source_path)
-            visuals[rid] = read_visuals(robot.tree.source.content, urdf, _link_names(robot))
+            visuals[rid] = read_visuals(robot.tree.source.content, urdf, robot.tree.links)
         return visuals[rid]
 
     @app.post("/api/robots/{rid}/frames")
     def frames(rid: str, body: Q) -> dict[str, Any]:
         robot = robot_of(rid)
-        links = urdf_link_transforms(robot.chain, body.q)
-        dh_frames = dh_frame_transforms(robot.model, body.q)
-        return {"links": [{"name": n, "matrix": _matrix(T)} for n, T in zip(_link_names(robot), links)],
-                "dh": [{"name": f"F{i}", "matrix": _matrix(T)} for i, T in enumerate(dh_frames)],
+        on_chain = dict(zip(_link_names(robot), robot.link_frames(_checked(body.q, robot.dof, "q"))))
+        return {"links": [{"name": n, "matrix": _matrix(T)} for n, T in on_chain.items()],
+                "dh": [{"name": f"F{i}", "matrix": _matrix(T)} for i, T in enumerate(robot.dh_frames(body.q))],
+                # Everything off the chain: fingers, other arms, wheels. Drawn, but not part of the DH model.
+                "others": [{"name": n, "matrix": _matrix(T)} for n, T in robot.tree_pose().links(body.q).items() if n not in on_chain],
                 "units": {"matrix": "m (translation), unitless rotation, base frame"}}
 
     @app.get("/api/robots/{rid}/visuals")
@@ -426,6 +477,7 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
             item: dict[str, Any] = {"link": v.link, "kind": v.kind, "origin_xyz_m": list(v.origin_xyz),
                                     "origin_rpy_rad": list(v.origin_rpy), "size_m": list(v.size), "note": v.note}
             if v.kind == "mesh":
+                item["scale"] = list(v.scale)
                 item["url"] = f"/api/robots/{rid}/meshes/{mesh_index}"
                 item["format"] = (v.mesh_path.suffix.lower() if v.mesh_path else ".stl")[1:]
                 mesh_index += 1
@@ -455,6 +507,9 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         present = visible_recent({"path": p} for p in body.paths)
         existing = [r["path"] for r in present]
         return {"existing": existing, "missing": [p for p in body.paths if p not in existing]}
+
+    add_motion_routes(app, robot_of)
+    add_project_routes(app)
 
     if web_dist is not None and (web_dist / "index.html").is_file():
         app.mount("/", StaticFiles(directory=web_dist, html=True), name="web")

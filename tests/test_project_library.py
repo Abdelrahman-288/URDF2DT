@@ -91,7 +91,7 @@ def legacy(tmp_path: Path) -> tuple[Path, dict]:
 def test_fresh_library_applies_all_migrations_once(tmp_path: Path) -> None:
     path = tmp_path / "library.sqlite"
     with ProjectStore(path) as store:
-        assert store.migrations_applied == (1,)
+        assert store.migrations_applied == (1, 2)
         assert store.schema_version == LATEST_VERSION
     with ProjectStore(path) as store:
         assert store.migrations_applied == ()

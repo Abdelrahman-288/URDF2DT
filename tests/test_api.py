@@ -307,7 +307,7 @@ def test_visuals_list_meshes_with_urls(api):
 
 
 def test_mesh_endpoint_serves_a_readable_stl(api):
-    from urdf2dt_api.meshes import read_stl
+    from urdf2dt.meshes import read_stl
 
     rid = api.post("/api/robots", json={"path": str(PANDA)}).json()["id"]
     response = api.get(f"/api/robots/{rid}/meshes/0")
