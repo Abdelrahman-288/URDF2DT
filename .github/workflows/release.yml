@@ -1,0 +1,155 @@
+# Builds the setup files on Windows, macOS and Linux, installs each on a clean computer and runs the app's
+# self-test there. A tag v* also publishes them as a GitHub release, which the download page links to.
+name: Setup files
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths:
+      - 'urdf2dt-desktop/portable/**'
+      - 'urdf2dt-core/urdf2dt/version.py'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: setup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-2022 }
+          - { name: macos-arm64, os: macos-15 }
+          - { name: macos-x64, os: macos-15-intel }
+          - { name: linux-x64, os: ubuntu-22.04 } # the oldest one, so the app also runs on newer systems
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements/py312-full.lock.txt
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: System packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libtk8.6 libegl1 libopengl0 libnss3 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 \
+            libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1 libasound2
+      - name: Install the locked packages
+        run: python -m pip install -r requirements/py312-full.lock.txt
+      - name: Build the app
+        run: python urdf2dt-desktop/portable/build_portable.py
+      - name: Inno Setup, if this runner lacks it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Make the setup files
+        run: python urdf2dt-desktop/portable/make_installers.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: setup-${{ matrix.name }}
+          path: dist/installers/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  install:
+    name: Install and test ${{ matrix.name }}
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, os: windows-2025 }
+          - { name: macos-arm64, os: macos-15 }
+          - { name: macos-x64, os: macos-15-intel }
+          - { name: linux-x64, os: ubuntu-24.04 }
+          - { name: linux-x64, os: ubuntu-22.04 }
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: setup-${{ matrix.name }}
+      - name: Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem *-setup.exe).FullName
+          Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/LOG=setup.log' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\URDF2DT\URDF2DT.exe"
+          if (-not (Test-Path $app)) { Get-Content setup.log -Tail 40; throw "not installed" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\URDF2DT.lnk")) { throw "no Start menu entry" }
+          $open = (Get-ItemProperty 'HKCU:\Software\Classes\URDF2DT.Robot\shell\open\command').'(default)'
+          if ((Get-ItemProperty 'HKCU:\Software\Classes\.urdf').'(default)' -ne 'URDF2DT.Robot') { throw ".urdf is not linked" }
+          "double-click runs: $open"
+          $test = Start-Process $app -ArgumentList '--self-test',"$PWD\self-test.json" -PassThru
+          if (-not $test.WaitForExit(180000)) { $test.Kill(); "timed out" }
+          Get-Content self-test.json -ErrorAction SilentlyContinue
+          Get-Content "$env:TEMP\urdf2dt.log" -Tail 40 -ErrorAction SilentlyContinue
+          if ($test.ExitCode -ne 0) { throw "the self-test failed" }
+          Start-Process "$env:LOCALAPPDATA\Programs\URDF2DT\unins000.exe" -ArgumentList '/VERYSILENT' -Wait
+          Start-Sleep 3
+          if (Test-Path $app) { throw "the uninstaller left the app behind" }
+      - name: macOS
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach URDF2DT-*.dmg -mountpoint /tmp/dmg -nobrowse
+          ditto /tmp/dmg/URDF2DT.app /Applications/URDF2DT.app
+          codesign --verify --deep /Applications/URDF2DT.app && echo "ad-hoc signature is intact"
+          plutil -p /Applications/URDF2DT.app/Contents/Info.plist | grep -A8 CFBundleDocumentTypes
+          perl -e 'alarm 180; exec @ARGV' /Applications/URDF2DT.app/Contents/MacOS/URDF2DT --self-test "$PWD/self-test.json" || code=$?
+          cat self-test.json || true; tail -40 "$TMPDIR/urdf2dt.log" || true
+          exit ${code:-0}
+      - name: Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./URDF2DT-linux-x64.deb xvfb
+          timeout 180 xvfb-run -a -s '-screen 0 1280x800x24' urdf2dt --self-test "$PWD/self-test.json" || code=$?
+          cat self-test.json || true
+          sudo apt-get remove -y urdf2dt
+          test ! -e /opt/urdf2dt/URDF2DT
+          exit ${code:-0}
+
+  publish:
+    name: Publish the release
+    needs: [build, install]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd files && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --latest \
+            --title "URDF2DT ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/${GITHUB_REF_NAME}.md"

@@ -1,17 +1,15 @@
-"""Build the portable app for this computer: web UI, PyInstaller folder, zip and SHA256SUMS in dist/.
+"""Build the app for this computer: the screens, then the PyInstaller folder dist/URDF2DT/ (and URDF2DT.app on a Mac).
 
     python urdf2dt-desktop/portable/build_portable.py            (from the repository root)
-    python urdf2dt-desktop/portable/build_portable.py --skip-web  (the web UI is already built)
+    python urdf2dt-desktop/portable/build_portable.py --skip-web  (the screens are already built)
 
-Needs Node.js with npm (for the web build) and PyInstaller in the Python that runs this script
-(locked in requirements/py312-full.lock.txt). Writes dist/URDF2DT/ (the folder), dist/URDF2DT-<version>-<platform>.zip
-and dist/SHA256SUMS (one line for the zip, in the format `sha256sum -c` reads).
+Needs Node.js with npm (for the screens) and PyInstaller in the Python that runs this script
+(locked in requirements/py312-full.lock.txt). make_installers.py turns the folder into setup files.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import platform
 import shutil
 import subprocess
@@ -77,27 +75,14 @@ def zip_folder(folder: Path, archive: Path) -> None:
                 zf.write(path, arcname=f"{APP}/{path.relative_to(folder).as_posix()}")
 
 
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build the URDF2DT portable app")
+    parser = argparse.ArgumentParser(description="Build the URDF2DT app folder")
     parser.add_argument("--skip-web", action="store_true", help="do not run the web build")
     args = parser.parse_args()
 
     if not args.skip_web:
         build_web()
-    folder = build_folder()
-    archive = DIST / f"{APP}-{app_version()}-{platform_tag()}.zip"
-    zip_folder(folder, archive)
-    (DIST / "SHA256SUMS").write_text(f"{sha256(archive)}  {archive.name}\n", encoding="utf-8", newline="\n")
-    print(f"zip: {archive} ({archive.stat().st_size} bytes)")
-    print(f"sha256: {sha256(archive)}")
+    print(f"folder: {build_folder()}")
     return 0
 
 

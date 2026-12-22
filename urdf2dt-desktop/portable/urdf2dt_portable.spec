@@ -1,11 +1,16 @@
 # PyInstaller spec for the portable app (folder build), plan phase 6. Run by build_portable.py from the repository root.
-# The launcher starts the API and shows the built web UI in a Qt window (app_window.py). Matplotlib stays in: PDF reports use it.
+# The launcher runs the engine and shows the screens in a Qt window (app_window.py). Matplotlib stays in: PDF reports use it.
 import sys
 from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
 ROOT = Path(SPECPATH).resolve().parents[1]  # noqa: F821  (SPECPATH is the spec's folder, portable/)
 sys.path.insert(0, str(Path(SPECPATH)))  # noqa: F821
 from splash_image import draw_icon, draw_splash  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "urdf2dt-core"))
+from urdf2dt.version import APP_VERSION  # noqa: E402
 
 # The bootloader shows this the moment the exe starts; launcher.py updates its text and closes it.
 # PyInstaller has no splash on macOS, so it is left out there.
@@ -15,20 +20,21 @@ ICON = draw_icon(Path(workpath) / "urdf2dt.ico")  # noqa: F821  (exe icon, and t
 a = Analysis(  # noqa: F821
     [str(ROOT / "urdf2dt-desktop" / "portable" / "launcher.py")],
     pathex=[str(ROOT / "urdf2dt-core"), str(ROOT / "urdf2dt-api"), str(Path(SPECPATH))],  # noqa: F821
-    binaries=[],
+    binaries=collect_dynamic_libs("mujoco"),
     datas=[
         (str(ROOT / "urdf2dt-web" / "dist"), "web"),
-        (str(ROOT / "robots" / "ur5" / "ur5_serial.urdf"), "robots/ur5"),
+        (str(ROOT / "robots" / "ur5" / "ur5_upstream.urdf"), "robots/ur5"),
+        (str(ROOT / "robots" / "ur5" / "LICENSE.upstream"), "robots/ur5"),
+        (str(ROOT / "robots" / "ur5" / "meshes"), "robots/ur5/meshes"),
+        (str(ROOT / "LICENSE"), "."),
+        (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
+        *collect_data_files("collada"),
+        *collect_data_files("trimesh"),
         (str(ICON), "."),
     ],
-    hiddenimports=[
-        "uvicorn.logging",
-        "uvicorn.loops.auto",
-        "uvicorn.protocols.http.auto",
-        "uvicorn.protocols.websockets.auto",
-        "uvicorn.lifespan.on",
-    ],
-    excludes=["tkinter", "PyQt5", "PyQt6", "IPython", "jupyter", "pyvista", "pyvistaqt", "vtk", "vtkmodules"],
+    hiddenimports=["app_bridge", "app_window", "xacro"],
+    # casadi (234 MB) is for the research tools and uvicorn for development; the app uses neither.
+    excludes=["casadi", "uvicorn", "tkinter", "PyQt5", "PyQt6", "IPython", "jupyter", "pyvista", "pyvistaqt", "vtk", "vtkmodules"],
     noarchive=False,
 )
 # PyInstaller's Qt hooks pull in most of Qt (3D, Charts, QML, Quick3D...). The window needs only the web
@@ -44,7 +50,7 @@ def _wanted(dest: str) -> bool:
     name = path.rsplit("/", 1)[-1]
     if not path.startswith("PySide6/"):
         return True
-    # No TLS in Qt: the window only talks to 127.0.0.1, and Qt's OpenSSL plugin made PyInstaller take
+    # No TLS in Qt: the window never uses the network, and Qt's OpenSSL plugin made PyInstaller take
     # libssl/libcrypto from whatever is on PATH (Git's copy), which broke Python's _ssl at start-up.
     if path.startswith(("PySide6/qml/", "PySide6/plugins/qmltooling/", "PySide6/plugins/tls/")):
         return False
@@ -103,3 +109,18 @@ coll = COLLECT(  # noqa: F821
     upx=False,
     name="URDF2DT",
 )
+if sys.platform == "darwin":
+    app = BUNDLE(  # noqa: F821
+        coll,
+        name="URDF2DT.app",
+        icon=str(draw_icon(Path(workpath) / "urdf2dt.png")),  # noqa: F821  (PyInstaller converts it to .icns)
+        bundle_identifier="io.github.abdelrahman-288.urdf2dt",
+        version=APP_VERSION,
+        info_plist={
+            "NSHighResolutionCapable": True,
+            "CFBundleDocumentTypes": [{
+                "CFBundleTypeName": "Robot description", "CFBundleTypeRole": "Viewer",
+                "LSHandlerRank": "Alternate", "CFBundleTypeExtensions": ["urdf", "xacro"],
+            }],
+        },
+    )

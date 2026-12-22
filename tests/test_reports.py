@@ -57,7 +57,7 @@ def test_content_records_inputs_versions_and_results(robot):
                       "Jacobian and manipulability", "Dynamics at this pose", "Validation"]
     html = render_html(content, GENERATED)
     assert "URDF content SHA-256" in html and "Degrees of freedom" in html
-    assert "numpy" in html and "Python" in html and "1.0.0-dev" in html
+    assert "numpy" in html and "Python" in html and "1.0.0" in html
     tool = robot.fk(Q)
     assert f"{tool[0, 3]:.4f}" in html  # tool x, four decimals (the default)
     dh = next(t for s in content.sections for t in s.tables if t.title == "Standard DH table")

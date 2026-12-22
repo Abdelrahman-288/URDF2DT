@@ -2,15 +2,18 @@
 
 URDF2DT reads a robot description (URDF) and gives you the numbers an engineer needs for a
 serial robot arm: the standard Denavit–Hartenberg (DH) table, forward and inverse kinematics,
-the Jacobian and singularity measures, the workspace, and the dynamics at a pose. It runs on
-your computer, offline. Every result shows its unit and the precision you chose, and every
+the Jacobian and singularity measures, the workspace and the dynamics. It also checks collisions,
+plans and plays motions, and simulates the arm. It is a desktop app and works offline. Every result shows its unit and the precision you chose, and every
 report records the inputs, versions and results it was made from.
 
 ![The workspace screen with the UR5 sample](docs/design/screens/02-workspace.png)
 
-**Version 1.0 covers robot arms** (serial chains, including trees with a serial arm inside).
-Mobile robots, drones, simulation and collision are on the roadmap, not in this release. See
-[CHANGELOG.md](CHANGELOG.md) for what is in 1.0 and [docs/REBUILD_PLAN.md](docs/REBUILD_PLAN.md) for the plan.
+## Download
+
+**[Download URDF2DT for Windows, macOS or Linux](https://abdelrahman-288.github.io/URDF2DT/)**
+
+The setup files are not code-signed, so Windows and macOS warn the first time; the page shows what to click.
+See [CHANGELOG.md](CHANGELOG.md) for what is in this version.
 
 ## Install from source
 
@@ -46,8 +49,6 @@ python3.12 -m venv .venv312
 (cd urdf2dt-web && npm ci && npm run build)
 ```
 
-macOS and Linux are not tested for 1.0 yet; see [BUILD.md](urdf2dt-desktop/BUILD.md).
-
 The lock file pins every package the tests and the app use. It is large because it also holds
 the research and notebook tools (Qt, VTK, Jupyter), and that is most of the install time. A lighter
 environment is not yet made for 1.0.
@@ -66,27 +67,24 @@ macOS and Linux:
 .venv312/bin/python urdf2dt-desktop/portable/launcher.py
 ```
 
-The launcher starts the local API on `127.0.0.1:8765` (another free port if that one is busy),
-serves the web interface that you built above, and shows it in the URDF2DT desktop window (Qt).
-Close the window to stop the app; `--browser` opens your web browser instead. Nothing leaves your computer.
+The app opens in its own window. It starts no server and opens no network port. Close the window to stop it.
 
-## Open the UR5 sample
+## First steps
 
-1. On **Start**, choose **Open the sample arm**. The Universal Robots UR5 is loaded with its
-   six joints.
-2. **Model › Workspace** shows the robot, its DH frames and the joint sliders. Drag a slider or
-   press **Random pose**; **Undo** and **Redo** (Ctrl+Z and Ctrl+Shift+Z) go back and forward.
-3. **Model › Kinematics** gives the tool pose, the Jacobian and inverse kinematics to a target.
-4. **Model › Dynamics** computes gravity, the mass matrix and the inverse and forward dynamics.
-   The sample file has no inertia data, so its mass matrix is zero and forward dynamics says so.
-5. **Verify › Analysis** shows manipulability at the pose and a sampled workspace.
-6. **Share › Reports** writes an HTML or PDF report of the pose into a SQLite project file.
-
-To open a robot with several ends (for example `robots/ur5/ur5_upstream.urdf`), type its path
-on **Start**. The app then lists the ends and asks which one is the tip; `tool0` is the usual
-choice for the UR5.
-
-![Choosing the tip of a URDF with several ends](docs/design/screens/14-open-tip-choice.png)
+1. On **Start**, choose **Open the sample arm** (a Universal Robots UR5), or **Browse** for your own `.urdf` or
+   `.xacro` file. A file with small faults is not refused: the app lists the repairs it would make and asks.
+2. **Model › Workspace**: drag the joint sliders, or press **Move tool** and drag the tool in the 3D view.
+   The checks panel warns about joint limits, singular poses, and parts that touch each other or the floor.
+   A robot with several ends has a **Tip link** menu.
+3. **Model › Kinematics**: inverse kinematics to a position and an orientation.
+4. **Model › Dynamics**: gravity, mass matrix, inverse and forward dynamics. If the file has no masses, the app
+   can estimate them from the shapes; every result then says "estimated".
+5. **Simulate › Motion**: save poses in the Workspace, then plan, play and plot the motion between them.
+   **Simulate › Simulation** lets the arm fall, or hold a pose. **Simulate › Vehicles** has simple drone,
+   underwater, wheeled and legged models (experimental).
+6. **Verify › Analysis**: manipulability and the reachable workspace.
+7. **Share**: reports (HTML, PDF), projects with review notes, projects from the old 0.4 app, and export to CSV,
+   MATLAB, Python, MuJoCo and URDF.
 
 **Settings** (top right) sets the decimal places, degrees or radians, and the light or dark theme.
 
@@ -122,35 +120,33 @@ with ProjectStore("my_reports.sqlite") as store:
     report_id = save_report(store, robot, "pdf", pdf)
 ```
 
-The API for the web interface is FastAPI; its endpoints are in `urdf2dt-api/urdf2dt_api/app.py`.
-
 ## Projects from version 0.4 (Qt)
 
 Projects saved by the 0.4 (Qt) application are folders with `project.json`, or ZIP files of such
-folders. Read them into a SQLite project with `urdf2dt.storage.legacy.import_legacy_project`
-(see the upgrade note in [CHANGELOG.md](CHANGELOG.md)). The old files are not changed.
+folders. Open **Share › Projects › Import** and choose one. The old files are not changed.
 
 ## Tests
 
 ```powershell
 .\.venv312\Scripts\python.exe -m pytest -q -m "not benchmark"      # the fast suite
 .\.venv312\Scripts\python.exe -m pytest -q -m benchmark -s         # timings and the long checks
-cd urdf2dt-web; npm test; cd ..                                     # the web interface
+cd urdf2dt-web; npm test; cd ..                                     # the screens
 ```
 
 ## Documents
 
 - [CHANGELOG.md](CHANGELOG.md): what changed in 1.0.0, and the upgrade note for 0.4 projects.
-- [urdf2dt-desktop/BUILD.md](urdf2dt-desktop/BUILD.md): building the Windows portable app, and the
-  untested macOS and Linux steps.
+- [urdf2dt-desktop/BUILD.md](urdf2dt-desktop/BUILD.md): building the app and the setup files.
+- [docs/pinocchio_comparison.md](docs/pinocchio_comparison.md): every robot compared with Pinocchio.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): the licences of the engines and packages we ship.
 - [docs/PROGRESS.md](docs/PROGRESS.md): the build log, with test counts.
 - [LICENSE](LICENSE): this project's licence.
 
 ## Limits of 1.0
 
-- Robot arms only. Trees are reduced to their serial chain for the DH model.
-- No simulation, collision or mission screens yet (the menu shows them as "after 1.0").
-- Windows is the tested platform. macOS and Linux steps are written but not run.
-- The app is not code-signed, and there are no installers beyond the portable zip.
-- The UR5 sample file has no inertia data; use a robot with `<inertial>` data for dynamics.
+- The DH model, inverse kinematics and dynamics are for one arm at a time: from the base to the chosen tip.
+- Collision checks use the convex hull of each part, so a part with a hollow can be reported as touching too early.
+- The simulation has joint limits but no contact with the floor or between links.
+- Vehicle models are textbook models, not compared with real vehicles.
+- The setup files are not code-signed.
+- The UR5 sample's inertias come from its public description, not from measurements.

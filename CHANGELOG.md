@@ -1,24 +1,47 @@
 # Changelog
 
 
-## Unreleased: fixes from testing every robot
+## 1.0.0 (22 December 2026)
+
+The first release of the rebuilt URDF2DT.
+
+### A real desktop app
+
+- The app runs in its own window with no local server and no network port. The browser mode and the API page are gone.
+- Setup files for Windows (Start menu, `.urdf` double-click, uninstaller), macOS and Linux, each installed and tested
+  on a clean computer by GitHub. They are not code-signed.
+
+### New
+
+- Drag the tool in the 3D view; the joints follow. Inverse kinematics takes an orientation as well as a position.
+- Checks at every pose: joint limits, singular poses, parts near each other or the floor.
+- Motion between saved poses with plots, playback, torque, collision check and a way round collisions.
+- Simulation over time (falling or holding a pose), and a balance check for a standing robot.
+- Vehicles (experimental): drone, underwater, wheeled and legged textbook models.
+- Projects with review notes; projects from the 0.4 app can be imported; export to CSV, MATLAB, Python, MuJoCo, URDF.
+- Linked (mimic) joints move together and count as one, so two-finger grippers now open.
+- `.xacro` files open directly. Faulty files get a list of repairs to accept instead of a refusal.
+- Masses can be estimated from the shapes when the file has none; the results are marked "estimated".
+- Mesh `scale` is used: 54 robot files drew their parts at the wrong size before.
+- Every robot under `robots/` compared with Pinocchio: [docs/pinocchio_comparison.md](docs/pinocchio_comparison.md).
+
+### Fixed while testing every robot
 
 - Robots with fingers, sensors or several arms open at once, at the end of the arm (tool0,
   flange, end effector); a Tip link menu in the Workspace switches to another end.
 - Joint sliders follow the mouse smoothly; one drag is one Undo step.
 - IK Solve was blocked by the browser when the target had more than two decimals; fixed.
 - Axes a rounding residue from parallel (Kinova, Schunk LWA4P, AL5D, PhantomX) open with a
-  warning instead of being refused. 283 of the 310 files under robots/ now pass every feature
-  (scripts/check_all_robots.py); the other 27 are grippers with coupled joints, mobile bases with
-  no moving joint, or broken files, and say why.
+  warning instead of being refused. scripts/check_all_robots.py runs every feature on the 315 files
+  under robots/; the 12 that do not open have no moving joint, no robot in them, or a missing part.
 - Forward dynamics on a file without mass data names the links that lack it and keeps the other
   results.
 - After an update the window never shows the old screens from its cache.
 
-## 1.0.0 (not yet tagged)
+### The rebuild
 
-The first release of the rebuilt URDF2DT, for robot arms. The rebuild replaces the 0.4 Qt
-application with a Python core, a local API and a web interface. Versions before 1.0 are not
+The rebuild replaces the 0.4 Qt
+application with a Python core and new screens. Versions before 1.0 are not
 listed here; the build log is in `docs/PROGRESS.md`.
 
 ### Added
@@ -45,10 +68,6 @@ listed here; the build log is in `docs/PROGRESS.md`.
   Settings (decimal places, degrees or radians, theme), a command palette (Ctrl K) and keyboard shortcuts.
   Auto-save with recovery after a crash.
 - **Tip choice.** A URDF with several ends asks which one is the tip (for example `robots/ur5/ur5_upstream.urdf`).
-- **Portable Windows app** (`urdf2dt-desktop/portable/`): a desktop window (Qt WebEngine) over the local
-  API, with a loading screen, the app icon, a Browse button with the Open dialog, and Save dialogs for
-  reports. Built with PyInstaller 6.22.3 (locked). The build script writes a zip and `SHA256SUMS`.
-  See `urdf2dt-desktop/BUILD.md`.
 
 ### Changed
 
@@ -57,16 +76,7 @@ listed here; the build log is in `docs/PROGRESS.md`.
 - The floor grid lies under the robot in the workspace and analysis views.
 - Undo and redo cover joint values, the IK target and the settings.
 
-### Known limits in 1.0
-
-- Robot arms only. Mobile robots, drones, underwater and legged robots, missions, simulation with
-  collision, and the team and web features are not in 1.0.
-- Windows is the tested platform. macOS and Linux steps are written in `urdf2dt-desktop/BUILD.md`
-  but have not been run.
-- The desktop shell (Tauri) is not built; it waits for the Rust toolchain.
-- Installers and code signing are not done. The portable zip is unsigned.
-- The UR5 sample's inertias are cylinder-model estimates from thesis tables, not measurements. Use measured
-  inertial data for real dynamics.
+The limits of 1.0 are listed in [README.md](README.md#limits-of-10).
 
 ### Upgrade note: projects from 0.4 (Qt)
 

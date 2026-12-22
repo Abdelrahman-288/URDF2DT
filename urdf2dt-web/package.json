@@ -1,9 +1,9 @@
 {
   "name": "urdf2dt-web",
-  "version": "1.0.0-dev",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "URDF2DT browser UI (Vite, TypeScript, three.js). Talks to urdf2dt-api on 127.0.0.1.",
+  "description": "The screens of the URDF2DT desktop app (Vite, TypeScript, three.js).",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build",

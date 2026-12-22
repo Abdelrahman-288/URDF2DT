@@ -129,6 +129,17 @@ SELF_TEST = """
     document.querySelector('[data-action="open-sample"]').click();
     await wait("the 3D view", () => /meshes/.test(document.querySelector('[data-role="viewport-status"]')?.textContent ?? ""));
     await wait("the DH table", () => document.querySelectorAll('[data-role="dh"] tbody tr').length === 6);
+    const post = async (path, body) => {
+      const reply = await fetch("/api" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (Number(reply.headers.get("X-Status") ?? reply.status) >= 300) throw new Error(path + ": " + (await reply.text()).slice(0, 300));
+      return reply;
+    };
+    const zero = [0, 0, 0, 0, 0, 0], bent = [0.5, -1, 1, 0, 0.5, 0];
+    const checks = await (await post("/robots/r1/check", { q: bent, floor_m: 0 })).json();
+    if (!checks.geometry_links && !Array.isArray(checks.contacts)) throw new Error("no collision check");
+    await post("/robots/r1/motion", { poses: [zero, bent] });
+    await post("/robots/r1/simulate", { q: bent, seconds: 0.2 });
+    await post("/robots/r1/reports", { format: "pdf", project: PROJECT });
     window.selfTest = "ok";
   } catch (error) { window.selfTest = String(error); }
 })();
@@ -163,7 +174,7 @@ def run_window(engine: Any, icon: Path | None, on_shown: Callable[[], None], rob
 
 
 def _self_test(app: QApplication, window: Window, loaded: bool, out: Path) -> None:
-    window.page.runJavaScript(SELF_TEST)
+    window.page.runJavaScript(SELF_TEST.replace("PROJECT", json.dumps(str(out.with_suffix(".sqlite")))))
     timer = QTimer(window)
 
     def check(value: object) -> None:

@@ -43,7 +43,7 @@ from urdf2dt.geometry_read import Visual, read_visuals
 
 ROOT = Path(os.environ.get("URDF2DT_ROOT") or Path(__file__).resolve().parents[2])  # the desktop sidecar sets URDF2DT_ROOT
 VERSION = APP_VERSION
-SAMPLES = {"ur5": {"name": "Industrial arm (UR5)", "path": "robots/ur5/ur5_serial.urdf"}}
+SAMPLES = {"ur5": {"name": "Industrial arm (UR5)", "path": "robots/ur5/ur5_upstream.urdf"}}
 MAX_WORKSPACE_SAMPLES = 100_000
 MAX_WORKSPACE_POINTS = 20_000
 

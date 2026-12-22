@@ -20,7 +20,7 @@ Grow URDF2DT from a Standard-DH frame editor into a cross-platform robot analysi
 | --- | --- | --- |
 | Scope | Full analysis and simulation tool | Confirmed by owner. |
 | Platforms | Windows, macOS, Linux | Confirmed by owner. |
-| UI | Web front end (browser) in a local Python server; Tauri desktop shell for offline use | One UI runs on every OS; the same code can be hosted online later. Qt would also run cross-platform but needs a separate packaging path per OS. |
+| UI | A desktop app: one window (Qt) that shows the screens and runs the engine in the same process. No server, no port, no browser mode, no website version (decided 21 Dec 2026) | It behaves like any installed program on Windows, macOS and Linux. |
 | Core language | Python 3.12 | Matches the existing validated kernel and tests. |
 | Robot model | A general kinematic tree (serial chains, branches, several robots in one scene); DH is one view of a serial chain inside it | Legged robots, two-arm robots and arms on vehicles are trees. The current `SerialURDFParser` only accepts one chain. |
 | DH conventions | Standard DH, Modified DH (Craig) and product of exponentials, with conversion between them | Textbooks and robot makers use all three. |
@@ -37,7 +37,7 @@ Grow URDF2DT from a Standard-DH frame editor into a cross-platform robot analysi
 | --- | --- |
 | Look of the app | Night Blue, as in the mockup screens (dark blue-grey, blue accent, Inter and JetBrains Mono) |
 | Team database in 1.0 | None. 1.0 is fully offline with local SQLite; sign-in, sync, emails and the team server come in a later release. Their screens stay in the mockup as the target |
-| Desktop app | Tauri window around the web UI. The Python server ships as a sidecar program (built with PyInstaller) that Tauri starts and stops. Adds Rust to the build; it is installed only with the owner's OK |
+| Desktop app | Qt window with everything in one process (replaced the Tauri plan on 21 Dec 2026) |
 | Who builds | The owner alone, full-time |
 | Qt | Dropped. The current Qt app stays available as legacy version 0.4 until 1.0 ships |
 
@@ -48,7 +48,7 @@ Defaults chosen for the smaller gaps (change any of them before phase 0 starts):
 | Licence | MIT for the app; each engine's licence checked before bundling (MuJoCo Apache-2.0, Pinocchio BSD-2, hpp-fcl BSD-3) |
 | Repository | One GitHub repository with the folders in section 3; real account name still to be given |
 | Sample robots in 1.0 | Only the industrial arm (1.0 is arms only); the other five arrive with the features that use them |
-| Website | After 1.0 has users (4f.8); for 1.0, the README and GitHub Releases are the download page |
+| Website | Only a download page (GitHub Pages) that links to the newest GitHub release |
 | Emails | With the team server, after 1.0 |
 | Language | English only in 1.0 |
 | Usage data | None collected; crash reports only if the user sends them |
@@ -82,7 +82,7 @@ urdf2dt-core/      pure Python, no UI imports
   reports/         reproducible report generation
   storage/         SQLite schema and migrations
 urdf2dt-api/       FastAPI service exposing core to the UI
-urdf2dt-web/       browser UI (TypeScript, three.js viewport)
+urdf2dt-web/       the app's screens (TypeScript, three.js viewport)
 urdf2dt-desktop/   optional shell that opens the web UI offline
 tests/             unit, reference-robot regression, UI smoke tests
 ```
@@ -161,7 +161,7 @@ Mockup screens: Motion planning, Trajectory editor, Studies, Sensors, and the Im
 These thirteen features extend the tool into validation against real robots, more vehicle types, outside integration and team review. Phase 7 is new: it comes after the first release, so the core tool can ship first.
 
 **Phase 7: Integration and outreach (after first release)**
-- ROS 2 bridge, controller plugins, and the hosted web demo.
+- ROS 2 bridge, and controller plugins.
 
 | # | Feature | What it does | Phase | Builds on |
 | --- | --- | --- | --- | --- |
@@ -177,9 +177,8 @@ These thirteen features extend the tool into validation against real robots, mor
 | 15 | Controller plugins | Users add their own controllers in Python (or compiled C++) by implementing one `compute(state, target, dt)` method. Plugins run in a separate process with a time budget; a missed deadline stops the run and is reported. | 4 for the interface, 7 for C++ | Simulation |
 | 16 | Comments and review | Comments attached to a model version or parameter, a reviewer, and approve or request changes. Approvals are recorded in the audit log. | 6 | Accounts, team database |
 | 17 | Version history | Every saved model is a version. Compare any two versions parameter by parameter, see which checks were re-run, and restore an old one. | 1 for storage, 6 for the UI | Storage (models stored immutably with a hash) |
-| 18 | Hosted web demo | A read-only public page with sample robots: move joints, see the DH table and tool pose. No sign-in, nothing saved. Links to the paper, source and full app. | 7 | Web UI, core library compiled or served for the browser |
 
-Mockup screens: Validation (Real-data comparison, Calibration, Uncertainty, Benchmarks), Mission, Environment, Simulation (now with Wheeled and Legged), Integrate (ROS 2 and controllers, Python scripting), Review and history, and the Web demo. The main navigation gains Validation and Integrate.
+Mockup screens: Validation (Real-data comparison, Calibration, Uncertainty, Benchmarks), Mission, Environment, Simulation (now with Wheeled and Legged), Integrate (ROS 2 and controllers, Python scripting), Review and history. The main navigation gains Validation and Integrate.
 
 ## 4c. Changes from the review
 
@@ -236,7 +235,7 @@ Mockup screens: three new rows with these 14 pages. The header gains a notificat
 
 ## 4e. Website, emails, database and sample robots
 
-**Note (20 Dec 2026):** per 4f.8, the website, emails and team database tables are off the roadmap until 1.0 has users. A README and GitHub Releases page serve as the download page for 1.0.
+**Note (22 Dec 2026):** the only website is the download page on GitHub Pages; emails and team database tables stay off the roadmap until 1.0 has users.
 
 **Website** (static site, built from the repo on each release):
 - Home page: what the app does, the six sample robots, download button for the visitor's system, link to the source code, latest releases.
