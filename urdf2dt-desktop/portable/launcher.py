@@ -12,10 +12,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-try:  # the loading screen the bootloader shows (Windows and Linux builds); absent when run from source
-    import pyi_splash  # type: ignore[import-not-found]
-except ImportError:
-    pyi_splash = None
+pyi_splash = None
+if "_PYI_SPLASH_IPC" in os.environ:  # the loading screen the bootloader shows (Windows and Linux builds only)
+    import pyi_splash  # type: ignore[import-not-found,no-redef]
 
 
 def splash(text: str | None) -> None:
