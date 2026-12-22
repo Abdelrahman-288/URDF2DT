@@ -22,7 +22,8 @@ The first release of the rebuilt URDF2DT.
 - Linked (mimic) joints move together and count as one, so two-finger grippers now open.
 - `.xacro` files open directly. Faulty files get a list of repairs to accept instead of a refusal.
 - Masses can be estimated from the shapes when the file has none; the results are marked "estimated".
-- Mesh `scale` is used: 54 robot files drew their parts at the wrong size before.
+- Mesh `scale` is used: 54 robot files drew their parts at the wrong size before. Z-up `.dae` parts are no longer
+  drawn tipped over by 90°.
 - Every robot under `robots/` compared with Pinocchio: [docs/pinocchio_comparison.md](docs/pinocchio_comparison.md).
 
 ### Fixed while testing every robot

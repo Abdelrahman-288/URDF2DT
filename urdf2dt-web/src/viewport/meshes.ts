@@ -9,6 +9,8 @@ import { simplifyGeometry } from "./simplify";
  */
 export function parseTextMesh(format: "obj" | "dae", text: string, material: THREE.Material): { object: THREE.Object3D; simplified: boolean } {
   const object = format === "obj" ? new OBJLoader().parse(text) : new ColladaLoader().parse(text, "").scene;
+  // The COLLADA loader tips Z-up files over to three's Y-up. A robot file places the part as it was drawn.
+  object.rotation.set(0, 0, 0);
   let simplified = false;
   object.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
