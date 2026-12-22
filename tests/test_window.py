@@ -19,7 +19,7 @@ def test_browse_drag_solve_and_save_in_the_real_window(tmp_path):
     done = subprocess.run([sys.executable, str(ROOT / "tests/window_driver.py"), str(robot), str(tmp_path)],
                           capture_output=True, text=True, encoding="utf-8", timeout=240, env=env)
     lines = [line for line in done.stdout.splitlines() if line.startswith("SEEN ")]
-    assert lines, (done.stdout + done.stderr)[:3000]
+    assert lines, "\n".join(t for t in (done.stdout + done.stderr).splitlines() if "texture" not in t and "pixmap" not in t)[-3000:]
     seen = json.loads(lines[0][5:])
     assert seen["tip"] == "end_effector_frame"  # Browse opened the file the dialog returned, at the arm's end
     assert seen["dragged"][0] != seen["dragged"][1] and seen["undone"] == seen["dragged"][0]

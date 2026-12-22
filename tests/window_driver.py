@@ -40,7 +40,8 @@ class Driver:
         self.window = app_window.Window(create_app(ROOT / "urdf2dt-web" / "dist"), storage=f"urdf2dt-test-{work.name}")
         # A real window, but outside the screen: Qt's "offscreen" platform cannot draw WebGL reliably.
         self.window.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.window.move(-6000, 100)
+        if sys.platform != "linux":  # there the test has a virtual screen, and an unseen window stops drawing
+            self.window.move(-6000, 100)
         self.window.show()
         self.window.start()
 
