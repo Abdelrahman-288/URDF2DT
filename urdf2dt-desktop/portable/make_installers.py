@@ -50,7 +50,7 @@ if [ "$1" = remove ] && [ -e /etc/apparmor.d/urdf2dt ]; then
   rm -f /etc/apparmor.d/urdf2dt
 fi
 """
-DEPENDS = ("libc6, libegl1, libgl1, libopengl0, libnss3, libxcb-cursor0, libxkbcommon-x11-0, libxcomposite1, libxdamage1, "
+DEPENDS = ("libc6, libstdc++6, libgcc-s1, libexpat1, libegl1, libgl1, libopengl0, libnss3, libxcb-cursor0, libxkbcommon-x11-0, libxcomposite1, libxdamage1, "
            "libxrandr2, libxtst6, libxkbfile1, libgbm1, libdrm2, libwayland-client0, "
            "libwayland-server0, libwayland-cursor0, libwayland-egl1, libasound2t64 | libasound2, shared-mime-info, desktop-file-utils")
 DESKTOP = f"""[Desktop Entry]

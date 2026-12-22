@@ -71,6 +71,10 @@ a.binaries = [  # noqa: F821
     if dest.lower().startswith(("libssl", "libcrypto")) and (_python_dlls / dest).is_file() else (dest, src, kind)
     for dest, src, kind in a.binaries  # noqa: F821
 ]
+if sys.platform == "linux":
+    # The user's graphics driver needs the system's own, newer copies of these; an older bundled one stops the window.
+    SYSTEM_LIBS = ("libstdc++.so", "libgcc_s.so", "libgbm.so", "libdrm.so", "libwayland-", "libexpat.so")
+    a.binaries = [entry for entry in a.binaries if not Path(entry[0]).name.startswith(SYSTEM_LIBS)]  # noqa: F821
 a.datas = [entry for entry in a.datas if _wanted(entry[0])]  # noqa: F821
 pyz = PYZ(a.pure)  # noqa: F821
 splash_parts = []
