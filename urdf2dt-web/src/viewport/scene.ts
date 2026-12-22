@@ -8,6 +8,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import type { FramesResponse, Visual } from "../lib/api";
 import { floorGrid } from "./grid";
+import { appFetch } from "../lib/transport";
 
 export interface Viewport {
   setFrames(frames: FramesResponse, showDh: boolean): void;
@@ -141,7 +142,7 @@ export function createViewport(container: HTMLElement): Viewport {
         origin.add(new THREE.Mesh(new THREE.SphereGeometry(visual.size_m[0], 24, 16), material));
       } else if (visual.kind === "mesh" && visual.url) {
         meshes++;
-        const response = await fetch(meshUrl(visual.url));
+        const response = await appFetch(meshUrl(visual.url));
         if (response.ok && (visual.format === "obj" || visual.format === "dae")) {
           // Loaded on first use, so the OBJ and COLLADA loaders stay out of the main bundle.
           const { parseTextMesh } = await import("./meshes");

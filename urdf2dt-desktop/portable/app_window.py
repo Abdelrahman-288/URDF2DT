@@ -1,64 +1,88 @@
-"""The desktop window: the local web UI in a Qt web view, like a normal program (no browser, no console).
+"""The desktop window. The screens and the robot engine both run inside this process (see app_bridge.py).
 
-Closing the window ends the app. Downloads (reports) are saved through a normal Save dialog, and the
-Start screen's Browse button asks for a URDF through the normal Open dialog: the page calls
-``prompt(PICK_URDF)``, which this window answers with the chosen path (an empty answer is a cancel).
+Closing the window ends the app. Reports are saved through a normal Save dialog, and Browse asks for a
+file through the normal Open dialog: the page calls ``prompt(PICK_URDF)``, which this window answers with
+the chosen path (an empty answer is a cancel).
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
+from urllib.parse import quote
 
-PICK_URDF = "urdf2dt:pick-urdf"  # the same text is in urdf2dt-web/src/views/start.ts
+from PySide6.QtCore import QEvent, QObject, QStandardPaths, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QIcon
+from PySide6.QtWebEngineCore import (
+    QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile, QWebEngineScript, QWebEngineSettings)
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
+
+from app_bridge import HOME, SCHEME, AppScheme, register_scheme
+
+# The same texts are in urdf2dt-web/src/lib/native.ts.
+PICK_URDF = "urdf2dt:pick-urdf"
+PICK_PROJECT = "urdf2dt:pick-project"
+FILTERS = {PICK_URDF: "Robot description (*.urdf *.xacro *.xml);;All files (*)",
+           PICK_PROJECT: "URDF2DT project (project.json *.zip *.urdf2dt *.sqlite);;All files (*)"}
 
 
-def make_page_class(pick: Callable[[], str]):
-    """A web page whose prompt(PICK_URDF) returns ``pick()``; other prompts behave as usual."""
-    from PySide6.QtWebEngineCore import QWebEnginePage
+class Page(QWebEnginePage):
+    """Shows only the app's own screens; web links open in the normal browser."""
 
-    class Page(QWebEnginePage):
-        def javaScriptPrompt(self, origin, message, default):  # noqa: N802  (Qt's name)
-            if message == PICK_URDF:
-                return True, pick()
-            return super().javaScriptPrompt(origin, message, default)
+    def __init__(self, profile: QWebEngineProfile, pick: Callable[[str], str], parent: QObject | None = None):
+        super().__init__(profile, parent)
+        self._pick = pick
 
-    return Page
+    def javaScriptPrompt(self, origin, message, default):  # noqa: N802  (Qt's name)
+        if message in FILTERS:
+            return True, self._pick(message)
+        return super().javaScriptPrompt(origin, message, default)
+
+    def acceptNavigationRequest(self, url, kind, is_main_frame):  # noqa: N802  (Qt's name)
+        if url.scheme() in (SCHEME.decode(), "about", "data", "blob") or not is_main_frame:
+            return True
+        if url.scheme() == "https" and kind == QWebEnginePage.NavigationType.NavigationTypeLinkClicked:
+            QDesktopServices.openUrl(url)
+        return False
 
 
-def run_window(url: str, icon: Path | None, on_shown: Callable[[], None]) -> int:
-    from PySide6.QtCore import QUrl
-    from PySide6.QtGui import QIcon
-    from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEngineProfile
-    from PySide6.QtWebEngineWidgets import QWebEngineView
-    from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
+def native(path: str) -> str:
+    return path.replace("/", "\\") if path and sys.platform == "win32" else path
 
-    app = QApplication.instance() or QApplication([])
-    app.setApplicationName("URDF2DT")
-    window = QMainWindow()
-    window.setWindowTitle("URDF2DT")
-    if icon is not None and icon.is_file():
-        window.setWindowIcon(QIcon(str(icon)))
-        app.setWindowIcon(QIcon(str(icon)))
-    window.setMinimumSize(1024, 700)
-    window.resize(1440, 900)
-    window.setStyleSheet("QMainWindow { background: #0d1117; }")  # no white flash before the page paints
 
-    QWebEngineProfile.defaultProfile().clearHttpCache()  # after an update, never show the old screens
-    view = QWebEngineView(window)
+class Window(QMainWindow):
+    def __init__(self, engine: Any, icon: Path | None = None, storage: str = "urdf2dt"):
+        super().__init__()
+        self.setWindowTitle("URDF2DT")
+        if icon is not None and icon.is_file():
+            self.setWindowIcon(QIcon(str(icon)))
+        self.setMinimumSize(1024, 700)
+        self.resize(1440, 900)
+        self.setStyleSheet("QMainWindow { background: #0d1117; }")  # no white flash before the page paints
+        # A named profile keeps recent robots, settings and crash recovery between runs (the default one forgets).
+        self.profile = QWebEngineProfile(storage, self)
+        self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.NoCache)
+        self.scheme = AppScheme(engine, self)
+        self.profile.installUrlSchemeHandler(SCHEME, self.scheme)
+        self.profile.downloadRequested.connect(self.save)
+        self.view = QWebEngineView(self)
+        self.page = Page(self.profile, self.pick, self.view)
+        self.page.setBackgroundColor("#0d1117")
+        self.page.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
+        self.view.setPage(self.page)
+        self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)  # no Back / Reload / View source
+        self.setCentralWidget(self.view)
 
-    def pick_urdf() -> str:
-        path, _ = QFileDialog.getOpenFileName(window, "Open a robot", "", "Robot description (*.urdf *.xml);;All files (*)")
-        return path.replace("/", "\\") if path and sys.platform == "win32" else path
+    def pick(self, what: str) -> str:
+        path, _ = QFileDialog.getOpenFileName(self, "Open", "", FILTERS[what])
+        return native(path)
 
-    view.setPage(make_page_class(pick_urdf)(view))
-    view.page().setBackgroundColor("#0d1117")
-    window.setCentralWidget(view)
-
-    def save(download: QWebEngineDownloadRequest) -> None:
-        suggested = str(Path(download.downloadDirectory()) / download.downloadFileName())
-        target, _ = QFileDialog.getSaveFileName(window, "Save", suggested)
+    def save(self, download: QWebEngineDownloadRequest) -> None:
+        folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+        target, _ = QFileDialog.getSaveFileName(self, "Save", str(Path(folder) / download.downloadFileName()))
         if not target:
             download.cancel()
             return
@@ -66,17 +90,88 @@ def run_window(url: str, icon: Path | None, on_shown: Callable[[], None]) -> int
         download.setDownloadFileName(Path(target).name)
         download.accept()
 
-    view.page().profile().downloadRequested.connect(save)
+    def open_robot(self, path: str) -> None:
+        """Open a robot file in the running window (double-clicked file, or dropped on the app)."""
+        self.page.runJavaScript(f"location.hash = '#/start?open=' + encodeURIComponent({json.dumps(native(path))})")
 
+    def start(self, robot: str | None = None) -> None:
+        self.view.load(QUrl(HOME + (f"#/start?open={quote(native(robot), safe='')}" if robot else "")))
+
+    def closeEvent(self, event) -> None:  # noqa: N802  (Qt's name)
+        self.view.setPage(None)  # the page must go before its profile, or Qt warns and may crash on exit
+        self.page.deleteLater()
+        super().closeEvent(event)
+
+
+class FileOpenFilter(QObject):
+    """macOS sends a double-clicked file as an event instead of a command-line argument."""
+
+    def __init__(self, window: Window):
+        super().__init__(window)
+        self._window = window
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802  (Qt's name)
+        if event.type() == QEvent.Type.FileOpen and event.file():
+            self._window.open_robot(event.file())
+            return True
+        return super().eventFilter(watched, event)
+
+
+# Opens the sample arm through the screens, and reports what a person would see.
+SELF_TEST = """
+(async () => {
+  const wait = async (what, test) => {
+    for (let i = 0; i < 300; i++) { if (test()) return; await new Promise((r) => setTimeout(r, 100)); }
+    throw new Error("timed out waiting for " + what);
+  };
+  try {
+    await wait("the start screen", () => document.querySelector('[data-action="open-sample"]'));
+    document.querySelector('[data-action="open-sample"]').click();
+    await wait("the 3D view", () => /meshes/.test(document.querySelector('[data-role="viewport-status"]')?.textContent ?? ""));
+    await wait("the DH table", () => document.querySelectorAll('[data-role="dh"] tbody tr').length === 6);
+    window.selfTest = "ok";
+  } catch (error) { window.selfTest = String(error); }
+})();
+"""
+
+
+def run_window(engine: Any, icon: Path | None, on_shown: Callable[[], None], robot: str | None = None,
+               self_test: Path | None = None) -> int:
+    register_scheme()
+    app = QApplication.instance() or QApplication(sys.argv[:1])
+    app.setApplicationName("URDF2DT")
+    if icon is not None and icon.is_file():
+        app.setWindowIcon(QIcon(str(icon)))
+    window = Window(engine, icon, storage="urdf2dt" if self_test is None else "urdf2dt-self-test")
+    opener = FileOpenFilter(window)
+    app.installEventFilter(opener)
     shown = False
 
-    def loaded(_ok: bool) -> None:
+    def loaded(ok: bool) -> None:
         nonlocal shown
-        if not shown:  # show the window once the first page is painted, then drop the loading screen
-            shown = True
-            window.showMaximized()
-            on_shown()
+        if shown:
+            return
+        shown = True  # show the window once the first page is painted, then drop the loading screen
+        window.showMaximized()
+        on_shown()
+        if self_test is not None:
+            _self_test(app, window, ok, self_test)
 
-    view.loadFinished.connect(loaded)
-    view.load(QUrl(url))
+    window.view.loadFinished.connect(loaded)
+    window.start(robot)
     return app.exec()
+
+
+def _self_test(app: QApplication, window: Window, loaded: bool, out: Path) -> None:
+    window.page.runJavaScript(SELF_TEST)
+    timer = QTimer(window)
+
+    def check(value: object) -> None:
+        if value:
+            timer.stop()
+            out.write_text(json.dumps({"loaded": loaded, "result": value}), encoding="utf-8")
+            app.exit(0 if loaded and value == "ok" else 1)
+
+    world = QWebEngineScript.ScriptWorldId.MainWorld.value
+    timer.timeout.connect(lambda: window.page.runJavaScript("window.selfTest ?? ''", world, check))
+    timer.start(300)

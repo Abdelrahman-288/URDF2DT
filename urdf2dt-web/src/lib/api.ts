@@ -87,7 +87,7 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     try {
       response = await fetcher(`${base}${path}`, init);
     } catch {
-      throw new ApiError(0, "unreachable", "The urdf2dt API is not running. Start it with the dev script or python -m urdf2dt_api.");
+      throw new ApiError(0, "unreachable", "The robot engine did not answer. Close URDF2DT and open it again.");
     }
     const data = (await response.json().catch(() => ({}))) as { error?: { code: string; message: string; issues?: Array<{ code: string; message: string }>; leaves?: string[] } };
     if (!response.ok) {

@@ -4,6 +4,7 @@ import { Command, DEFAULT_SHORTCUTS, shortcutOf } from "./lib/commands";
 import { loadSettings, saveSettings } from "./lib/settings";
 import { MENU, parseRoute, Route, ROUTES, routeHash } from "./lib/routes";
 import { markClean, pendingRecovery, writeAutosave } from "./lib/recovery";
+import { appFetch } from "./lib/transport";
 import { esc } from "./ui/dom";
 import { openPalette } from "./ui/palette";
 import { homePose, Session } from "./state/session";
@@ -33,7 +34,7 @@ export function startApp(root: HTMLElement): void {
   const session = new Session();
   session.setSettings(loadSettings(window.localStorage));
   document.documentElement.dataset.theme = session.settings.theme;
-  const api = makeApi((input, init) => fetch(input, init));
+  const api = makeApi(appFetch);
 
   // One row: four group menus with dropdowns. The pages of the current group form a tab bar below.
   const chevron = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg>`;

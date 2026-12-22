@@ -54,7 +54,7 @@ def draw_splash(path: Path) -> Path:
     draw.text((WIDTH / 2, 174), "Robot kinematics, dynamics and simulation", font=body, fill=MUTED, anchor="mm")
     draw.rounded_rectangle((40, 236, WIDTH - 40, 239), radius=2, fill=TRACK)
     draw.text((40, HEIGHT - 22), f"Version {APP_VERSION}", font=mono, fill=MUTED, anchor="lm")
-    draw.text((WIDTH - 40, HEIGHT - 22), "Local only · 127.0.0.1", font=mono, fill=MUTED, anchor="rm")
+    draw.text((WIDTH - 40, HEIGHT - 22), "Works offline", font=mono, fill=MUTED, anchor="rm")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path)

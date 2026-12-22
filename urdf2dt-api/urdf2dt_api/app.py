@@ -157,8 +157,8 @@ def _checked(values: list[float] | None, dof: int, name: str) -> list[float]:
 
 
 def create_app(web_dist: Path | None = None) -> FastAPI:
-    """The API, and the built web UI at / when ``web_dist`` holds an index.html (the desktop shell uses this)."""
-    app = FastAPI(title="URDF2DT API", version=VERSION)
+    """The robot engine, and the built screens at / when ``web_dist`` holds an index.html (the desktop window uses this)."""
+    app = FastAPI(title="URDF2DT API", version=VERSION, docs_url=None, redoc_url=None, openapi_url=None)
     robots: dict[str, Robot] = {}
     visuals: dict[str, tuple[Visual, ...]] = {}
     ids = itertools.count(1)

@@ -16,7 +16,7 @@ export function errorText(error: unknown): { title: string; body: string } {
   if (error instanceof ApiError) {
     const issues = error.issues.map((i) => `<li><code>${esc(i.code)}</code> ${esc(i.message)}</li>`).join("");
     return {
-      title: error.code === "unreachable" ? "The API is not running" : `Request failed (${error.status})`,
+      title: error.code === "unreachable" ? "The robot engine is not running" : `Request failed (${error.status})`,
       body: `${esc(error.message)}${issues ? `<ul class="issues">${issues}</ul>` : ""}`,
     };
   }

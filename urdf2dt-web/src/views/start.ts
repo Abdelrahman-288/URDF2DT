@@ -1,11 +1,9 @@
 import { esc, button, stateBlock } from "../ui/dom";
 import { addRecent, keepExisting, readRecent, RecentItem, writeRecent } from "../lib/recent";
 import { ApiError } from "../lib/api";
+import { IN_APP, pickFile } from "../lib/native";
 import { errorState, Mount } from "./context";
 
-/** True inside the URDF2DT desktop window (Qt WebEngine), which can show a native Open dialog. */
-const IN_APP = typeof navigator !== "undefined" && navigator.userAgent.includes("QtWebEngine");
-const PICK_URDF = "urdf2dt:pick-urdf"; // answered by urdf2dt-desktop/portable/app_window.py
 
 /** The tip picker for a URDF with several leaves. The default is tool0 (the usual arm flange) when it is a leaf. */
 function tipChoice(path: string, leaves: readonly string[]): string {
@@ -123,7 +121,7 @@ export const mountStart: Mount = (root, ctx) => {
       });
     } else if (target.dataset.action === "browse") {
       // The desktop window answers this prompt with a path from the Open dialog ("" when cancelled).
-      const picked = window.prompt(PICK_URDF);
+      const picked = pickFile("urdf");
       if (picked) void open(() => ctx.api.openPath(picked), picked);
     } else if (target.dataset.action === "retry") {
       void paint();
@@ -146,5 +144,7 @@ export const mountStart: Mount = (root, ctx) => {
     void open(() => ctx.api.openPath(path), path);
   });
 
-  void paint();
+  // A robot file given to the app (double-clicked, or on the command line) arrives as #/start?open=<path>.
+  const given = new URLSearchParams(location.hash.split("?")[1] ?? "").get("open");
+  void paint().then(() => { if (given) void open(() => ctx.api.openPath(given), given); });
 };

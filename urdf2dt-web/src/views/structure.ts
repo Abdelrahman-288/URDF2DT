@@ -45,7 +45,7 @@ export const mountStructure: Mount = (root, ctx) => {
     body.innerHTML = `
       <div class="grid-2">
         <section class="card"><h2>Roots</h2><p class="mono">${tree.roots.map(esc).join(", ") || "—"}</p>
-          <h2>Links (${tree.links.length})</h2><p class="muted small">Links on the chain are marked. Count from the API, one function.</p><ul class="link-list">${links}</ul></section>
+          <h2>Links (${tree.links.length})</h2><p class="muted small">Links on the chain are marked.</p><ul class="link-list">${links}</ul></section>
         <section class="card"><h2>Inertia and import</h2>
           ${robot!.inertia_issues.length === 0 ? "<p>No inertia issues.</p>" : `<ul class="issues">${robot!.inertia_issues.map((i) => `<li><code>${esc(i.code)}</code> ${esc(i.message)}</li>`).join("")}</ul>`}
           ${robot!.warnings.length === 0 ? "<p>No import warnings.</p>" : `<h3>Import warnings (${robot!.warnings.length})</h3><ul class="issues">${robot!.warnings.map((w) => `<li><code>${esc(w.code)}</code> ${esc(w.message)}</li>`).join("")}</ul>`}
