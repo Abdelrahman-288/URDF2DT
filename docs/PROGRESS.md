@@ -301,3 +301,17 @@ Built by Haiku, one topic per commit, on `preserve/app-build-2026-11-15`. Not pu
 - Rust and Tauri: not installed (owner approval still needed; not attempted).
 - Version string stays `1.0.0-dev` until the tag.
 - UR5 sample had no inertia data (dynamics were zero). Resolved in phase 3 follow-up: the sample now carries the thesis inertials (estimates, not measured).
+
+## 1.0.0 (22 December 2026)
+
+- Desktop only: the browser mode, the local server and the API page are gone. The screens talk to the engine inside the process.
+- New: linked joints, xacro, repairs, mass estimates, collision and limit checks, tool dragging, motion and planning,
+  simulation, balance, vehicle models, projects with notes, import of 0.4 projects, exports.
+- Bugs found by looking and by testing on clean computers: Z-up `.dae` parts were drawn tipped over; mesh `scale` was ignored;
+  the UR5 took its shapes from another robot's folder; an application-wide event filter crashed the window on Linux.
+- All robots (`scripts/check_all_robots.py`): 303 of 315 files pass every feature. The other 12 have no moving joint (8),
+  no robot in them (2), a link with two parents (1) or an undefined xacro macro (1).
+- Pinocchio: 294 of 294 robots agree (`docs/pinocchio_comparison.md`).
+- Setup files are built, installed and self-tested by `.github/workflows/release.yml`. The download page is `site/`,
+  published from the `gh-pages` branch.
+- Not done: code signing (a yearly cost, needs the owner's identity), a Mac version for Intel chips (no MuJoCo build).
