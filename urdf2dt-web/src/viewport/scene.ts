@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import type { FramesResponse, Visual } from "../lib/api";
 import { floorGrid } from "./grid";
@@ -13,13 +14,17 @@ import { appFetch } from "../lib/transport";
 export interface Viewport {
   setFrames(frames: FramesResponse, showDh: boolean): void;
   setVisuals(visuals: Visual[], meshUrl: (url: string) => string): Promise<{ meshes: number; simplified: number }>;
+  /** Show a handle on the tool: ``move`` along the base axes, ``turn`` about the tool's own axes, null hides it. */
+  setDrag(mode: "move" | "turn" | null, onDrag: (target: number[][], first: boolean) => void): void;
+  /** Draw these links in the warning colour. */
+  setWarnings(links: ReadonlySet<string>): void;
   /** Frame the robot's bounding box in view (also bound to F in the workspace). */
   fitView(): void;
   resize(): void;
   dispose(): void;
 }
 
-const COLORS = { link: 0x8b949e, segment: 0xe6edf3 };
+const COLORS = { link: 0x8b949e, warning: 0xf85149, segment: 0xe6edf3 };
 
 function setMatrix(object: THREE.Object3D, rows: number[][]): void {
   object.matrixAutoUpdate = false;
@@ -57,6 +62,59 @@ export function createViewport(container: HTMLElement): Viewport {
 
   const loader = new STLLoader();
   const material = new THREE.MeshStandardMaterial({ color: COLORS.link, metalness: 0.15, roughness: 0.6 });
+
+  const warningMaterial = new THREE.MeshStandardMaterial({ color: COLORS.warning, metalness: 0.15, roughness: 0.6 });
+
+  // The tool handle. It sits in the robot group, so its position and rotation are base-frame values.
+  const handle = new THREE.Object3D();
+  robot.add(handle);
+  const transform = new TransformControls(camera, renderer.domElement);
+  transform.setSpace("local");
+  transform.setSize(0.8);
+  scene.add(transform.getHelper());
+  let dragMode: "move" | "turn" | null = null;
+  let dragging = false;
+  let firstMove = false;
+  let onDragged: (target: number[][], first: boolean) => void = () => undefined;
+  let tool: number[][] | null = null;
+  function placeHandle(): void {
+    if (!tool || dragging) return;
+    const matrix = new THREE.Matrix4().set(...(tool.flat() as Parameters<THREE.Matrix4["set"]>));
+    handle.position.setFromMatrixPosition(matrix);
+    if (dragMode === "turn") handle.quaternion.setFromRotationMatrix(matrix);
+    else handle.quaternion.identity();
+  }
+  transform.addEventListener("dragging-changed", (event) => {
+    dragging = Boolean(event.value);
+    firstMove = dragging;
+    controls.enabled = !dragging;
+    if (!dragging) placeHandle(); // back onto the tool, when the target was out of reach
+  });
+  transform.addEventListener("objectChange", () => {
+    if (!dragging || !tool) return;
+    handle.updateMatrix();
+    const e = handle.matrix.elements;
+    const target = [0, 1, 2].map((r) => [...(dragMode === "turn" ? [e[r], e[r + 4], e[r + 8]] : tool![r].slice(0, 3)), e[r + 12]]);
+    onDragged([...target, [0, 0, 0, 1]], firstMove);
+    firstMove = false;
+  });
+  function setDrag(mode: "move" | "turn" | null, onDrag: typeof onDragged): void {
+    dragMode = mode;
+    onDragged = onDrag;
+    if (!mode) {
+      transform.detach();
+      return;
+    }
+    transform.setMode(mode === "move" ? "translate" : "rotate");
+    placeHandle();
+    transform.attach(handle);
+  }
+
+  function setWarnings(links: ReadonlySet<string>): void {
+    for (const [name, object] of linkObjects) {
+      object.traverse((node) => { if (node instanceof THREE.Mesh) node.material = links.has(name) ? warningMaterial : material; });
+    }
+  }
 
   function resize(): void {
     const { clientWidth, clientHeight } = container;
@@ -106,6 +164,9 @@ export function createViewport(container: HTMLElement): Viewport {
       frameGroup.add(axes);
       linkMatrices.set(link.name, link.matrix);
     }
+    for (const link of frames.others) linkMatrices.set(link.name, link.matrix);
+    tool = frames.links[frames.links.length - 1]?.matrix ?? null;
+    placeHandle();
     for (const [name, object] of linkObjects) {
       const matrix = linkMatrices.get(name);
       if (matrix) setMatrix(object, matrix);
@@ -117,7 +178,7 @@ export function createViewport(container: HTMLElement): Viewport {
     linkObjects.clear();
     let meshes = 0;
     let simplified = 0;
-    for (const visual of visuals) {
+    await Promise.all(visuals.map(async (visual) => {
       if (!linkObjects.has(visual.link)) {
         const group = new THREE.Group();
         linkObjects.set(visual.link, group);
@@ -142,6 +203,7 @@ export function createViewport(container: HTMLElement): Viewport {
         origin.add(new THREE.Mesh(new THREE.SphereGeometry(visual.size_m[0], 24, 16), material));
       } else if (visual.kind === "mesh" && visual.url) {
         meshes++;
+        origin.scale.set(...((visual.scale ?? [1, 1, 1]) as [number, number, number]));
         const response = await appFetch(meshUrl(visual.url));
         if (response.ok && (visual.format === "obj" || visual.format === "dae")) {
           // Loaded on first use, so the OBJ and COLLADA loaders stay out of the main bundle.
@@ -155,7 +217,7 @@ export function createViewport(container: HTMLElement): Viewport {
           origin.add(new THREE.Mesh(geometry, material));
         }
       }
-    }
+    }));
     return { meshes, simplified };
   }
 
@@ -183,9 +245,11 @@ export function createViewport(container: HTMLElement): Viewport {
     renderer.setAnimationLoop(null);
     clear(frameGroup);
     clear(linkGroup);
+    transform.detach();
+    transform.dispose();
     controls.dispose();
     renderer.dispose();
   }
 
-  return { setFrames, setVisuals, fitView, resize, dispose };
+  return { setFrames, setVisuals, setDrag, setWarnings, fitView, resize, dispose };
 }

@@ -1,7 +1,7 @@
 import { ApiError } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import { button, esc, matrixTable, parseList, stateBlock } from "../ui/dom";
-import { errorState, linkCountLine, Mount, needRobot } from "./context";
+import { errorState, linkCountLine, Mount, needRobot, reopen } from "./context";
 
 /** Dynamics: gravity, Coriolis, mass matrix, and inverse or forward dynamics for given velocities and torques. */
 export const mountDynamics: Mount = (root, ctx) => {
@@ -19,7 +19,7 @@ export const mountDynamics: Mount = (root, ctx) => {
     <div class="page">
       <header class="page-head">
         <h1>Dynamics</h1>
-        <p class="muted">${linkCountLine(robot)} · SI: kg m², N m, rad/s², m/s²</p>
+        <p class="muted">${linkCountLine(robot)} · SI: kg m², N m, rad/s², m/s² · counts the links of the chain, not parts on other branches</p>
       </header>
       ${missing.length >= robot.dof ? stateBlock({
         kind: "warning",
@@ -29,6 +29,9 @@ export const mountDynamics: Mount = (root, ctx) => {
         // A few massless links are usually frames such as tool0 or a flange: a note, not an alarm.
         ? `<p class="notice">Treated as massless (no &lt;inertial&gt;): ${esc(missing.map((i) => i.message.match(/'([^']+)'/)?.[1] ?? i.message).join(", "))}.</p>`
         : ""}
+      ${robot.mass_estimated ? `<p class="notice"><strong>Some masses are estimates.</strong> The file gives none for these links, so they were guessed from the shapes as solid parts of one density. A real part can easily weigh half or twice as much. Structure lists each one.
+        ${button("Use only the file's masses", 'data-action="estimate-off"', "ghost")}</p>`
+        : missing.length > 0 && robot.source_path ? `<p>${button("Estimate the missing masses from the shapes", 'data-action="estimate-on"')}</p>` : ""}
       ${others.length > 0 ? `<p class="notice">${others.length} inertia note${others.length === 1 ? "" : "s"}: ${esc(others.map((i) => i.message).join(" "))}</p>` : ""}
       <section class="card">
         <form class="dyn-form" data-form="dyn">
@@ -41,6 +44,18 @@ export const mountDynamics: Mount = (root, ctx) => {
       </section>
       <div class="grid-2" data-role="results" aria-live="polite">${stateBlock({ kind: "empty", title: "No results yet", body: "Press Compute." })}</div>
     </div>`;
+
+  root.addEventListener("click", (event) => {
+    const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
+    if (action !== "estimate-on" && action !== "estimate-off") return;
+    const on = action === "estimate-on";
+    reopen(ctx, robot, { estimate_mass: on })
+      .then(() => {
+        if (on && !ctx.session.robot?.mass_estimated) ctx.notify("These links have no shape either, so there is nothing to estimate from.", "error");
+        ctx.go("dynamics");
+      })
+      .catch((error: unknown) => ctx.notify(error instanceof Error ? error.message : "Could not reopen the robot.", "error"));
+  });
 
   async function compute(form: HTMLFormElement): Promise<void> {
     const out = root.querySelector<HTMLElement>('[data-role="results"]')!;

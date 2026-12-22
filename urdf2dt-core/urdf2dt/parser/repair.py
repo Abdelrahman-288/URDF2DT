@@ -14,7 +14,8 @@ from xml.etree.ElementTree import Element, ParseError, SubElement, tostring
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
-from urdf2dt.parser.urdf_input import URDFInput, URDFIssue
+from urdf2dt.parser.urdf_input import URDFInput, URDFInputError, URDFIssue
+from urdf2dt.parser.xacro_expand import expand_xacro
 
 _UNKNOWN_PREFIX = re.compile(rb"<(/?)([A-Za-z_][\w.-]*):([\w.-]+)")
 
@@ -42,6 +43,12 @@ def repair_urdf(source: str | Path | URDFInput) -> tuple[URDFInput, tuple[URDFIs
     except (DefusedXmlException, ValueError):
         return snapshot, ()
 
+    if any("xacro" in str(e.tag) for e in root) and snapshot.source_path:
+        try:
+            root = _parse(expand_xacro(snapshot.source_path).content)
+            note("expanded the xacro parts that were left in the file.")
+        except URDFInputError:
+            pass  # reported as unexpanded, or left out below
     for element in [e for e in root if isinstance(e.tag, str) and e.tag.startswith("{")]:
         root.remove(element)
         note(f"left out <{element.tag.split('}')[-1]}>, which is not part of URDF.")
@@ -57,8 +64,14 @@ def repair_urdf(source: str | Path | URDFInput) -> tuple[URDFInput, tuple[URDFIs
                 note(f"left out the second {tag} named '{name}'.", name)
             seen.setdefault(name, element)
     links = {e.get("name", "") for e in root.findall("link")}
+    fixed = {e.get("name", "") for e in root.findall("joint") if e.get("type") == "fixed"}
     for joint in root.findall("joint"):
         _repair_joint(joint, note)
+        mimic = joint.find("mimic")
+        if mimic is not None and mimic.get("joint") in fixed and not (_number(mimic.get("offset", "0")) or 0.0):
+            joint.remove(mimic)
+            joint.set("type", "fixed")
+            note(f"joint '{joint.get('name')}' follows '{mimic.get('joint')}', which cannot move, so it is fixed too.", joint.get("name", ""))
         for end in ("parent", "child"):
             reference = joint.find(end)
             link = "" if reference is None else reference.get("link", "")

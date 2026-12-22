@@ -65,12 +65,13 @@ export class Session {
     this.emit();
   }
 
-  /** Set joint values (SI). A value identical to the current pose is not recorded. */
-  setPose(q: number[]): void {
+  /** Set joint values (SI). A value identical to the current pose is not recorded. ``continuing`` as in setJoint. */
+  setPose(q: number[], continuing = false): void {
     if (!this.robot) return;
     if (q.length !== this.robot.dof) throw new RangeError(`pose needs ${this.robot.dof} values`);
     if (q.every((v, i) => v === this.q[i])) return;
-    this.edits.push({ ...this.edits.value, q: q.slice() });
+    if (continuing) this.edits.replaceCurrent({ ...this.edits.value, q: q.slice() });
+    else this.edits.push({ ...this.edits.value, q: q.slice() });
     this.emit();
   }
 
@@ -78,16 +79,10 @@ export class Session {
   setJoint(index: number, value: number, continuing = false): void {
     const next = this.q.slice();
     next[index] = value;
-    if (!continuing) {
-      this.setPose(next);
-      return;
-    }
-    if (!this.robot || next.every((v, i) => v === this.q[i])) return;
-    this.edits.replaceCurrent({ ...this.edits.value, q: next });
-    this.emit();
+    this.setPose(next, continuing);
   }
 
-  /** The IK target position in metres, or null to follow the current tool position. */
+  /** The IK target (x, y, z in metres; roll, pitch, yaw in radians), or null to follow the current tool position. */
   setTarget(target: number[] | null): void {
     if (!this.robot) return;
     const same = target === null ? this.target === null

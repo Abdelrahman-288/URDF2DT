@@ -25,6 +25,13 @@ from app_bridge import register_scheme  # noqa: E402
 from urdf2dt_api.app import create_app  # noqa: E402
 
 
+def pause(ms: int) -> None:
+    """Let the window run. (QTest.qWait keeps Python's lock, which starves the engine's threads.)"""
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+
+
 class Driver:
     def __init__(self, work: Path):
         register_scheme()
@@ -51,7 +58,7 @@ class Driver:
             value = self.js(code)
             if value:
                 return value
-            QTest.qWait(80)
+            pause(80)
         raise SystemExit(f"timed out waiting for {what}; the screen says: {self.js('document.body.innerText.slice(0, 1500)')}")
 
     def point(self, selector: str, fraction: float = 0.5) -> QPoint:
@@ -70,14 +77,14 @@ class Driver:
     def drag(self, start: QPoint, end: QPoint, steps: int = 12) -> None:
         left = Qt.MouseButton.LeftButton
         QTest.mouseMove(self.surface, start)
-        QTest.qWait(60)
+        pause(60)
         QTest.mousePress(self.surface, left, Qt.KeyboardModifier.NoModifier, start)
         for i in range(1, steps + 1):
             at = QPointF(start + (end - start) * (i / steps))
             # QTest.mouseMove reports no pressed button, which the page reads as "not dragging".
             QApplication.sendEvent(self.surface, QMouseEvent(QEvent.Type.MouseMove, at, self.surface.mapToGlobal(at),
                                                              Qt.MouseButton.NoButton, left, Qt.KeyboardModifier.NoModifier))
-            QTest.qWait(25)
+            pause(25)
         QTest.mouseRelease(self.surface, left, Qt.KeyboardModifier.NoModifier, end)
 
     def answer_dialog(self, path: str) -> None:
@@ -102,6 +109,7 @@ def main() -> None:
     joint = "Number(document.querySelector('input[data-joint=\"0\"]').value)"
 
     d.wait("the start screen", "!!document.querySelector('[data-action=\"browse\"]')")
+    d.js("(localStorage.clear(), true)")  # the test profile outlives the test
     d.answer_dialog(robot)
     d.click('[data-action="browse"]')
     d.wait("the robot", "/meshes/.test(document.querySelector('[data-role=\"viewport-status\"]')?.textContent ?? '')")
@@ -115,6 +123,28 @@ def main() -> None:
     d.click('[data-action="undo"]')
     d.wait("undo", f"{joint} === {before}")
     seen["undone"] = d.js(joint)
+
+    d.click('[data-action="save-pose"]')
+    d.js("(document.querySelector('[data-action=\"random\"]').click(), document.querySelector('[data-action=\"save-pose\"]').click(), true)")
+    seen["checks"] = d.wait("the checks", "document.querySelector('[data-role=\"checks\"]')?.textContent")
+
+    d.go("motion")
+    d.wait("two saved poses", "document.querySelectorAll('.pose-list li').length === 2")
+    d.click('[data-form="motion"] button[type="submit"]')
+    d.wait("the motion", "document.querySelectorAll('.chart').length >= 3")
+    d.click('[data-action="play"]')
+    d.wait("playback", "document.querySelector('[data-role=\"clock\"]').textContent > '0.10 s'")
+    seen["motion"] = d.js("document.querySelector('[data-role=\"summary\"]').textContent")
+
+    d.js(f"(localStorage.setItem('urdf2dt.library', {json.dumps(str(work / 'library.sqlite'))}), true)")
+    d.go("projects")
+    d.wait("a missing library", "document.querySelector('[data-role=\"error\"] p')?.textContent")
+    d.click('[data-form="save"] button[type="submit"]')
+    d.wait("the saved project", "document.querySelectorAll('.project').length === 1")
+    d.js("(document.querySelector('[data-form=\"note\"] [name=\"body\"]').value = 'Check joint 4', true)")
+    d.js("(document.querySelector('.project details').open = true)")
+    d.click('[data-form="note"] button[type="submit"]')
+    seen["note"] = d.wait("the note", "document.querySelector('.notes p')?.textContent")
 
     d.go("kinematics")
     d.wait("the prefilled target", "document.querySelector('[data-form=\"ik\"] [name=\"z\"]')?.value")
@@ -131,7 +161,7 @@ def main() -> None:
     d.click("a[download]")
     end = time.monotonic() + 15
     while not saved.is_file() and time.monotonic() < end:
-        QTest.qWait(100)
+        pause(100)
     seen["saved_bytes"] = saved.stat().st_size if saved.is_file() else 0
 
     seen["recent"] = d.js("(localStorage.length)")

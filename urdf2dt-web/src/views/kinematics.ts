@@ -1,4 +1,5 @@
-import { formatAngle, formatNumber } from "../lib/format";
+import { angleFromUnit, formatAngle, formatNumber } from "../lib/format";
+import { poseMatrix } from "../lib/pose";
 import { button, esc, matrixTable, stateBlock, table } from "../ui/dom";
 import { errorState, linkCountLine, Mount, needRobot } from "./context";
 
@@ -12,7 +13,7 @@ export const mountKinematics: Mount = (root, ctx) => {
   const s = () => ctx.session.settings;
   const angle = (v: number) => formatAngle(v, s().angleUnit, s().precision);
   const unitLabel = () => s().angleUnit;
-  let prismatic: boolean[] = [];
+  const prismatic = (robot.joint_types ?? []).map((t) => t === "prismatic");
   let disposed = false;
 
   root.innerHTML = `
@@ -28,12 +29,15 @@ export const mountKinematics: Mount = (root, ctx) => {
         </section>
         <section class="card" aria-labelledby="ik-h">
           <h2 id="ik-h">Inverse kinematics</h2>
-          <p class="muted small">Target position in metres. The orientation is held at the current pose.</p>
+          <p class="muted small">Where the tool should be: position in metres, and its turn about the base x, y and z axes in ${unitLabel()}.</p>
           <form class="ik-form" data-form="ik">
             <label>x <input class="mono" name="x" type="number" step="any" /></label>
             <label>y <input class="mono" name="y" type="number" step="any" /></label>
             <label>z <input class="mono" name="z" type="number" step="any" /></label>
-            <label class="check"><input type="checkbox" name="position_only" /> position only</label>
+            <label>roll <input class="mono" name="roll" type="number" step="any" /></label>
+            <label>pitch <input class="mono" name="pitch" type="number" step="any" /></label>
+            <label>yaw <input class="mono" name="yaw" type="number" step="any" /></label>
+            <label class="check"><input type="checkbox" name="position_only" ${robot.dof < 6 ? "checked" : ""} /> any orientation</label>
             ${button("Solve", 'type="submit"', "primary")}
           </form>
           <div data-role="ik" aria-live="polite"></div>
@@ -59,7 +63,7 @@ export const mountKinematics: Mount = (root, ctx) => {
         </dl>
         <h3>Pose matrix (m, base frame)</h3>
         ${matrixTable(fk.matrix, (v) => formatNumber(v, s().precision))}`;
-      setTargetFields(ctx.session.target ?? fk.position_m);
+      setTargetFields(ctx.session.target ?? [...fk.position_m, ...fk.rpy_rad]);
     } catch (error) {
       box.innerHTML = errorState(error, "Try again");
     }
@@ -79,33 +83,31 @@ export const mountKinematics: Mount = (root, ctx) => {
   // The fields show the chosen precision. The full value is kept, and used unless the text was edited.
   let fieldFull: number[] = [];
   let fieldShown: string[] = [];
-  function setTargetFields(position: number[]): void {
+  const FIELDS = ["x", "y", "z", "roll", "pitch", "yaw"] as const;
+  function setTargetFields(target: number[]): void {
     const form = root.querySelector<HTMLFormElement>('[data-form="ik"]');
     if (!form) return;
-    fieldFull = position.slice();
-    fieldShown = position.map((v) => formatNumber(v, s().precision));
-    (["x", "y", "z"] as const).forEach((name, i) => {
+    fieldFull = target.slice();
+    fieldShown = target.map((v, i) => (i < 3 ? formatNumber(v, s().precision) : angle(v)));
+    FIELDS.forEach((name, i) => {
       const input = form.elements.namedItem(name) as HTMLInputElement;
       if (document.activeElement !== input) input.value = fieldShown[i];
     });
   }
   function readTarget(form: HTMLFormElement): number[] {
-    return (["x", "y", "z"] as const).map((name, i) => {
+    return FIELDS.map((name, i) => {
       const text = (form.elements.namedItem(name) as HTMLInputElement).value;
-      return text === fieldShown[i] ? fieldFull[i] : Number(text);
+      if (text === fieldShown[i]) return fieldFull[i];
+      if (text.trim() === "") return NaN;
+      return i < 3 ? Number(text) : angleFromUnit(Number(text), s().angleUnit);
     });
   }
 
-  async function solve(position: number[], positionOnly: boolean): Promise<void> {
+  async function solve(target: number[], positionOnly: boolean): Promise<void> {
     const out = root.querySelector<HTMLElement>('[data-role="ik"]')!;
     out.innerHTML = stateBlock({ kind: "loading", title: "Solving" });
     try {
-      const fk = await ctx.api.fk(robot!.id, ctx.session.q);
-      const matrix = fk.matrix.map((row) => row.slice());
-      matrix[0][3] = position[0];
-      matrix[1][3] = position[1];
-      matrix[2][3] = position[2];
-      const result = await ctx.api.ik(robot!.id, matrix, ctx.session.q, positionOnly);
+      const result = await ctx.api.ik(robot!.id, poseMatrix(target), ctx.session.q, positionOnly);
       if (disposed) return;
       if (!result.success) {
         out.innerHTML = stateBlock({
@@ -142,7 +144,7 @@ export const mountKinematics: Mount = (root, ctx) => {
     const form = event.target as HTMLFormElement;
     const values = readTarget(form);
     if (values.some((v) => !Number.isFinite(v))) {
-      ctx.notify("Enter x, y and z in metres.", "error");
+      ctx.notify("Fill in all six numbers: x, y, z, roll, pitch and yaw.", "error");
       return;
     }
     ctx.session.setTarget(values);
@@ -155,9 +157,6 @@ export const mountKinematics: Mount = (root, ctx) => {
   });
   void paintFk();
   void paintJacobian();
-  ctx.api.dh(robot.id, s().precision)
-    .then((dh) => { prismatic = dh.rows.map((r) => r.joint_type === "prismatic"); })
-    .catch(() => { prismatic = []; });
 
   return () => {
     disposed = true;

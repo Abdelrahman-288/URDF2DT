@@ -1,4 +1,4 @@
-import type { Api, RobotInfo } from "../lib/api";
+import type { Api, OpenOptions, RobotInfo } from "../lib/api";
 import { ApiError } from "../lib/api";
 import type { Route } from "../lib/routes";
 import type { Session } from "../state/session";
@@ -11,7 +11,7 @@ export interface Ctx {
   notify(message: string, kind?: "ok" | "error"): void;
 }
 
-/** The message a user can act on: the API's own text for API errors, a plain line otherwise. */
+/** The message a user can act on: the engine's own text for its errors, a plain line otherwise. */
 export function errorText(error: unknown): { title: string; body: string } {
   if (error instanceof ApiError) {
     const issues = error.issues.map((i) => `<li><code>${esc(i.code)}</code> ${esc(i.message)}</li>`).join("");
@@ -42,3 +42,13 @@ export function linkCountLine(info: RobotInfo): string {
 }
 
 export type Mount = (root: HTMLElement, ctx: Ctx) => void | (() => void);
+
+/** Open the same file again with other options, keeping the pose when it still fits. */
+export async function reopen(ctx: Ctx, robot: RobotInfo, changes: OpenOptions): Promise<void> {
+  const q = ctx.session.q;
+  const info = await ctx.api.openPath(robot.source_path!, {
+    tip: robot.tip_link, repair: robot.warnings.some((w) => w.code === "repaired"), estimate_mass: robot.mass_estimated, ...changes,
+  });
+  const same = info.joint_names.join() === robot.joint_names.join();
+  ctx.session.open(same ? { ...info, q } : info);
+}

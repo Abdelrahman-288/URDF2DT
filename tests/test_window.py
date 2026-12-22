@@ -23,6 +23,7 @@ def test_browse_drag_solve_and_save_in_the_real_window(tmp_path):
     seen = json.loads(lines[0][5:])
     assert seen["tip"] == "end_effector_frame"  # Browse opened the file the dialog returned, at the arm's end
     assert seen["dragged"][0] != seen["dragged"][1] and seen["undone"] == seen["dragged"][0]
+    assert seen["note"] == "Check joint 4" and " s" in seen["motion"] and seen["checks"]
     assert "solution" in seen["ik"]
     assert seen["saved_bytes"] > 1000
     assert seen["remembers"] and seen["recent"] > 0

@@ -16,6 +16,11 @@ import { mountDynamics } from "./views/dynamics";
 import { mountAnalysis } from "./views/analysis";
 import { mountSettings } from "./views/settings";
 import { mountReports } from "./views/reports";
+import { mountMotion } from "./views/motion";
+import { mountSimulation } from "./views/simulation";
+import { mountVehicles } from "./views/vehicles";
+import { mountProjects } from "./views/projects";
+import { mountExport } from "./views/export";
 import type { Mount } from "./views/context";
 
 const MOUNTS: Record<Route, Mount> = {
@@ -25,6 +30,11 @@ const MOUNTS: Record<Route, Mount> = {
   kinematics: mountKinematics,
   dynamics: mountDynamics,
   analysis: mountAnalysis,
+  motion: mountMotion,
+  simulation: mountSimulation,
+  vehicles: mountVehicles,
+  projects: mountProjects,
+  export: mountExport,
   reports: mountReports,
   settings: mountSettings,
 };
@@ -42,9 +52,8 @@ export function startApp(root: HTMLElement): void {
     <div class="menu-group">
       <button type="button" class="menu-trigger" data-group="${esc(group.name)}" aria-haspopup="true" aria-expanded="false">${esc(group.name)}${chevron}</button>
       <div class="menu-panel" role="menu" hidden>
-        ${group.items.map((item) => item.route
-          ? `<a class="menu-item" role="menuitem" href="${routeHash(item.route)}" data-route="${item.route}">${esc(item.title)}</a>`
-          : `<span class="menu-item disabled" role="menuitem" aria-disabled="true">${esc(item.title)}<small>${esc(item.note ?? "")}</small></span>`).join("")}
+        ${group.items.map((item) =>
+          `<a class="menu-item" role="menuitem" href="${routeHash(item.route)}" data-route="${item.route}">${esc(item.title)}</a>`).join("")}
       </div>
     </div>`).join("");
   root.innerHTML = `
@@ -120,7 +129,7 @@ export function startApp(root: HTMLElement): void {
     const group = MENU.find((g) => g.items.some((item) => item.route === route));
     subtabs.hidden = !group;
     subtabs.innerHTML = group
-      ? group.items.filter((item) => item.route).map((item) => `<a class="subtab" href="${routeHash(item.route!)}" data-route="${item.route}">${esc(item.title)}</a>`).join("")
+      ? group.items.map((item) => `<a class="subtab" href="${routeHash(item.route)}" data-route="${item.route}">${esc(item.title)}</a>`).join("")
       : "";
     root.querySelectorAll<HTMLElement>(".menu-trigger").forEach((t) => t.classList.toggle("active", t.dataset.group === group?.name));
     root.querySelectorAll<HTMLElement>("[data-route]").forEach((a) => {
@@ -237,6 +246,6 @@ export function startApp(root: HTMLElement): void {
   render();
 
   api.health().catch((error: unknown) => {
-    notify(error instanceof ApiError ? error.message : "API unavailable", "error");
+    notify(error instanceof ApiError ? error.message : "The robot engine did not start.", "error");
   });
 }

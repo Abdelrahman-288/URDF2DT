@@ -1,6 +1,7 @@
-/** Screens and the four-group menu (plan 4c: Model, Simulate, Verify, Share). Simulate and Share wait for 1.0+. */
+/** Screens and the four-group menu (plan 4c: Model, Simulate, Verify, Share). */
 
-export type Route = "start" | "workspace" | "structure" | "kinematics" | "dynamics" | "analysis" | "reports" | "settings";
+export type Route = "start" | "workspace" | "structure" | "kinematics" | "dynamics" | "analysis" | "motion" | "simulation" | "vehicles"
+  | "projects" | "reports" | "export" | "settings";
 
 export interface RouteInfo {
   route: Route;
@@ -15,13 +16,18 @@ export const ROUTES: Record<Route, RouteInfo> = {
   kinematics: { route: "kinematics", title: "Kinematics", shortcut: "Alt+4" },
   dynamics: { route: "dynamics", title: "Dynamics", shortcut: "Alt+5" },
   analysis: { route: "analysis", title: "Analysis", shortcut: "Alt+6" },
+  motion: { route: "motion", title: "Motion" },
+  simulation: { route: "simulation", title: "Simulation" },
+  vehicles: { route: "vehicles", title: "Vehicles" },
+  projects: { route: "projects", title: "Projects" },
+  export: { route: "export", title: "Export" },
   reports: { route: "reports", title: "Reports" },
   settings: { route: "settings", title: "Settings", shortcut: "Alt+7" },
 };
 
 export interface MenuGroup {
   name: string;
-  items: Array<{ title: string; route?: Route; note?: string }>;
+  items: Array<{ title: string; route: Route }>;
 }
 
 export const MENU: MenuGroup[] = [
@@ -37,15 +43,15 @@ export const MENU: MenuGroup[] = [
   {
     name: "Simulate",
     items: [
-      { title: "Motion", note: "after 1.0" },
-      { title: "Simulation", note: "after 1.0" },
-      { title: "Studies", note: "after 1.0" },
+      { title: "Motion", route: "motion" },
+      { title: "Simulation", route: "simulation" },
+      { title: "Vehicles", route: "vehicles" },
     ],
   },
-  { name: "Verify", items: [{ title: "Analysis", route: "analysis" }, { title: "Validation", note: "after 1.0" }] },
+  { name: "Verify", items: [{ title: "Analysis", route: "analysis" }] },
   {
     name: "Share",
-    items: [{ title: "Reports", route: "reports" }, { title: "Review", note: "after 1.0" }, { title: "Integrate", note: "after 1.0" }],
+    items: [{ title: "Projects", route: "projects" }, { title: "Reports", route: "reports" }, { title: "Export", route: "export" }],
   },
 ];
 

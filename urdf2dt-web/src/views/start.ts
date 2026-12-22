@@ -16,6 +16,16 @@ function tipChoice(path: string, leaves: readonly string[]): string {
     </form>`;
 }
 
+/** A rejected file that can be opened once some mistakes are fixed: what would change, and one button. */
+function repairOffer(path: string, repairs: readonly string[]): string {
+  return `<form class="card repair" data-form="repair" data-path="${esc(path)}">
+      <h2>This file has mistakes that can be repaired</h2>
+      <ul class="issues">${repairs.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+      <p class="muted small">Your file is not changed: the repaired copy is used in this app only, and the repairs are listed under Structure.</p>
+      ${button("Repair and open", 'type="submit"', "primary")}
+    </form>`;
+}
+
 /** Start: open the sample or a file, and recent items that still exist (plan 4c). */
 export const mountStart: Mount = (root, ctx) => {
   const storage = window.localStorage;
@@ -57,7 +67,7 @@ export const mountStart: Mount = (root, ctx) => {
             <p>Sample: Industrial arm (UR5), 6 joints, fixed base.</p>
             ${button("Open the sample arm", 'data-action="open-sample"', "primary")}
             <form class="open-path" data-form="open-path">
-              <label for="path-input">Or a URDF file on this computer</label>
+              <label for="path-input">Or a URDF or xacro file on this computer</label>
               <div class="row">
                 <input id="path-input" class="mono" name="path" placeholder="D:\\robots\\arm.urdf" autocomplete="off" />
                 ${IN_APP ? button("Browse…", 'data-action="browse"') : ""}
@@ -99,7 +109,7 @@ export const mountStart: Mount = (root, ctx) => {
       // Several leaves: ask for the tip, then open the same file with it (plan 4f.2).
       const tips = error instanceof ApiError && path !== undefined && error.leaves.length > 0 ? tipChoice(path, error.leaves) : "";
       const body = tips || `${errorState(error, "Dismiss")}${detail ? `<p>${esc(detail)}</p>` : ""}`;
-      root.querySelector(".start-grid")?.insertAdjacentHTML("afterend", `<div class="open-error">${body}</div>`);
+      root.querySelector(".start-grid")?.insertAdjacentHTML("afterend", `<div class="open-error">${body}${error instanceof ApiError && path !== undefined && error.repairs.length > 0 ? repairOffer(path, error.repairs) : ""}</div>`);
       return;
     }
     busy = false;
@@ -130,15 +140,20 @@ export const mountStart: Mount = (root, ctx) => {
   root.addEventListener("submit", (event) => {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
+    if (form.dataset.form === "repair") {
+      const path = form.dataset.path ?? "";
+      void open(() => ctx.api.openPath(path, { repair: true }), path);
+      return;
+    }
     if (form.dataset.form === "tip") {
       const tip = (form.elements.namedItem("tip") as HTMLSelectElement).value;
       const tipPath = form.dataset.path ?? "";
-      void open(() => ctx.api.openPath(tipPath, tip), tipPath);
+      void open(() => ctx.api.openPath(tipPath, { tip }), tipPath);
       return;
     }
     const path = (form.elements.namedItem("path") as HTMLInputElement).value.trim();
     if (path === "") {
-      ctx.notify("Type the full path of a .urdf file first.", "error");
+      ctx.notify("Type the full path of a .urdf or .xacro file first.", "error");
       return;
     }
     void open(() => ctx.api.openPath(path), path);

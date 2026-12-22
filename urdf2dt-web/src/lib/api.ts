@@ -8,6 +8,8 @@ export class ApiError extends Error {
     readonly issues: ReadonlyArray<{ code: string; message: string }> = [],
     /** Set when a URDF has several leaves: the tips the user can pick (API 422). */
     readonly leaves: ReadonlyArray<string> = [],
+    /** What would be changed to make a rejected URDF open; the user decides. */
+    readonly repairs: ReadonlyArray<string> = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -24,6 +26,9 @@ export interface RobotInfo {
   tip_choices?: string[];
   dof: number;
   joint_names: string[];
+  joint_types: string[];
+  linked_joints: Array<{ joint: string; follows: string; multiplier: number; offset: number }>;
+  mass_estimated: boolean;
   joint_limits: { lower: (number | null)[]; upper: (number | null)[]; units: string };
   link_count: number;
   link_count_note: string;
@@ -54,7 +59,7 @@ export interface ReportResponse {
   filename: string; content_base64: string;
 }
 export interface IkResponse {
-  status: string; success: boolean; reason: string; solutions: number[][]; distances: number[];
+  status: string; success: boolean; reason: string; solutions: number[][]; distances: number[]; closest: number[] | null;
   position_error_m: number; rotation_error_rad: number;
 }
 export interface ManipulabilityResponse {
@@ -68,10 +73,34 @@ export interface WorkspaceResponse {
   count: number; points_m: number[][]; points_returned: number; manipulability_points: number[];
   manipulability: { min: number; median: number; max: number }; singular_fraction: number; reach_m: number;
 }
-export interface FramesResponse { links: Array<{ name: string; matrix: number[][] }>; dh: Array<{ name: string; matrix: number[][] }> }
+export interface FramesResponse { links: Array<{ name: string; matrix: number[][] }>; dh: Array<{ name: string; matrix: number[][] }>; others: Array<{ name: string; matrix: number[][] }> }
 export interface Visual {
   link: string; kind: "mesh" | "box" | "cylinder" | "sphere" | "unsupported"; origin_xyz_m: number[]; origin_rpy_rad: number[];
-  size_m: number[]; note: string; url?: string; format?: "stl" | "obj" | "dae";
+  size_m: number[]; note: string; scale?: number[]; url?: string; format?: "stl" | "obj" | "dae";
+}
+
+export interface OpenOptions { tip?: string; repair?: boolean; estimate_mass?: boolean }
+export interface Contact { a: string; b: string; distance_m: number; touching: boolean }
+export interface CheckResponse {
+  contacts: Contact[]; near_limits: Array<{ joint: string; room: number; outside: boolean }>; singular: boolean;
+  smallest_singular_value: number; links_without_shape: string[]; links_with_shape: number; always_touching: string[][];
+}
+export interface MotionResponse {
+  t: number[]; q: number[][]; qd: number[][]; qdd: number[][]; tau: number[][]; tool_m: number[][]; duration_s: number;
+  waypoints: number[][]; waypoint_times: number[]; collisions: Array<{ a: string; b: string; from_s: number }>; assumed_speed: string[];
+}
+export interface SimulationResponse {
+  t: number[]; q: number[][]; qd: number[][]; tau: number[][]; kinetic_J: number[]; tool_m: number[][]; stopped: string | null;
+}
+export interface BalanceResponse {
+  mass_kg: number; centre_m: number[]; support_links: string[]; support_m: number[][]; margin_m: number; stands: boolean;
+}
+export interface VehicleParameter { name: string; label: string; value: number; min: number; max: number }
+export interface VehicleRun { t: number[]; series: Record<string, number[]>; path_m: number[][]; summary: string }
+export interface Note { id: number; author: string; body: string; resolved: boolean; created_at: string }
+export interface Library {
+  path: string; exists: boolean;
+  sessions: Array<{ id: number; name: string; robot: string; updated_at: string; old_app: boolean; notes: Note[] }>;
 }
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
@@ -89,10 +118,10 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     } catch {
       throw new ApiError(0, "unreachable", "The robot engine did not answer. Close URDF2DT and open it again.");
     }
-    const data = (await response.json().catch(() => ({}))) as { error?: { code: string; message: string; issues?: Array<{ code: string; message: string }>; leaves?: string[] } };
+    const data = (await response.json().catch(() => ({}))) as { error?: { code: string; message: string; issues?: Array<{ code: string; message: string }>; leaves?: string[]; repairs?: string[] } };
     if (!response.ok) {
       const error = data.error ?? { code: "http_error", message: `Request failed with status ${response.status}.` };
-      throw new ApiError(response.status, error.code, error.message, error.issues ?? [], error.leaves ?? []);
+      throw new ApiError(response.status, error.code, error.message, error.issues ?? [], error.leaves ?? [], error.repairs ?? []);
     }
     return data as T;
   }
@@ -102,7 +131,7 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     samples: () => call<{ samples: Sample[] }>("GET", "/samples"),
     report: (id: string, body: ReportRequest) => call<ReportResponse>("POST", `/robots/${id}/reports`, body),
     openSample: (id: string) => call<RobotInfo>("POST", "/robots", { sample: id }),
-    openPath: (path: string, tip?: string) => call<RobotInfo>("POST", "/robots", tip ? { path, tip } : { path }),
+    openPath: (path: string, options: OpenOptions = {}) => call<RobotInfo>("POST", "/robots", { path, ...options }),
     info: (id: string) => call<RobotInfo>("GET", `/robots/${id}`),
     tree: (id: string) => call<TreeResponse>("GET", `/robots/${id}/tree`),
     dh: (id: string, precision: number) => call<{ rows: DhRow[]; precision: number }>("GET", `/robots/${id}/dh?precision=${precision}`),
@@ -110,6 +139,26 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     jacobian: (id: string, q: number[]) => call<{ matrix: number[][]; rows: string[] }>("POST", `/robots/${id}/jacobian`, { q }),
     ik: (id: string, target: number[][], seed: number[] | null, positionOnly = false) =>
       call<IkResponse>("POST", `/robots/${id}/ik`, { target, seed, position_only: positionOnly }),
+    /** One quick attempt from the current pose: what the arm does while its tool is dragged. */
+    ikFollow: (id: string, target: number[][], seed: number[], positionOnly: boolean) =>
+      call<IkResponse>("POST", `/robots/${id}/ik`, { target, seed, position_only: positionOnly, follow: true }),
+    check: (id: string, q: number[], floor: number | null) => call<CheckResponse>("POST", `/robots/${id}/check`, { q, floor_m: floor }),
+    motion: (id: string, body: { poses: number[][]; speed: number; floor_m: number | null; avoid: boolean }) =>
+      call<MotionResponse>("POST", `/robots/${id}/motion`, body),
+    simulate: (id: string, body: { q: number[]; mode: "free" | "hold"; target?: number[]; seconds: number; damping: number }) =>
+      call<SimulationResponse>("POST", `/robots/${id}/simulate`, body),
+    balance: (id: string, q: number[]) => call<BalanceResponse>("POST", `/robots/${id}/balance`, { q }),
+    exportAs: (id: string, kind: string) => call<{ filename: string; content_base64: string }>("POST", `/robots/${id}/export`, { kind }),
+    vehicles: () => call<{ vehicles: Record<string, VehicleParameter[]> }>("GET", "/vehicles"),
+    runVehicle: (kind: string, parameters: Record<string, number>, seconds: number) =>
+      call<VehicleRun>("POST", "/vehicles/run", { kind, parameters, seconds }),
+    defaultLibrary: () => call<{ path: string }>("GET", "/projects/default"),
+    library: (path: string) => call<Library>("POST", "/projects/list", { path }),
+    importProject: (path: string, source: string) => call<Library & { session_id: number }>("POST", "/projects/import", { path, source }),
+    addNote: (path: string, sessionId: number, author: string, body: string) =>
+      call<Library>("POST", "/projects/notes", { path, session_id: sessionId, author, body }),
+    resolveNote: (path: string, noteId: number, resolved: boolean) =>
+      call<Library>("POST", "/projects/notes/resolve", { path, note_id: noteId, resolved }),
     manipulability: (id: string, q: number[]) => call<ManipulabilityResponse>("POST", `/robots/${id}/manipulability`, { q }),
     dynamics: (id: string, body: { q: number[]; qd?: number[]; qdd?: number[]; tau?: number[] }) =>
       call<DynamicsResponse>("POST", `/robots/${id}/dynamics`, body),
@@ -117,8 +166,8 @@ export function createApi(fetcher: Fetcher, base = "/api") {
       call<WorkspaceResponse>("POST", `/robots/${id}/workspace`, { count, seed, max_points: 3000 }),
     frames: (id: string, q: number[]) => call<FramesResponse>("POST", `/robots/${id}/frames`, { q }),
     visuals: (id: string) => call<{ visuals: Visual[] }>("GET", `/robots/${id}/visuals`),
-    saveProject: (id: string, path: string, q: number[]) =>
-      call<{ session_id: number; model_id: number }>("POST", "/projects/save", { robot_id: id, path, q }),
+    saveProject: (id: string, path: string, q: number[], name: string) =>
+      call<{ session_id: number; model_id: number }>("POST", "/projects/save", { robot_id: id, path, q, name }),
     openProject: (path: string, sessionId: number) =>
       call<RobotInfo>("POST", "/projects/open", { path, session_id: sessionId }),
     checkFiles: (paths: string[]) => call<{ existing: string[]; missing: string[] }>("POST", "/files/check", { paths }),
