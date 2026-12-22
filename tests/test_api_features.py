@@ -87,3 +87,30 @@ def test_projects_notes_and_old_projects(client, tmp_path):
     (tmp_path / "junk.sqlite").write_text("not a database, but long enough to look at")
     assert client.post("/api/projects/list", json={"path": str(tmp_path / "junk.sqlite")}).status_code == 422
     json.dumps(brought)
+
+
+def test_obstacles_paths_payload_summary_and_edits(client, tmp_path):
+    rid = opened(client, tmp_path).json()["id"]
+    post = {"name": "post", "kind": "cylinder", "size_m": [0.05, 1], "xyz_m": [0.9, 0, 0]}
+    hit = client.post(f"/api/robots/{rid}/check", json={"q": [0, 0, 0], "obstacles": [post]}).json()
+    assert [(c["a"], c["b"]) for c in hit["contacts"]] == [("d", "post")]
+    assert client.post(f"/api/robots/{rid}/check", json={"q": [0, 0, 0], "obstacles": [post, post]}).status_code == 422
+    ask = {"poses": [[0.5, 0, 0], [-0.5, 0, 0]], "obstacles": [post]}
+    assert client.post(f"/api/robots/{rid}/motion", json=ask).json()["collisions"][0]["b"] == "post"
+    for path in ("stop", "smooth"):
+        round_it = client.post(f"/api/robots/{rid}/motion", json={**ask, "avoid": True, "path": path}).json()
+        assert round_it["collisions"] == [] and len(round_it["waypoints"]) > 2
+    past = client.post(f"/api/robots/{rid}/motion", json={"path": "smooth", "poses": [[0, 0, 0], [2.99, 0, 0], [2.5, 1, 0]]}).json()
+    assert max(q[0] for q in past["q"]) <= 3 and "stops at each pose" in past["note"]
+    line = {"path": "line", "poses": [[0.3, 0.8, 0.5], [0.6, 1.0, 0.2]]}
+    slow, quick = (client.post(f"/api/robots/{rid}/motion", json={**line, "turn_acceleration": a}).json()["duration_s"] for a in (0.5, 5))
+    assert slow > quick
+    assert client.post(f"/api/robots/{rid}/motion", json={**line, "avoid": True}).status_code == 422
+    load = client.post(f"/api/robots/{rid}/payload", json={"q": [0, 0, 0], "mass_kg": 2}).json()
+    assert load["joints"][0]["limit"] == 50 and load["max_here_kg"] is None  # this arm moves flat: gravity never loads it
+    changed = opened(client, tmp_path, edits=[{"element": "j2", "field": "x", "value": 0.6}]).json()
+    assert changed["warnings"][0]["code"] == "edited"
+    reach = [client.get(f"/api/robots/{i}/summary").json()["reach_m"] for i in (rid, changed["id"])]
+    assert reach[1] - reach[0] == pytest.approx(0.2, abs=0.01)
+    tree = client.get(f"/api/robots/{changed['id']}/tree").json()
+    assert tree["mass_kg"]["b"] == 1 and tree["joints"][1]["effort"] == 50 and tree["joints"][1]["xyz_m"][0] == 0.6

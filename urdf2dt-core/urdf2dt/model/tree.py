@@ -82,6 +82,7 @@ class KinematicTree:
     # (link name, parsed <inertial> or None) in document order; checked by dynamics, not on load.
     inertials: tuple[tuple[str, LinkInertia | None], ...] = ()
     velocity_limits: tuple[tuple[str, float], ...] = ()  # (joint, <limit velocity>) where the file gives one
+    effort_limits: tuple[tuple[str, float], ...] = ()    # (joint, <limit effort>), N m or N, likewise
 
     @property
     def roots(self) -> tuple[str, ...]:

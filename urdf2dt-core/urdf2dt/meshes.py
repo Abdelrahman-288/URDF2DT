@@ -42,8 +42,11 @@ def write_stl(triangles: np.ndarray) -> bytes:
     return b"urdf2dt simplified".ljust(80, b" ") + struct.pack("<I", count) + records.tobytes()
 
 
-def simplify(triangles: np.ndarray, max_triangles: int = MAX_TRIANGLES) -> np.ndarray:
-    """Vertex clustering until at most ``max_triangles`` remain; inputs under the budget are returned as is."""
+def simplify(triangles: np.ndarray, max_triangles: int = MAX_TRIANGLES, cells: int = 1024) -> np.ndarray:
+    """Vertex clustering until at most ``max_triangles`` remain; inputs under the budget are returned as is.
+
+    ``cells`` is how many cells the longest side starts with; fewer is quicker for a small budget.
+    """
     if len(triangles) <= max_triangles:
         return triangles
     verts = triangles.reshape(-1, 3)
@@ -51,10 +54,11 @@ def simplify(triangles: np.ndarray, max_triangles: int = MAX_TRIANGLES) -> np.nd
     extent = float(np.max(verts.max(axis=0) - low))
     if extent <= 0.0:
         return triangles[:0]
-    cell = extent / 1024.0
+    cell = extent / cells
     while True:
         keys = np.floor((verts - low) / cell).astype(np.int64)
-        _, inverse = np.unique(keys, axis=0, return_inverse=True)
+        side = int(keys.max()) + 1  # one number per cell sorts like (x, y, z) and is much quicker
+        _, inverse = np.unique((keys[:, 0] * side + keys[:, 1]) * side + keys[:, 2], return_inverse=True)
         inverse = inverse.reshape(-1)
         counts = np.bincount(inverse).astype(float)
         centres = np.stack([np.bincount(inverse, weights=verts[:, k]) for k in range(3)], axis=1) / counts[:, None]

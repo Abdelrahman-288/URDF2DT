@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from urdf2dt import Robot, open_robot, tip_choices
 from urdf2dt.api import read_tree
+from urdf2dt.edit import Edit
 from urdf2dt.parser.repair import repair_urdf
 from urdf2dt.parser.xacro_expand import expand_xacro, is_xacro
 from urdf2dt.reports import build_content, current_versions, render_html, render_pdf, save_report
@@ -66,6 +67,12 @@ class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class EditBody(_Body):
+    element: str
+    field: str
+    value: float
+
+
 class OpenRequest(_Body):
     sample: str | None = None
     path: str | None = None
@@ -73,6 +80,7 @@ class OpenRequest(_Body):
     tip: str | None = None
     repair: bool = False
     estimate_mass: bool = False
+    edits: list[EditBody] = Field([], max_length=500)
 
 
 class Q(_Body):
@@ -142,7 +150,8 @@ def _link_names(robot: Robot) -> tuple[str, ...]:
 
 def _open(source: str | Path | URDFInput, body: OpenRequest) -> Robot:
     """The robot with the given tip, or with the best leaf that works."""
-    options: dict[str, Any] = {"repair": body.repair, "estimate_mass": body.estimate_mass}
+    options: dict[str, Any] = {"repair": body.repair, "estimate_mass": body.estimate_mass,
+                               "edits": [Edit(e.element, e.field, e.value) for e in body.edits]}
     if body.tip is not None:
         return open_robot(source, base=body.base, tip=body.tip, **options)
     # No tip given: try the leaves best first, so a robot with fingers or sensors opens at its arm's end
@@ -280,15 +289,18 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
     @app.get("/api/robots/{rid}/tree")
     def tree(rid: str) -> dict[str, Any]:
         robot = robot_of(rid)
+        velocity, effort = dict(robot.tree.velocity_limits), dict(robot.tree.effort_limits)
         joints = [{
             "name": tj.name, "parent": tj.parent, "child": tj.joint.child,
             "type": tj.joint.joint_type.value,
+            "velocity": velocity.get(tj.name), "effort": effort.get(tj.name),
             "xyz_m": list(tj.joint.xyz), "rpy_rad": list(tj.joint.rpy), "axis": list(tj.joint.axis),
             "limit": None if tj.joint.limit is None else {"lower": _num(tj.joint.limit.lower),
                                                           "upper": _num(tj.joint.limit.upper)},
             "mimic": tj.mimic is not None,
         } for tj in robot.tree.joints]
-        return {"links": list(robot.tree.links), "roots": list(robot.tree.roots), "joints": joints,
+        return {"mass_kg": {name: value.mass for name, value in robot.tree.inertials if value is not None},
+                "links": list(robot.tree.links), "roots": list(robot.tree.roots), "joints": joints,
                 "chain": {"base": robot.chain.base_link, "tip": robot.chain.tip_link,
                           "links": list(_link_names(robot))},
                 "units": {"xyz": "m", "rpy": "rad", "limit": "rad or m"}}

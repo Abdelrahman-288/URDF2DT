@@ -1,6 +1,6 @@
-import { ApiError, CheckResponse } from "../lib/api";
+import { ApiError, CheckResponse, DhRow } from "../lib/api";
 import { angleFromUnit, angleToUnit, coordinateUnit, formatAngle, formatNumber } from "../lib/format";
-import { button, esc, stateBlock, table } from "../ui/dom";
+import { button, esc, stateBlock } from "../ui/dom";
 import { loadPoses, savePoses } from "../lib/pose";
 import { createRobotView, RobotView } from "../viewport/robotview";
 import { errorState, linkCountLine, Mount, needRobot, reopen } from "./context";
@@ -19,6 +19,19 @@ export function checkList(r: CheckResponse): string {
   const shapes = r.links_with_shape === 0 ? "This file has no shapes, so collisions cannot be checked."
     : `Collisions use the convex hull of each part.${r.always_touching.length ? ` Not compared, because they touch at rest: ${esc(r.always_touching.map((p) => p.join(" and ")).join("; "))}.` : ""}`;
   return `${lines.length ? `<ul class="checks">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : `<p class="all-clear">No warnings.</p>`}<p class="muted small">${shapes}</p>`;
+}
+
+const DH_COLUMNS = [["a", "a (m)"], ["alpha", "α (rad)"], ["d", "d (m)"], ["theta_offset", "θ offset (rad)"]] as const;
+
+/** The DH rows, laid out to fit the side panel: four values on a line, or two when they have many decimals. */
+export function dhTable(rows: DhRow[], precision: number): string {
+  const wide = precision > 4;
+  const cell = (r: DhRow, [key, label]: (typeof DH_COLUMNS)[number]) =>
+    `<td>${wide ? `<span class="unit">${label}</span>` : ""}${esc(r.display[key])}</td>`;
+  const lines = wide ? [DH_COLUMNS.slice(0, 2), DH_COLUMNS.slice(2)] : [DH_COLUMNS];
+  return `<table class="dh-table">${wide ? "" : `<thead><tr>${DH_COLUMNS.map(([, label]) => `<th scope="col" class="num">${label}</th>`).join("")}</tr></thead>`}
+    ${rows.map((r) => `<tbody><tr class="dh-name"><th colspan="${wide ? 2 : 4}" scope="rowgroup">${esc(r.joint)}</th></tr>${lines
+      .map((columns) => `<tr>${columns.map((c) => cell(r, c)).join("")}</tr>`).join("")}</tbody>`).join("")}</table>`;
 }
 
 /** Workspace: viewport with robot and frames, joint sliders, DH table and the structure summary. */
@@ -122,11 +135,7 @@ export const mountWorkspace: Mount = (root, ctx) => {
       dhReady = true;
       painted = layoutKey();
       paintSliders();
-      box.innerHTML = table(
-        ["Joint", "a (m)", "α (rad)", "d (m)", "θ offset (rad)"],
-        dh.rows.map((r) => [esc(r.joint), r.display.a, r.display.alpha, r.display.d, r.display.theta_offset]),
-        [false, true, true, true, true],
-      );
+      box.innerHTML = dhTable(dh.rows, dh.precision);
     } catch (error) {
       box.innerHTML = errorState(error, "Try again");
     }

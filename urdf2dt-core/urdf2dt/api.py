@@ -22,6 +22,7 @@ import numpy as np
 from urdf2dt.analysis.manipulability import Manipulability, manipulability
 from urdf2dt.analysis.workspace import WorkspaceSample, sample_workspace
 from urdf2dt.coupling import Coupling, coupling_of
+from urdf2dt.edit import Edit, apply_edits
 from urdf2dt.config import EditorConfig, load_config
 from urdf2dt.dynamics import serial as _serial
 from urdf2dt.dynamics.inertia import check_inertia
@@ -97,6 +98,11 @@ class Robot:
     def velocity_limits(self) -> np.ndarray:
         """<limit velocity> per coordinate, rad/s or m/s; inf where the file gives none."""
         limits = dict(self.tree.velocity_limits)
+        return np.array([limits.get(name) or inf for name in self.joint_names], dtype=float)
+
+    def effort_limits(self) -> np.ndarray:
+        """<limit effort> per coordinate, N m or N; inf where the file gives none."""
+        limits = dict(self.tree.effort_limits)
         return np.array([limits.get(name) or inf for name in self.joint_names], dtype=float)
 
     def coriolis(self, q: Sequence[float], qd: Sequence[float]) -> np.ndarray:
@@ -184,7 +190,8 @@ class Robot:
 
 
 def open_robot(source: str | Path | URDFInput, *, base: str | None = None, tip: str | None = None,
-               config: EditorConfig | None = None, repair: bool = False, estimate_mass: bool = False) -> Robot:
+               config: EditorConfig | None = None, repair: bool = False, estimate_mass: bool = False,
+               edits: Sequence[Edit] = ()) -> Robot:
     """Open a URDF file and build the Standard DH model of the chain ``base`` -> ``tip``.
 
     ``base`` defaults to the root above ``tip``. ``tip`` defaults to the only leaf link below
@@ -193,7 +200,7 @@ def open_robot(source: str | Path | URDFInput, *, base: str | None = None, tip: 
     <inertial> data from the shapes (an estimate, also listed). A .xacro file is expanded first. Raises
     ``URDFTreeError`` for invalid files and ``ValueError`` for a bad selection.
     """
-    tree = read_tree(source, repair=repair, estimate_mass=estimate_mass)
+    tree = read_tree(source, repair=repair, estimate_mass=estimate_mass, edits=edits)
     selected_tip = tip if tip is not None else _default_tip(tree, base)
     document = tree.serial_document(base, selected_tip, allow_mimic=True)
     effective = config if config is not None else load_config()
@@ -223,13 +230,17 @@ def open_robot(source: str | Path | URDFInput, *, base: str | None = None, tip: 
     )
 
 
-def read_tree(source: str | Path | URDFInput, *, repair: bool = False, estimate_mass: bool = False) -> KinematicTree:
-    """The whole robot in a .urdf or .xacro file, with the repairs and mass estimates asked for."""
+def read_tree(source: str | Path | URDFInput, *, repair: bool = False, estimate_mass: bool = False,
+              edits: Sequence[Edit] = ()) -> KinematicTree:
+    """The whole robot in a .urdf or .xacro file, with the repairs, changes and mass estimates asked for."""
     if not isinstance(source, URDFInput) and is_xacro(source):
         source = expand_xacro(source)
     notes: tuple[URDFIssue, ...] = ()
     if repair:
         source, notes = repair_urdf(source)
+    if edits:
+        source, changed = apply_edits(source if isinstance(source, URDFInput) else URDFInput.from_path(source), edits)
+        notes += changed
     tree = load_tree(source)
     if estimate_mass:
         from urdf2dt.dynamics.estimate import with_estimated_masses  # reads meshes: only when asked for

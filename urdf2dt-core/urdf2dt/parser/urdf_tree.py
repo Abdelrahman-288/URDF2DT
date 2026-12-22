@@ -75,9 +75,10 @@ def load_tree(source: str | Path | URDFInput, policy: InputPolicy = InputPolicy(
         raise URDFTreeError(tuple(errors))
     tree_joints = tuple(TreeJoint(j, mimics.get(j.name)) for j in joints)
     inertials = tuple((el.get("name", ""), read_inertial(el)) for el in root.findall("link"))
-    velocities = tuple((el.get("name", ""), float(limit.get("velocity", "0"))) for el in joint_elements
-                       if (limit := el.find("limit")) is not None and float(limit.get("velocity", "0")) > 0)
-    return KinematicTree(robot_name, snapshot, tuple(link_names), tree_joints, tuple(warnings), inertials, velocities)
+    velocities, efforts = (tuple((el.get("name", ""), float(limit.get(name, "0"))) for el in joint_elements
+                                 if (limit := el.find("limit")) is not None and float(limit.get(name, "0")) > 0)
+                           for name in ("velocity", "effort"))
+    return KinematicTree(robot_name, snapshot, tuple(link_names), tree_joints, tuple(warnings), inertials, velocities, efforts)
 
 
 def _check_budget(root: Element, policy: InputPolicy, errors: list[URDFIssue]) -> None:

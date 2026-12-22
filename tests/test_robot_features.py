@@ -180,3 +180,89 @@ def test_vehicles_match_their_closed_forms():
     assert speed == pytest.approx(np.sqrt(20 / (0.5 * 1000 * 0.12)), rel=1e-3)
     with pytest.raises(ValueError):
         run_vehicle("drone", {"mass": -1})
+
+
+def test_convex_parts_contain_the_solid_and_leave_the_hollow_free():
+    trimesh = pytest.importorskip("trimesh")
+    from scipy.spatial import ConvexHull, Delaunay
+
+    from urdf2dt.convex_parts import convex_parts
+
+    ell = trimesh.util.concatenate([trimesh.creation.box((1, .1, .1)), trimesh.creation.box((.1, .1, 1))])
+    tube = trimesh.creation.annulus(0.8, 1, 3, sections=64)
+    x, y, z = points = np.random.default_rng(0).uniform(-1, 1, (3, 20000)) * [[1], [1], [1.5]]
+    r = np.hypot(x, y)
+    cases = ((ell, 1.1, (abs(y) < .05) & (((abs(x) < .5) & (abs(z) < .05)) | ((abs(x) < .05) & (abs(z) < .5)))),
+             (tube, 1.25, (r > 0.8) & (r < 0.998)))
+    for mesh, most, solid in cases:
+        parts = [Delaunay(p) for p in convex_parts(np.asarray(mesh.triangles))]
+        assert solid.any() and np.all(np.any([hull.find_simplex(points.T[solid]) >= 0 for hull in parts], axis=0))  # nothing left out
+        assert sum(ConvexHull(h.points).volume for h in parts) < most * mesh.volume < ConvexHull(mesh.vertices).volume
+
+
+def test_obstacles_are_found_and_planned_around():
+    from urdf2dt.analysis.collision import Obstacle
+
+    pytest.importorskip("mujoco")
+    robot = urdf2dt.open_robot(urdf(ARM))
+    post = Obstacle("post", "cylinder", (0.05, 1.0), (0.9, 0.0, 0.0))
+    check = CollisionChecker(robot.tree, robot.tree_pose(), obstacles=[post, Obstacle("b", "sphere", (0.1,), (0, 0, 5))])
+    assert {(c.a, c.b) for c in check.near([0, 0, 0])} == {("d", "post")}  # 'b' is also the name of a link
+    start, goal = [0.5, 0, 0], [-0.5, 0, 0]
+    way = plan(start, goal, *robot.joint_limits, check.free)
+    assert check.free(start) and len(way) > 2 and all(check.free(q) for q in trajectory(way, *limits_for(robot)).q)
+    box = Obstacle("box", "box", (0.2, 0.2, 0.2), (0, 0.5, 0), (0, 0, np.pi / 4))
+    turned = CollisionChecker(robot.tree, robot.tree_pose(), obstacles=[box]).near([0, 0, 0], margin=1.0)
+    assert min(c.distance_m for c in turned if c.a == "b") == pytest.approx(0.5 - 0.1 * np.sqrt(2) - 0.025, abs=1e-6)
+    for bad in (("cone", (1,)), ("box", (1, 1)), ("sphere", (0,))):
+        with pytest.raises(ValueError):
+            Obstacle("x", *bad, (0, 0, 0))
+
+
+def test_smooth_and_straight_motions():
+    from urdf2dt.motion import smooth_trajectory, straight_trajectory
+
+    robot = urdf2dt.open_robot(urdf(ARM))
+    limits = limits_for(robot, 0.5, turn_acceleration=2.0)
+    poses = [[0.3, 0.8, 0.5], [0.6, 1.0, 0.2], [0.2, 1.4, 0.6]]
+    for path in (smooth_trajectory(poses, *limits), straight_trajectory(robot, poses, *limits)):
+        assert np.all(np.abs(path.qd) <= limits[0] * 1.001) and np.all(np.abs(path.qdd) <= limits[1] * 1.01)
+        assert np.allclose(path.qd[[0, -1]], 0, atol=1e-9)
+        assert np.allclose(np.gradient(path.q, path.t, axis=0)[2:-2], path.qd[2:-2], atol=0.02)
+    smooth = smooth_trajectory(poses, *limits)
+    at = np.abs(smooth.t - smooth.waypoint_times[1]).argmin()
+    assert np.allclose(smooth.q[at], poses[1], atol=0.02) and np.abs(smooth.qd[at]).max() > 0.05  # passes without stopping
+    tool = np.array([robot.fk(q)[:3, 3] for q in path.q[path.t <= path.waypoint_times[1]]])
+    line = tool[-1] - tool[0]
+    assert np.linalg.norm(np.cross(tool - tool[0], line), axis=1).max() / np.linalg.norm(line) < 1e-4
+    with pytest.raises(ValueError, match="straight"):
+        straight_trajectory(robot, [[0, 0.01, 0.01], [3.0, 0.01, 0.01]], *limits)
+
+
+def test_payload_agrees_with_a_heavier_link():
+    from urdf2dt.analysis.payload import payload, summary
+
+    down = ARM.replace('axis xyz="0 0 1"', 'axis xyz="0 1 0"')
+    robot = urdf2dt.open_robot(urdf(down))
+    q = [0.2, 0.5, -0.4]
+    result = payload(robot, q, 3.0, (0.2, 0, 0), count=200)
+    heavier = urdf2dt.open_robot(urdf(down.replace(link("d"), link("d").replace('<mass value="1"/>', '<mass value="4"/>'))))  # 3 kg at its centre
+    assert np.allclose(result.here, heavier.gravity(q))
+    most = payload(robot, q, 0.0, (0.2, 0, 0), count=200).max_here_kg
+    assert np.max(np.abs(payload(robot, q, most, (0.2, 0, 0), count=1).here)) == pytest.approx(50)  # the limit in the file
+    figures = summary(robot, count=200)
+    assert figures["reach_m"] == pytest.approx(0.8, abs=1e-3) and figures["mass_kg"] == 4
+    assert figures["tool_speed_m_s"] == pytest.approx(2 * (0.8 + 0.4), rel=0.02)
+
+
+def test_edits_change_the_copy_and_are_listed():
+    from urdf2dt.edit import Edit
+
+    source = urdf(ARM)
+    robot = urdf2dt.open_robot(source, edits=[Edit("j2", "x", 0.6), Edit("j1", "upper", 1.0), Edit("j3", "effort", 9), Edit("b", "mass", 2.0)])
+    assert robot.fk([0, 0, 0])[0, 3] == pytest.approx(1.0) and robot.joint_limits[1][0] == 1.0 and robot.effort_limits()[2] == 9
+    assert robot.tree.inertia_of("b").inertia_matrix()[0, 0] == pytest.approx(0.02)  # scaled with the mass
+    assert len([w for w in robot.warnings if w.code == "edited"]) == 4 and b"0.6" not in source.content
+    for wrong in (Edit("j9", "x", 1), Edit("b", "mass", -1), Edit("j1", "velocity", 0), Edit("j1", "x", float("nan"))):
+        with pytest.raises(ValueError):
+            urdf2dt.open_robot(source, edits=[wrong])
