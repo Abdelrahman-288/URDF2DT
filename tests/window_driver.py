@@ -126,6 +126,7 @@ def main() -> None:
     seen["undone"] = d.js(joint)
 
     d.click('[data-action="save-pose"]')
+    d.wait("the first saved pose", "document.body.innerText.includes('Saved as Pose 1')")  # clicks arrive later than scripts
     d.js("(document.querySelector('[data-action=\"random\"]').click(), document.querySelector('[data-action=\"save-pose\"]').click(), true)")
     seen["checks"] = d.wait("the checks", "document.querySelector('[data-role=\"checks\"]')?.textContent")
 
