@@ -69,7 +69,7 @@ def _hull_points(path: str, _modified: int) -> np.ndarray:
     if path.lower().endswith(".stl"):
         from urdf2dt.meshes import read_stl
 
-        points = np.asarray(read_stl(Path(path).read_bytes()), dtype=float).reshape(-1, 3)
+        points: np.ndarray = np.asarray(read_stl(Path(path).read_bytes()), dtype=float).reshape(-1, 3)
     else:
         import trimesh
 

@@ -109,18 +109,19 @@ class Window(QMainWindow):
         super().closeEvent(event)
 
 
-class FileOpenFilter(QObject):
-    """macOS sends a double-clicked file as an event instead of a command-line argument."""
+class App(QApplication):
+    """macOS sends a double-clicked file as an event to the application instead of a command-line argument.
 
-    def __init__(self, window: Window):
-        super().__init__(window)
-        self._window = window
+    Not an application-wide event filter: that would also wrap objects Qt is still building, which crashes.
+    """
 
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802  (Qt's name)
-        if event.type() == QEvent.Type.FileOpen and event.file():
-            self._window.open_robot(event.file())
+    window: Window | None = None
+
+    def event(self, event) -> bool:
+        if event.type() == QEvent.Type.FileOpen and event.file() and self.window is not None:
+            self.window.open_robot(event.file())
             return True
-        return super().eventFilter(watched, event)
+        return super().event(event)
 
 
 # Opens the sample arm through the screens, and reports what a person would see.
@@ -155,13 +156,12 @@ SELF_TEST = """
 def run_window(engine: Any, icon: Path | None, on_shown: Callable[[], None], robot: str | None = None,
                self_test: Path | None = None) -> int:
     register_scheme()
-    app = QApplication.instance() or QApplication(sys.argv[:1])
+    app = App(sys.argv[:1])
     app.setApplicationName("URDF2DT")
     if icon is not None and icon.is_file():
         app.setWindowIcon(QIcon(str(icon)))
     window = Window(engine, icon, storage="urdf2dt" if self_test is None else "urdf2dt-self-test")
-    opener = FileOpenFilter(window)
-    app.installEventFilter(opener)
+    app.window = window
     shown = False
 
     def loaded(ok: bool) -> None:

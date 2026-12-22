@@ -76,7 +76,7 @@ check_untyped_defs = true
 files = ["urdf2dt-core/urdf2dt"]
 
 [[tool.mypy.overrides]]
-module = ["scipy.spatial", "scipy.spatial.transform", "mujoco", "xacro", "xacro.*"]
+module = ["scipy.spatial", "scipy.spatial.transform", "mujoco", "xacro", "xacro.*", "trimesh"]
 ignore_missing_imports = true
 
 # Qt is an optional desktop extra; CI installs only [dev,research], so its stubs are absent there.

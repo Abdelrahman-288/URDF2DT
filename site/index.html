@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URDF2DT: download for Windows, macOS and Linux</title>
+<meta name="description" content="A desktop app that opens a robot file and gives you its DH table, kinematics, dynamics, collision checks and simulation. Free, offline, open source.">
+<link rel="icon" href="icon.png">
+<style>
+:root {
+  color-scheme: dark light;
+  --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3; --muted: #9aa5b1; --link: #6cb0ff;
+  --button: #1f6feb; --button-hover: #2b7bf6; --on-button: #ffffff;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f6f8fa; --panel: #ffffff; --line: #d0d7de; --text: #1c2430; --muted: #57606a; --link: #0b5cc2; --button: #0b5cc2; --button-hover: #094ea6; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 Inter, "Segoe UI", system-ui, -apple-system, sans-serif; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 4px; }
+.page { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; align-items: center; gap: 12px; padding-block: 20px; }
+header img { width: 36px; height: 36px; }
+header strong { font-size: 18px; }
+header a { margin-left: auto; }
+.intro { padding-block: 40px 32px; max-width: 720px; }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 16px; text-wrap: balance; }
+.intro p { margin: 0 0 24px; color: var(--muted); font-size: 19px; }
+.get { display: inline-block; background: var(--button); color: var(--on-button); text-decoration: none; font-weight: 600; font-size: 18px; padding: 14px 24px; border-radius: 8px; }
+.get:hover { background: var(--button-hover); }
+.intro .small { font-size: 15px; margin: 12px 0 0; }
+.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+figure { margin: 0; }
+figcaption { color: var(--muted); font-size: 15px; margin-top: 10px; }
+section { padding-block: 56px 0; }
+h2 { font-size: 26px; line-height: 1.25; margin: 0 0 16px; letter-spacing: -.01em; }
+h3 { font-size: 18px; margin: 0 0 6px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+th { font-weight: 600; }
+td.size { color: var(--muted); white-space: nowrap; text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+.file { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-size: 15px; overflow-wrap: anywhere; }
+tr.yours th::after { content: "your computer"; margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 32px 48px; }
+.two p, .two ol { margin: 0; color: var(--muted); }
+.two ol { padding-left: 20px; }
+code { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+footer { margin-top: 72px; border-top: 1px solid var(--line); padding-block: 24px 48px; color: var(--muted); font-size: 15px; }
+footer a { margin-right: 20px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <img src="icon.png" alt=""><strong>URDF2DT</strong>
+  <a href="https://github.com/Abdelrahman-288/URDF2DT">Source on GitHub</a>
+</header>
+<main class="page">
+  <div class="intro">
+    <h1>Open a robot file. Get its kinematics, dynamics and motion.</h1>
+    <p>URDF2DT is a free desktop app for robot arms. It reads <code>.urdf</code> and <code>.xacro</code> files, works out the DH table, and lets you move, check and simulate the robot, all offline.</p>
+    <a class="get" id="get" href="#files">Choose your download</a>
+    <p class="small" id="version">Free and open source, MIT licence.</p>
+  </div>
+
+  <figure>
+    <img class="shot" src="workspace.webp" width="1440" height="900" alt="The URDF2DT window: a UR5 robot arm in 3D with a handle on its tool, joint sliders on the right, and the pose checks on the left.">
+    <figcaption>Drag the tool or the joint sliders. The app warns about joint limits, singular poses and collisions as you go.</figcaption>
+  </figure>
+
+  <section id="files">
+    <h2>Downloads</h2>
+    <div class="scroll"><table>
+      <tbody>
+        <tr data-os="windows"><th scope="row">Windows 10 and 11</th><td><a class="file" href="https://github.com/Abdelrahman-288/URDF2DT/releases/latest/download/URDF2DT-windows-x64-setup.exe">URDF2DT-windows-x64-setup.exe</a></td><td class="size"></td></tr>
+        <tr><th scope="row">Windows, without installing</th><td><a class="file" href="https://github.com/Abdelrahman-288/URDF2DT/releases/latest/download/URDF2DT-windows-x64-portable.zip">URDF2DT-windows-x64-portable.zip</a></td><td class="size"></td></tr>
+        <tr data-os="mac"><th scope="row">Mac with an Apple chip</th><td><a class="file" href="https://github.com/Abdelrahman-288/URDF2DT/releases/latest/download/URDF2DT-macos-arm64.dmg">URDF2DT-macos-arm64.dmg</a></td><td class="size"></td></tr>
+        <tr data-os="linux"><th scope="row">Ubuntu 22.04 or later, Debian 12 or later</th><td><a class="file" href="https://github.com/Abdelrahman-288/URDF2DT/releases/latest/download/URDF2DT-linux-x64.deb">URDF2DT-linux-x64.deb</a></td><td class="size"></td></tr>
+        <tr><th scope="row">Other Linux</th><td><a class="file" href="https://github.com/Abdelrahman-288/URDF2DT/releases/latest/download/URDF2DT-linux-x64.tar.gz">URDF2DT-linux-x64.tar.gz</a></td><td class="size"></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>The first time you open it</h2>
+    <div class="two">
+      <div><h3>Windows</h3><p>The setup file is not signed yet, so Windows shows a blue warning. Choose <b>More info</b>, then <b>Run anyway</b>. No administrator password is needed.</p></div>
+      <div><h3>Mac</h3><ol><li>Drag URDF2DT to Applications and open it. macOS refuses.</li><li>Go to System Settings, Privacy &amp; Security.</li><li>Next to the message about URDF2DT, choose <b>Open Anyway</b>.</li></ol></div>
+      <div><h3>Ubuntu and Debian</h3><p>In the folder with the file, run <code>sudo apt install ./URDF2DT-linux-x64.deb</code>. URDF2DT then appears in your applications.</p></div>
+      <div><h3>Is my file the real one?</h3><p>Compare it with <a href="https://github.com/Abdelrahman-288/URDF2DT/releases/latest/download/SHA256SUMS">SHA256SUMS</a>. On Windows: <code>Get-FileHash file</code>. On Mac: <code>shasum -a 256 file</code>.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What it does</h2>
+    <figure>
+      <img class="shot" src="motion.webp" width="1440" height="900" loading="lazy" alt="The Motion screen: the arm between two saved poses, with a play control and plots of joint position and speed.">
+      <figcaption>Save a few poses, and the app plans the motion between them, round collisions if you ask.</figcaption>
+    </figure>
+    <div class="two" style="margin-top:32px">
+      <div><h3>Kinematics</h3><p>DH table, tool pose, Jacobian, inverse kinematics to a position and orientation, reachable workspace.</p></div>
+      <div><h3>Dynamics and simulation</h3><p>Gravity torque, mass matrix, forward and inverse dynamics. Let the arm fall, or hold a pose.</p></div>
+      <div><h3>Files with problems</h3><p>Missing shapes, masses or small mistakes do not stop you. The app lists what it would repair and asks first.</p></div>
+      <div><h3>Take the results with you</h3><p>PDF and HTML reports, and export to CSV, MATLAB, Python, MuJoCo and URDF.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Checked against Pinocchio</h2>
+    <p>Pinocchio is a robotics library many labs use. On all 294 robot files that both programs could open, the tool pose and Jacobian agree to better than one part in a billion, and so do gravity and mass matrix for the 187 that have mass data. <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.0.0/docs/pinocchio_comparison.md">See every robot</a>.</p>
+  </section>
+</main>
+<footer class="page">
+  <a href="https://github.com/Abdelrahman-288/URDF2DT/releases">All versions</a>
+  <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.0.0/CHANGELOG.md">What is new</a>
+  <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.0.0/README.md#limits-of-10">Known limits</a>
+  <a href="https://github.com/Abdelrahman-288/URDF2DT/issues">Report a problem</a>
+</footer>
+<script>
+  // Everything above works without this: it only names the visitor's own file and shows sizes.
+  const agent = navigator.userAgent;
+  const os = /Android|iPhone|iPad/.test(agent) ? "" : /Windows/.test(agent) ? "windows" : /Mac/.test(agent) ? "mac" : /Linux/.test(agent) ? "linux" : "";
+  const row = os && document.querySelector(`[data-os="${os}"]`);
+  if (row) {
+    row.classList.add("yours");
+    const get = document.getElementById("get");
+    get.href = row.querySelector("a").href;
+    get.textContent = "Download for " + { windows: "Windows", mac: "Mac (Apple chip)", linux: "Ubuntu or Debian" }[os];
+  }
+  fetch("https://api.github.com/repos/Abdelrahman-288/URDF2DT/releases/latest").then((r) => r.ok ? r.json() : null).then((release) => {
+    if (!release) return;
+    document.getElementById("version").textContent = `Version ${release.tag_name.replace(/^v/, "")}. Free and open source, MIT licence.`;
+    for (const line of document.querySelectorAll("#files tr")) {
+      const asset = release.assets.find((a) => a.name === line.querySelector("a").textContent);
+      if (asset) line.querySelector(".size").textContent = Math.round(asset.size / 1e6) + " MB";
+    }
+  }).catch(() => {});
+</script>
+</body>
+</html>

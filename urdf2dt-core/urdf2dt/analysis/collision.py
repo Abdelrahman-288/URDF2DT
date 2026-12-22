@@ -52,7 +52,7 @@ class CollisionChecker:
                 owners.append(link)
                 self._floor_points.append((link, item.points, item.radius))
         self.links = tuple(shapes)
-        self._pairs = np.empty((0, 2), dtype=int)
+        self._pairs: np.ndarray = np.empty((0, 2), dtype=int)
         self.ignored: tuple[tuple[str, str], ...] = ()
         if not owners:
             return
