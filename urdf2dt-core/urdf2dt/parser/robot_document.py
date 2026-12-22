@@ -170,6 +170,14 @@ def resolve_mesh(
             if root.name == "STL_Files" and exists(bundled):
                 return bundled.resolve()
         directory = urdf_path.resolve().parent
+        named = any((a / relative).is_file() or (a.name == package and (a / local).is_file()) for a in (directory, *directory.parents))
+        if not named:
+            # The package folder is not here. A path like meshes/ur5/visual/base.dae in the robot's own folder is a
+            # better match than a sibling folder that happens to have the same names (another version of the robot).
+            tail = Path(relative).parts
+            for start in range(1, len(tail) - 3):
+                if exists(directory.joinpath(*tail[start:])):
+                    return directory.joinpath(*tail[start:]).resolve()
         for ancestor in (directory, *directory.parents):
             candidates = [ancestor / relative]
             if ancestor.name == package:

@@ -1,9 +1,7 @@
 """External cross-check against Pinocchio (plan 4f.3) for UR5, SCARA and Panda (serial).
 
-The whole module is skipped when ``pinocchio`` is not importable. On the development machine
-(Windows, Python 3.12) it is not installable: ``pin`` 3.4.0 failed to build from source and
-``pin`` 3.7.0 has no Windows wheel. So these tests have NOT been run. They are written against
-the Pinocchio 3 API (with 2.x fallbacks) and need a run on a machine where ``pin`` installs.
+The whole module is skipped when ``pinocchio`` is not importable: ``pin`` has no Windows wheel.
+The CI job "Compare every robot with Pinocchio" runs it on Linux.
 
 Tolerance: 1e-9 absolute on every entry of the tool pose and of the 6 x n Jacobian. Pinocchio
 has no fixed 'tool' frame, so the tip is the URDF link frame of ``chain.tip_link``, which is the
@@ -64,6 +62,6 @@ def test_fk_and_jacobian_match_pinocchio(name: str) -> None:
         pin.updateFramePlacements(model, data)
         expected_pose = np.array(data.oMf[frame_id].homogeneous, dtype=float)
         assert np.allclose(robot.fk_urdf(q), expected_pose, rtol=0.0, atol=TOLERANCE), name
-        pin.computeFrameJacobian(model, data, configuration, frame_id, REFERENCE)
-        expected_jacobian = np.array(pin.getFrameJacobian(model, data, frame_id, REFERENCE), dtype=float)
+        jacobian = pin.computeFrameJacobian(model, data, configuration, frame_id, REFERENCE)
+        expected_jacobian = np.array(jacobian, dtype=float)
         assert np.allclose(robot.jacobian(q), expected_jacobian, rtol=0.0, atol=TOLERANCE), name

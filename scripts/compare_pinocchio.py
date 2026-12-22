@@ -78,7 +78,7 @@ def compare(path: Path) -> dict:
     spread = np.array([np.array(robot.row_values(e), dtype=float) - offset for e in np.eye(robot.dof)]).T  # rows x free joints
     lower, upper = robot.joint_limits
     low, high = np.where(np.isfinite(lower), lower, -np.pi), np.where(np.isfinite(upper), upper, np.pi)
-    frame = model.getFrameId(robot.chain.tip_link)
+    frame = model.getFrameId(robot.chain.tip_link, pin.FrameType.BODY)
     world = pin.ReferenceFrame.LOCAL_WORLD_ALIGNED
     worst: dict[str, float] = {}
     has_mass = True
@@ -93,15 +93,16 @@ def compare(path: Path) -> dict:
         pin.updateFramePlacements(model, data)
         found = {
             "pose": difference(robot.fk_urdf(q), data.oMf[frame].homogeneous),
-            "jacobian": difference(robot.jacobian(q), pin.computeFrameJacobian(model, data, configuration, frame, world) @ to_free),
+            "jacobian": difference(robot.jacobian(q), np.reshape(pin.computeFrameJacobian(model, data, configuration, frame, world), (6, model.nv)) @ to_free),
         }
         if has_mass:
             try:
                 gravity, mass = robot.gravity(q), robot.mass_matrix(q)
             except (ValueError, np.linalg.LinAlgError):
                 has_mass = False
-            else:
-                theirs = np.triu(pin.crba(model, data, configuration))
+            has_mass = has_mass and bool(mass.any())
+            if has_mass:
+                theirs = np.triu(np.reshape(pin.crba(model, data, configuration), (model.nv, model.nv)))
                 theirs = theirs + np.triu(theirs, 1).T
                 found["gravity"] = difference(gravity, to_free.T @ pin.computeGeneralizedGravity(model, data, configuration))
                 found["mass matrix"] = difference(mass, to_free.T @ theirs @ to_free)

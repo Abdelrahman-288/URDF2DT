@@ -32,7 +32,12 @@ function setMatrix(object: THREE.Object3D, rows: number[][]): void {
 }
 
 export function createViewport(container: HTMLElement): Viewport {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch {
+    throw new Error("This computer cannot draw the 3D view. Everything else works; updating the graphics driver may help.");
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.replaceChildren(renderer.domElement);
 

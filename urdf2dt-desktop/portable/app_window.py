@@ -8,6 +8,7 @@ the chosen path (an empty answer is a cancel).
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Callable
@@ -20,7 +21,12 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
 
-from app_bridge import HOME, SCHEME, AppScheme, register_scheme
+# Draw the 3D view in software when there is no usable graphics card (virtual machines, remote desktops, old
+# laptops). Chromium calls it unsafe because of hostile web pages; this window only shows its own screens.
+os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (
+    os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "") + " --ignore-gpu-blocklist --enable-unsafe-swiftshader").strip()
+
+from app_bridge import HOME, SCHEME, AppScheme, register_scheme  # noqa: E402
 
 # The same texts are in urdf2dt-web/src/lib/native.ts.
 PICK_URDF = "urdf2dt:pick-urdf"

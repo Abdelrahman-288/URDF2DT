@@ -148,5 +148,5 @@ cd urdf2dt-web; npm test; cd ..                                     # the screen
 - Collision checks use the convex hull of each part, so a part with a hollow can be reported as touching too early.
 - The simulation has joint limits but no contact with the floor or between links.
 - Vehicle models are textbook models, not compared with real vehicles.
-- The setup files are not code-signed.
+- The setup files are not code-signed, and there is none for Macs with an Intel chip.
 - The UR5 sample's inertias come from its public description, not from measurements.

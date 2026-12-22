@@ -28,7 +28,7 @@ Start-up messages go to `urdf2dt.log` in the temp folder.
 | --- | --- |
 | `URDF2DT-windows-x64-setup.exe` | Windows 10 and 11: Start menu entry, `.urdf` double-click, uninstaller; no administrator needed |
 | `URDF2DT-windows-x64-portable.zip` | Windows without installing |
-| `URDF2DT-macos-arm64.dmg`, `URDF2DT-macos-x64.dmg` | Macs with Apple or Intel chips |
+| `URDF2DT-macos-arm64.dmg` | Macs with an Apple chip. No Intel version: MuJoCo has no build for Intel Macs any more |
 | `URDF2DT-linux-x64.deb` | Ubuntu 22.04 or later, Debian 12 or later |
 | `URDF2DT-linux-x64.tar.gz` | Other Linux systems |
 

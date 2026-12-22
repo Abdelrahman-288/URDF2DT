@@ -50,7 +50,7 @@ jobs:
           python -m pip install --no-deps -e .
       - name: Install test dependencies (Python 3.10, unlocked)
         if: matrix.python != '3.12'
-        run: python -m pip install -e ".[dev,research]" ipywidgets fastapi uvicorn httpx
+        run: python -m pip install -e ".[dev,research]" ipywidgets fastapi uvicorn httpx xacro
       - name: Check dependency consistency
         run: python -m pip check
       - name: Record installed versions

@@ -304,6 +304,8 @@ export const mountWorkspace: Mount = (root, ctx) => {
       void runCheck();
     } catch (error) {
       root.querySelector('[data-role="viewport"]')?.insertAdjacentHTML("beforebegin", errorState(error, "Reopen"));
+      setStatus("");
+      void runCheck();
     }
     await paintDh();
   })();
