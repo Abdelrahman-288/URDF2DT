@@ -315,3 +315,9 @@ Built by Haiku, one topic per commit, on `preserve/app-build-2026-11-15`. Not pu
 - Setup files are built, installed and self-tested by `.github/workflows/release.yml`. The download page is `site/`,
   published from the `gh-pages` branch.
 - Not done: code signing (a yearly cost, needs the owner's identity), a Mac version for Intel chips (no MuJoCo build).
+
+## 1.1.0
+
+- Obstacles, exact collision shapes (`convex_parts.py`), smooth and straight motions, payload, compare, edit robot, tour,
+  update check, ROS 2 trajectory file, new manual (`scripts/build_manual.py`). What each does is in `CHANGELOG.md`.
+- Not done: a live ROS 2 connection. It would drive real motors and could not be tested here.

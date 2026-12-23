@@ -1,6 +1,6 @@
 # URDF2DT Rebuild Plan
 
-Status: decisions settled 15 Dec 2026. Phase 0 in progress since 20 Dec 2026 (see `docs/PROGRESS.md`). Improvements from 20 Dec 2026 are in section 4f and folded into the phases below.
+Status: the first release, 1.0.0, came out on 22 Dec 2026; `CHANGELOG.md` lists what each version has. Not built: accounts and team data (decision needed on hosting) and a live connection to ROS 2. Improvements from 20 Dec 2026 are in section 4f and folded into the phases below.
 
 ## 1. Goal
 

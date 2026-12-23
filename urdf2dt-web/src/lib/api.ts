@@ -44,10 +44,10 @@ export interface DhRow {
 }
 export interface TreeJoint {
   name: string; parent: string; child: string; type: string; xyz_m: number[]; rpy_rad: number[]; axis: number[];
-  limit: { lower: number | null; upper: number | null } | null; mimic: boolean;
+  limit: { lower: number | null; upper: number | null } | null; mimic: boolean; velocity?: number | null; effort?: number | null;
 }
 export interface TreeResponse {
-  links: string[]; roots: string[]; joints: TreeJoint[];
+  links: string[]; roots: string[]; joints: TreeJoint[]; mass_kg?: Record<string, number>;
   chain: { base: string; tip: string; links: string[] };
 }
 export interface FkResponse { matrix: number[][]; position_m: number[]; rpy_rad: number[] }
@@ -79,15 +79,34 @@ export interface Visual {
   size_m: number[]; note: string; scale?: number[]; url?: string; format?: "stl" | "obj" | "dae";
 }
 
-export interface OpenOptions { tip?: string; repair?: boolean; estimate_mass?: boolean }
+/** One changed value: x, y, z, lower, upper, velocity or effort of a joint, or mass of a link. SI units. */
+export interface Edit { element: string; field: string; value: number }
+export interface OpenOptions { tip?: string; repair?: boolean; estimate_mass?: boolean; edits?: Edit[] }
+/** Stands still near the robot. box: x, y, z; cylinder: radius, height; sphere: radius. */
+export interface Obstacle { name: string; kind: "box" | "cylinder" | "sphere"; size_m: number[]; xyz_m: number[]; rpy_rad: number[] }
 export interface Contact { a: string; b: string; distance_m: number; touching: boolean }
 export interface CheckResponse {
   contacts: Contact[]; near_limits: Array<{ joint: string; room: number; outside: boolean }>; singular: boolean;
+  /** false while the exact shapes are still being prepared: one hull per part is used until then. */
+  exact?: boolean;
   smallest_singular_value: number; links_without_shape: string[]; links_with_shape: number; always_touching: string[][];
 }
 export interface MotionResponse {
   t: number[]; q: number[][]; qd: number[][]; qdd: number[][]; tau: number[][]; tool_m: number[][]; duration_s: number;
   waypoints: number[][]; waypoint_times: number[]; collisions: Array<{ a: string; b: string; from_s: number }>; assumed_speed: string[];
+  note: string | null;
+}
+export interface MotionRequest {
+  poses: number[][]; speed: number; floor_m: number | null; avoid: boolean; path: "stop" | "smooth" | "line";
+  turn_acceleration: number; slide_acceleration: number; obstacles: Obstacle[];
+}
+export interface PayloadResponse {
+  joints: Array<{ joint: string; limit: number | null; own: number; loaded: number; here: number; share_over: number }>;
+  max_here_kg: number | null; max_everywhere_kg: number | null;
+}
+export interface Summary {
+  reach_m: number; mass_kg: number; tool_speed_m_s: number | null; payload_kg: number | null;
+  joints: Array<{ joint: string; type: string; lower: number | null; upper: number | null; speed: number | null; effort: number | null; own_torque: number }>;
 }
 export interface SimulationResponse {
   t: number[]; q: number[][]; qd: number[][]; tau: number[][]; kinetic_J: number[]; tool_m: number[][]; stopped: string | null;
@@ -132,6 +151,8 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     report: (id: string, body: ReportRequest) => call<ReportResponse>("POST", `/robots/${id}/reports`, body),
     openSample: (id: string) => call<RobotInfo>("POST", "/robots", { sample: id }),
     openPath: (path: string, options: OpenOptions = {}) => call<RobotInfo>("POST", "/robots", { path, ...options }),
+    /** The open robot again with other options; repairs and changes made so far are kept. */
+    reopen: (id: string, options: OpenOptions) => call<RobotInfo>("POST", "/robots", { robot_id: id, ...options }),
     info: (id: string) => call<RobotInfo>("GET", `/robots/${id}`),
     tree: (id: string) => call<TreeResponse>("GET", `/robots/${id}/tree`),
     dh: (id: string, precision: number) => call<{ rows: DhRow[]; precision: number }>("GET", `/robots/${id}/dh?precision=${precision}`),
@@ -142,8 +163,13 @@ export function createApi(fetcher: Fetcher, base = "/api") {
     /** One quick attempt from the current pose: what the arm does while its tool is dragged. */
     ikFollow: (id: string, target: number[][], seed: number[], positionOnly: boolean) =>
       call<IkResponse>("POST", `/robots/${id}/ik`, { target, seed, position_only: positionOnly, follow: true }),
-    check: (id: string, q: number[], floor: number | null) => call<CheckResponse>("POST", `/robots/${id}/check`, { q, floor_m: floor }),
-    motion: (id: string, body: { poses: number[][]; speed: number; floor_m: number | null; avoid: boolean }) =>
+    check: (id: string, q: number[], floor: number | null, obstacles: Obstacle[] = []) =>
+      call<CheckResponse>("POST", `/robots/${id}/check`, { q, floor_m: floor, obstacles }),
+    payload: (id: string, q: number[], mass: number, offset: number[]) =>
+      call<PayloadResponse>("POST", `/robots/${id}/payload`, { q, mass_kg: mass, offset_m: offset }),
+    summary: (id: string) => call<Summary>("GET", `/robots/${id}/summary`),
+    checkForUpdate: () => call<{ current: string; latest: string; newer: boolean; url: string }>("POST", "/update/check"),
+    motion: (id: string, body: MotionRequest) =>
       call<MotionResponse>("POST", `/robots/${id}/motion`, body),
     simulate: (id: string, body: { q: number[]; mode: "free" | "hold"; target?: number[]; seconds: number; damping: number }) =>
       call<SimulationResponse>("POST", `/robots/${id}/simulate`, body),

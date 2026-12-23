@@ -103,6 +103,13 @@ class Driver:
         self.js(f"(location.hash = '#/{route}', true)")
 
 
+# Every cell of the DH table lies inside its panel, and nothing in it is cut off.
+DH_WHOLE = """(() => { const box = document.querySelector('[data-role="dh"]'), right = box.getBoundingClientRect().right + 1;
+    const cells = [...box.querySelectorAll('th, td')];
+    return cells.length > 4 && box.scrollWidth <= box.clientWidth
+        && cells.every((c) => c.getBoundingClientRect().right <= right && c.scrollWidth <= c.clientWidth + 1); })()"""
+
+
 def main() -> None:
     robot, work = sys.argv[1], Path(sys.argv[2])
     seen: dict[str, object] = {}
@@ -116,6 +123,30 @@ def main() -> None:
     d.wait("the robot", "/meshes/.test(document.querySelector('[data-role=\"viewport-status\"]')?.textContent ?? '')")
     d.wait("the DH table", "document.querySelectorAll('[data-role=\"dh\"] tbody tr').length > 0")
     seen["tip"] = d.js("document.querySelector('[data-role=\"tip\"]')?.value")
+
+    seen["dh_whole"] = [d.js(DH_WHOLE)]
+    d.go("settings")
+    d.wait("the settings", "!!document.querySelector('[name=\"precision\"]')")
+    for digits in (12, 4):
+        d.js(f"(document.querySelector('[name=\"precision\"]').value = '{digits}', true)")
+        d.click('[data-form="settings"] button[type="submit"]')
+        d.wait("the setting", f"document.body.innerText.includes('{digits} decimals')")
+        if digits == 12:
+            d.go("workspace")
+            d.wait("the long DH table", "/\\.\\d{12}/.test(document.querySelector('[data-role=\"dh\"]')?.textContent ?? '')")
+            seen["dh_whole"].append(d.js(DH_WHOLE))
+            d.go("settings")
+            d.wait("the settings", "!!document.querySelector('[name=\"precision\"]')")
+    d.go("workspace")
+    d.wait("the robot again", "/meshes/.test(document.querySelector('[data-role=\"viewport-status\"]')?.textContent ?? '')")
+
+    d.js("(document.querySelector('[data-add-obstacle=\"Ball\"]').click(), true)")
+    size = '[data-obstacle="0"][data-field="size0"]'  # a ball bigger than the robot must touch it
+    d.js(f"(() => {{ const e = document.querySelector('{size}'); e.value = '3'; e.dispatchEvent(new Event('change', {{bubbles: true}})); return true; }})()")
+    d.wait("the obstacle to be touched", "/touches Ball/.test(document.querySelector('[data-role=\"checks\"]').textContent)")
+    seen["obstacle"] = True
+    d.click('[data-remove-obstacle="0"]')
+    d.wait("the obstacle to go", "!/Ball/.test(document.querySelector('[data-role=\"checks\"]').textContent)")
 
     before = d.js(joint)
     d.drag(d.point('input[data-joint="0"]', 0.5), d.point('input[data-joint="0"]', 0.8))

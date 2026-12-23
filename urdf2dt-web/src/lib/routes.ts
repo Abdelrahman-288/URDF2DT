@@ -1,7 +1,7 @@
 /** Screens and the four-group menu (plan 4c: Model, Simulate, Verify, Share). */
 
 export type Route = "start" | "workspace" | "structure" | "kinematics" | "dynamics" | "analysis" | "motion" | "simulation" | "vehicles"
-  | "projects" | "reports" | "export" | "settings";
+  | "edit" | "compare" | "projects" | "reports" | "export" | "settings";
 
 export interface RouteInfo {
   route: Route;
@@ -19,6 +19,8 @@ export const ROUTES: Record<Route, RouteInfo> = {
   motion: { route: "motion", title: "Motion" },
   simulation: { route: "simulation", title: "Simulation" },
   vehicles: { route: "vehicles", title: "Vehicles" },
+  edit: { route: "edit", title: "Edit robot" },
+  compare: { route: "compare", title: "Compare" },
   projects: { route: "projects", title: "Projects" },
   export: { route: "export", title: "Export" },
   reports: { route: "reports", title: "Reports" },
@@ -38,6 +40,7 @@ export const MENU: MenuGroup[] = [
       { title: "Structure", route: "structure" },
       { title: "Kinematics", route: "kinematics" },
       { title: "Dynamics", route: "dynamics" },
+      { title: "Edit robot", route: "edit" },
     ],
   },
   {
@@ -48,7 +51,7 @@ export const MENU: MenuGroup[] = [
       { title: "Vehicles", route: "vehicles" },
     ],
   },
-  { name: "Verify", items: [{ title: "Analysis", route: "analysis" }] },
+  { name: "Verify", items: [{ title: "Analysis", route: "analysis" }, { title: "Compare", route: "compare" }] },
   {
     name: "Share",
     items: [{ title: "Projects", route: "projects" }, { title: "Reports", route: "reports" }, { title: "Export", route: "export" }],

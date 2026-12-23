@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from urdf2dt.version import APP_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 PORTABLE = ROOT / "urdf2dt-desktop" / "portable"
@@ -40,7 +41,7 @@ def test_platform_tag_and_version_are_plain():
     build = _load("build_portable_tag", PORTABLE / "build_portable.py")
     tag = build.platform_tag()
     assert tag.count("-") == 1 and tag == tag.lower()
-    assert build.app_version() == "1.0.0"
+    assert build.app_version() == APP_VERSION
 
 
 def test_deb_tree_has_the_command_menu_entry_and_file_type(tmp_path, monkeypatch):
@@ -51,7 +52,7 @@ def test_deb_tree_has_the_command_menu_entry_and_file_type(tmp_path, monkeypatch
     (tmp_path / "app" / "URDF2DT").write_bytes(b"x" * 4096)
     make.deb_tree(tmp_path / "app", tmp_path / "deb")
     control = (tmp_path / "deb/DEBIAN/control").read_text(encoding="utf-8")
-    assert "Version: 1.0.0\n" in control and "Installed-Size: 4\n" in control and control.endswith("\n")
+    assert f"Version: {APP_VERSION}\n" in control and "Installed-Size: 4\n" in control and control.endswith("\n")
     assert not any(line.startswith(" ") for line in control.splitlines())
     assert "\r" not in (tmp_path / "deb/DEBIAN/postinst").read_bytes().decode()
     assert "MimeType=application/x-urdf+xml" in (tmp_path / "deb/usr/share/applications/urdf2dt.desktop").read_text(encoding="utf-8")

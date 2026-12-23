@@ -1,5 +1,6 @@
 # PyInstaller spec for the portable app (folder build), plan phase 6. Run by build_portable.py from the repository root.
 # The launcher runs the engine and shows the screens in a Qt window (app_window.py). Matplotlib stays in: PDF reports use it.
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +27,7 @@ a = Analysis(  # noqa: F821
         (str(ROOT / "robots" / "ur5" / "ur5_upstream.urdf"), "robots/ur5"),
         (str(ROOT / "robots" / "ur5" / "LICENSE.upstream"), "robots/ur5"),
         (str(ROOT / "robots" / "ur5" / "meshes"), "robots/ur5/meshes"),
+        (str(ROOT / "User Manual" / "URDF2DT_User_Manual.pdf"), "User Manual"),
         (str(ROOT / "LICENSE"), "."),
         (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
         *collect_data_files("collada"),
@@ -39,14 +41,22 @@ a = Analysis(  # noqa: F821
 )
 # PyInstaller's Qt hooks pull in most of Qt (3D, Charts, QML, Quick3D...). The window needs only the web
 # view: keep the Qt DLLs it links to (worked out with PyInstaller's bindepend), English locale, no debug or
-# devtools files. That takes the folder from about 730 MB to about 330 MB.
+# devtools files. That takes the folder from about 730 MB to about 330 MB. On macOS and Linux the parts that
+# nothing here links to are left out by name.
 QT_KEEP = {f"Qt6{n}.dll" for n in (
     "Core", "Gui", "Network", "OpenGL", "Pdf", "Positioning", "PrintSupport", "Qml", "QmlMeta", "QmlModels",
     "QmlWorkerScript", "Quick", "QuickWidgets", "Svg", "WebChannel", "WebEngineCore", "WebEngineWidgets", "Widgets")}
 
 
+QT_DROP = re.compile(r"(^|/)(libQt6|Qt)(3D|Quick3D|QuickControls2|QuickDialogs2|QuickTimeline|QuickEffects|QuickTest|QuickParticles|Charts|"
+                     r"DataVisualization|Graphs|Multimedia|SpatialAudio|Designer|Test|Sql|Sensors|Bluetooth|Nfc|SerialPort|SerialBus|"
+                     r"RemoteObjects|Scxml|StateMachine|TextToSpeech|VirtualKeyboard|WebView|Help|Labs|Location|WebSockets)[A-Za-z0-9]*([./]|$)")
+
+
 def _wanted(dest: str) -> bool:
-    path = dest.replace("\\", "/")
+    path = dest.replace("\\", "/").replace("PySide6/Qt/", "PySide6/")  # Windows has no Qt folder in between
+    if sys.platform != "win32" and QT_DROP.search(path):
+        return False
     name = path.rsplit("/", 1)[-1]
     if not path.startswith("PySide6/"):
         return True

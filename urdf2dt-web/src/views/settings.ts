@@ -2,8 +2,11 @@ import { DEFAULT_SETTINGS, saveSettings, Settings } from "../lib/settings";
 import { DEFAULT_SHORTCUTS } from "../lib/commands";
 import { MAX_PRECISION, MIN_PRECISION } from "../lib/format";
 import { writeRecent } from "../lib/recent";
-import { button, table } from "../ui/dom";
+import { IN_APP, openManual } from "../lib/native";
+import { button, esc, table } from "../ui/dom";
 import { Mount } from "./context";
+
+export const UPDATES_KEY = "urdf2dt.updates";
 
 const SHORTCUT_LABELS: Record<string, string> = {
   "palette.open": "Open the command palette",
@@ -47,6 +50,14 @@ export const mountSettings: Mount = (root, ctx) => {
           ${button("Clear recent list", 'data-action="clear-recent"', "ghost")}
         </form>
         <p class="saved small muted" aria-live="polite"></p>
+      </section>
+      <section class="card">
+        <h2>Help and updates</h2>
+        <div class="pose-actions">${IN_APP ? button("Open the manual", 'data-action="manual"') : ""}${button("Take the tour", 'data-action="tour"')}
+          ${button("Check for a new version", 'data-action="update"')}</div>
+        <label class="check"><input type="checkbox" data-role="updates" ${window.localStorage.getItem(UPDATES_KEY) === "yes" ? "checked" : ""} /> Look for a new version each time the app starts</label>
+        <p class="small muted">URDF2DT works offline. Only these two ask GitHub for the newest version number; nothing about you or your robots is sent.</p>
+        <p data-role="update" aria-live="polite"></p>
       </section>
       <section class="card">
         <h2>Keyboard shortcuts</h2>
@@ -99,10 +110,21 @@ export const mountSettings: Mount = (root, ctx) => {
       form.querySelector<HTMLInputElement>(`input[name="theme"][value="${DEFAULT_SETTINGS.theme}"]`)!.checked = true;
       apply({ ...DEFAULT_SETTINGS });
     }
+    if (action === "tour") ctx.tour?.();
+    if (action === "manual" && !openManual()) ctx.notify("The manual could not be opened.", "error");
+    if (action === "update") {
+      const out = root.querySelector<HTMLElement>('[data-role="update"]')!;
+      out.textContent = "Asking GitHub…";
+      ctx.api.checkForUpdate()
+        .then((u) => { out.innerHTML = u.newer ? `Version ${esc(u.latest)} is available; you have ${esc(u.current)}. <a href="${esc(u.url)}">See what is new</a>` : `You have the newest version, ${esc(u.current)}.`; })
+        .catch((error: unknown) => { out.textContent = error instanceof Error ? error.message : "Could not check."; });
+    }
     if (action === "clear-recent") {
       writeRecent(window.localStorage, []);
       ctx.notify("Recent list cleared", "ok");
     }
   });
+  root.querySelector('[data-role="updates"]')!.addEventListener("change", (event) =>
+    window.localStorage.setItem(UPDATES_KEY, (event.target as HTMLInputElement).checked ? "yes" : "no"));
   return unsubscribe;
 };

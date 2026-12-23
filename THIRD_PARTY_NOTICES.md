@@ -1,6 +1,6 @@
 # Third-party notices
 
-URDF2DT 1.0.0 uses the packages and files listed here. Versions are the ones in
+URDF2DT 1.1.0 uses the packages and files listed here. Versions are the ones in
 `requirements/py312-full.lock.txt` and `urdf2dt-web/package.json`. Licence names are taken from
 each package's own metadata. When you upgrade a pin, check its licence again.
 
@@ -12,6 +12,7 @@ each package's own metadata. When you upgrade a pin, check its licence again.
 | three.js | 0.170.0 | MIT | 3D viewport in the web interface (bundled in the web build) |
 | numpy | 2.5.5 | BSD-3-Clause (and bundled components, see the package) | Kinematics and dynamics arithmetic |
 | SciPy | 1.18.1 | BSD-3-Clause | Numerical routines |
+| certifi | 2026.11.20 | MPL-2.0 | Certificates for the optional check for a new version |
 | SymPy | 1.14.0 | BSD-3-Clause | Symbolic forms (not in the 1.0 user path) |
 | CasADi | 3.8.2 | LGPL-3.0-or-later | Optional symbolic and optimisation tools in the core ; not in the setup files |
 | Matplotlib | 3.11.2 | Matplotlib licence (PSF-style, permissive) | PDF reports (text pages); the DejaVu Sans Mono font is included with it and is free to use |

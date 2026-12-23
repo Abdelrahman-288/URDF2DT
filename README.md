@@ -75,14 +75,15 @@ The app opens in its own window. It starts no server and opens no network port. 
    `.xacro` file. A file with small faults is not refused: the app lists the repairs it would make and asks.
 2. **Model › Workspace**: drag the joint sliders, or press **Move tool** and drag the tool in the 3D view.
    The checks panel warns about joint limits, singular poses, and parts that touch each other or the floor.
-   A robot with several ends has a **Tip link** menu.
+   Add a table, walls or boxes under **Around the robot**. A robot with several ends has a **Tip link** menu.
 3. **Model › Kinematics**: inverse kinematics to a position and an orientation.
 4. **Model › Dynamics**: gravity, mass matrix, inverse and forward dynamics. If the file has no masses, the app
-   can estimate them from the shapes; every result then says "estimated".
+   can estimate them from the shapes; every result then says "estimated". **Payload** compares the torque of each
+   motor with its limit. **Model › Edit robot** tries other lengths, limits and masses.
 5. **Simulate › Motion**: save poses in the Workspace, then plan, play and plot the motion between them.
    **Simulate › Simulation** lets the arm fall, or hold a pose. **Simulate › Vehicles** has simple drone,
    underwater, wheeled and legged models (experimental).
-6. **Verify › Analysis**: manipulability and the reachable workspace.
+6. **Verify › Analysis**: manipulability and the reachable workspace. **Verify › Compare**: two robots side by side.
 7. **Share**: reports (HTML, PDF), projects with review notes, projects from the old 0.4 app, and export to CSV,
    MATLAB, Python, MuJoCo and URDF.
 
@@ -135,17 +136,19 @@ cd urdf2dt-web; npm test; cd ..                                     # the screen
 
 ## Documents
 
-- [CHANGELOG.md](CHANGELOG.md): what changed in 1.0.0, and the upgrade note for 0.4 projects.
+- [User manual (PDF)](User%20Manual/URDF2DT_User_Manual.pdf), written in [docs/manual/manual.md](docs/manual/manual.md).
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version, and the upgrade note for 0.4 projects.
 - [urdf2dt-desktop/BUILD.md](urdf2dt-desktop/BUILD.md): building the app and the setup files.
 - [docs/pinocchio_comparison.md](docs/pinocchio_comparison.md): every robot compared with Pinocchio.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): the licences of the engines and packages we ship.
 - [docs/PROGRESS.md](docs/PROGRESS.md): the build log, with test counts.
 - [LICENSE](LICENSE): this project's licence.
 
-## Limits of 1.0
+## Limits
 
 - The DH model, inverse kinematics and dynamics are for one arm at a time: from the base to the chosen tip.
-- Collision checks use the convex hull of each part, so a part with a hollow can be reported as touching too early.
+- Collision checks use a few convex pieces for each part, so a touch can be reported slightly too early.
+- Payload and comparison use the masses and torque limits in the file, for an arm that stands still.
 - The simulation has joint limits but no contact with the floor or between links.
 - Vehicle models are textbook models, not compared with real vehicles.
 - The setup files are not code-signed, and there is none for Macs with an Intel chip.

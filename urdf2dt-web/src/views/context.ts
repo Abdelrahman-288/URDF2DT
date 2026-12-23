@@ -9,6 +9,7 @@ export interface Ctx {
   session: Session;
   go(route: Route): void;
   notify(message: string, kind?: "ok" | "error"): void;
+  tour?(): void;
 }
 
 /** The message a user can act on: the engine's own text for its errors, a plain line otherwise. */
@@ -46,9 +47,7 @@ export type Mount = (root: HTMLElement, ctx: Ctx) => void | (() => void);
 /** Open the same file again with other options, keeping the pose when it still fits. */
 export async function reopen(ctx: Ctx, robot: RobotInfo, changes: OpenOptions): Promise<void> {
   const q = ctx.session.q;
-  const info = await ctx.api.openPath(robot.source_path!, {
-    tip: robot.tip_link, repair: robot.warnings.some((w) => w.code === "repaired"), estimate_mass: robot.mass_estimated, ...changes,
-  });
+  const info = await ctx.api.reopen(robot.id, { tip: robot.tip_link, estimate_mass: robot.mass_estimated, ...changes });
   const same = info.joint_names.join() === robot.joint_names.join();
   ctx.session.open(same ? { ...info, q } : info);
 }

@@ -21,6 +21,10 @@ import { mountSimulation } from "./views/simulation";
 import { mountVehicles } from "./views/vehicles";
 import { mountProjects } from "./views/projects";
 import { mountExport } from "./views/export";
+import { mountEdit } from "./views/edit";
+import { mountCompare } from "./views/compare";
+import { startTour } from "./ui/tour";
+import { UPDATES_KEY } from "./views/settings";
 import type { Mount } from "./views/context";
 
 const MOUNTS: Record<Route, Mount> = {
@@ -33,6 +37,8 @@ const MOUNTS: Record<Route, Mount> = {
   motion: mountMotion,
   simulation: mountSimulation,
   vehicles: mountVehicles,
+  edit: mountEdit,
+  compare: mountCompare,
   projects: mountProjects,
   export: mountExport,
   reports: mountReports,
@@ -112,7 +118,8 @@ export function startApp(root: HTMLElement): void {
     if (location.hash === routeHash(route)) render();
     else location.hash = routeHash(route);
   };
-  const ctx: Ctx = { api, session, go, notify };
+  const tour = () => startTour(root, { go, hasRobot: () => session.robot !== null, openSample: async () => { session.open(await api.openSample("ur5")); } });
+  const ctx: Ctx = { api, session, go, notify, tour };
 
   let cleanup: (() => void) | void = undefined;
   let rendered: Route | null = null;
@@ -209,6 +216,7 @@ export function startApp(root: HTMLElement): void {
     { id: "robot.sample", title: "Open the sample industrial arm", group: "File", run: () => {
       api.openSample("ur5").then((info) => { session.open(info); go("workspace"); }).catch((e: unknown) => notify(e instanceof Error ? e.message : "Failed", "error"));
     } },
+    { id: "help.tour", title: "Take the tour", group: "Help", run: tour },
     { id: "edit.undo", title: "Undo", group: "Edit", shortcut: DEFAULT_SHORTCUTS["edit.undo"], run: () => session.undo() },
     { id: "edit.redo", title: "Redo", group: "Edit", shortcut: DEFAULT_SHORTCUTS["edit.redo"], run: () => session.redo() },
     { id: "pose.reset", title: "Reset pose", group: "Edit", run: () => session.robot && session.setPose(homePose(session.robot)) },
@@ -244,6 +252,17 @@ export function startApp(root: HTMLElement): void {
   root.querySelector('[data-action="palette"]')!.addEventListener("click", () => openPalette(commands));
   window.addEventListener("hashchange", render);
   render();
+
+  // Going online is the person's choice: nothing is asked of the network until they turn this on.
+  if (window.localStorage.getItem(UPDATES_KEY) === "yes") {
+    api.checkForUpdate().then((u) => {
+      if (!u.newer || !banner.hidden) return;
+      banner.hidden = false;
+      banner.innerHTML = `<span>URDF2DT ${esc(u.latest)} is available; you have ${esc(u.current)}.</span> <a class="btn" href="${esc(u.url)}">See what is new</a>
+        <button type="button" class="btn btn-ghost" data-action="later">Later</button>`;
+      banner.querySelector('[data-action="later"]')!.addEventListener("click", () => { banner.hidden = true; });
+    }).catch(() => undefined); // offline is normal
+  }
 
   api.health().catch((error: unknown) => {
     notify(error instanceof ApiError ? error.message : "The robot engine did not start.", "error");

@@ -1,4 +1,4 @@
-import type { RobotInfo } from "../lib/api";
+import type { Obstacle, RobotInfo } from "../lib/api";
 import { sampleAt } from "../lib/pose";
 import type { Chart } from "../ui/chart";
 import { button } from "../ui/dom";
@@ -18,6 +18,7 @@ export const PLAYER = `
 
 export interface Player {
   load(times: number[], q: number[][], charts: Chart[]): void;
+  setObstacles(obstacles: readonly Obstacle[]): void;
   dispose(): void;
 }
 
@@ -29,10 +30,11 @@ export function startPlayer(root: HTMLElement, ctx: Ctx, robot: RobotInfo): Play
   let disposed = false;
   let motion: { t: number[]; q: number[][]; charts: Chart[] } | null = null;
   let at = 0;
+  let obstacles: readonly Obstacle[] = [];
   let started: number | null = null;
 
   createRobotView(root.querySelector<HTMLElement>('[data-role="viewport"]')!, ctx.api, robot, ctx.session.q, false, () => undefined, () => disposed)
-    .then((made) => { view = made; if (motion) show(); })
+    .then((made) => { view = made; view?.viewport.setObstacles(obstacles, new Set()); if (motion) show(); })
     .catch((error: unknown) => ctx.notify(error instanceof Error ? error.message : "Could not show the robot.", "error"));
 
   function show(): void {
@@ -78,6 +80,10 @@ export function startPlayer(root: HTMLElement, ctx: Ctx, robot: RobotInfo): Play
       slider.max = String(t[t.length - 1]);
       slider.disabled = play.disabled = false;
       show();
+    },
+    setObstacles(next) {
+      obstacles = next;
+      view?.viewport.setObstacles(obstacles, new Set());
     },
     dispose() {
       disposed = true;

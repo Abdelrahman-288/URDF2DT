@@ -6,7 +6,7 @@ Your maintained project folder is:
 
 ## Run the application
 
-Download version 1.0.0 for Windows, macOS or Linux from the
+Download the app for Windows, macOS or Linux from the
 [download page](https://abdelrahman-288.github.io/URDF2DT/).
 In this folder, **Launch URDF2DT.cmd** opens `dist/URDF2DT/URDF2DT.exe` if it has been built
 (see `urdf2dt-desktop/BUILD.md`), and otherwise the old 0.4 app in `Windows Application/`.
@@ -27,8 +27,8 @@ In this folder, **Launch URDF2DT.cmd** opens `dist/URDF2DT/URDF2DT.exe` if it ha
 
 ## Which version is current?
 
-**1.0.0.** See `CHANGELOG.md` for what is in it, and `urdf2dt-desktop/BUILD.md` to build it yourself.
-The manual in `User Manual/` describes the old 0.4 app.
+**1.1.0.** See `CHANGELOG.md` for what is in it, and `urdf2dt-desktop/BUILD.md` to build it yourself.
+The manual in `User Manual/` describes 1.1.0; the `.txt` notes beside it are about the old 0.4 app.
 
 ## Try the curated robots
 
@@ -57,6 +57,6 @@ the previous local plan text plus subsequent Stage 23 additions.
 
 ## Future updates
 
-Make source changes in this project root. Pushing a version tag such as `v1.0.1`
+Make source changes in this project root. Pushing a version tag such as `v1.1.1`
 builds, tests and publishes the setup files; it needs notes in `docs/releases/`.
 Do not make Downloads a second development location.

@@ -31,6 +31,8 @@ from app_bridge import HOME, SCHEME, AppScheme, register_scheme  # noqa: E402
 # The same texts are in urdf2dt-web/src/lib/native.ts.
 PICK_URDF = "urdf2dt:pick-urdf"
 PICK_PROJECT = "urdf2dt:pick-project"
+OPEN_MANUAL = "urdf2dt:open-manual"
+MANUAL = Path(os.environ.get("URDF2DT_ROOT") or Path(__file__).resolve().parents[2]) / "User Manual" / "URDF2DT_User_Manual.pdf"
 FILTERS = {PICK_URDF: "Robot description (*.urdf *.xacro *.xml);;All files (*)",
            PICK_PROJECT: "URDF2DT project (project.json *.zip *.urdf2dt *.sqlite);;All files (*)"}
 
@@ -45,6 +47,9 @@ class Page(QWebEnginePage):
     def javaScriptPrompt(self, origin, message, default):  # noqa: N802  (Qt's name)
         if message in FILTERS:
             return True, self._pick(message)
+        if message == OPEN_MANUAL:
+            opened = MANUAL.is_file() and QDesktopServices.openUrl(QUrl.fromLocalFile(str(MANUAL)))
+            return True, "ok" if opened else ""
         return super().javaScriptPrompt(origin, message, default)
 
     def acceptNavigationRequest(self, url, kind, is_main_frame):  # noqa: N802  (Qt's name)
@@ -135,7 +140,7 @@ SELF_TEST = """
     await wait("the start screen", () => document.querySelector('[data-action="open-sample"]'));
     document.querySelector('[data-action="open-sample"]').click();
     await wait("the 3D view", () => /meshes/.test(document.querySelector('[data-role="viewport-status"]')?.textContent ?? ""));
-    await wait("the DH table", () => document.querySelectorAll('[data-role="dh"] tbody tr').length === 6);
+    await wait("the DH table", () => document.querySelectorAll('[data-role="dh"] tbody').length === 6);
     const post = async (path, body) => {
       const reply = await fetch("/api" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (Number(reply.headers.get("X-Status") ?? reply.status) >= 300) throw new Error(path + ": " + (await reply.text()).slice(0, 300));
@@ -147,7 +152,12 @@ SELF_TEST = """
     await post("/robots/r1/motion", { poses: [zero, bent] });
     await post("/robots/r1/simulate", { q: bent, seconds: 0.2 });
     await post("/robots/r1/reports", { format: "pdf", project: PROJECT });
-    window.selfTest = "ok";
+    const crowded = await (await post("/robots/r1/motion", { poses: [zero, bent], path: "smooth", obstacles: [
+      { name: "Ball", kind: "sphere", size_m: [3], xyz_m: [0, 0, 0] }] })).json();
+    if (!crowded.collisions.length) throw new Error("the obstacle was not noticed");
+    // Only reported: the computer may be offline.
+    const update = await fetch("/api/update/check", { method: "POST" });
+    window.selfTest = "ok, update check " + (update.headers.get("X-Status") ?? update.status);
   } catch (error) { window.selfTest = String(error); }
 })();
 """
@@ -186,8 +196,8 @@ def _self_test(app: QApplication, window: Window, loaded: bool, out: Path) -> No
     def check(value: object) -> None:
         if value:
             timer.stop()
-            out.write_text(json.dumps({"loaded": loaded, "result": value}), encoding="utf-8")
-            app.exit(0 if loaded and value == "ok" else 1)
+            out.write_text(json.dumps({"loaded": loaded, "result": value, "manual": MANUAL.is_file()}), encoding="utf-8")
+            app.exit(0 if loaded and str(value).startswith("ok") and MANUAL.is_file() else 1)
 
     world = QWebEngineScript.ScriptWorldId.MainWorld.value
     timer.timeout.connect(lambda: window.page.runJavaScript("window.selfTest ?? ''", world, check))

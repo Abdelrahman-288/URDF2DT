@@ -96,25 +96,28 @@ footer a { margin-right: 20px; }
     <h2>What it does</h2>
     <figure>
       <img class="shot" src="motion.webp" width="1440" height="900" loading="lazy" alt="The Motion screen: the arm between two saved poses, with a play control and plots of joint position and speed.">
-      <figcaption>Save a few poses, and the app plans the motion between them, round collisions if you ask.</figcaption>
+      <figcaption>Save a few poses, and the app plans the motion between them, round a table or a wall if you ask.</figcaption>
     </figure>
     <div class="two" style="margin-top:32px">
       <div><h3>Kinematics</h3><p>DH table, tool pose, Jacobian, inverse kinematics to a position and orientation, reachable workspace.</p></div>
-      <div><h3>Dynamics and simulation</h3><p>Gravity torque, mass matrix, forward and inverse dynamics. Let the arm fall, or hold a pose.</p></div>
+      <div><h3>Dynamics and simulation</h3><p>Gravity torque, mass matrix, forward and inverse dynamics, and the heaviest load the motors can hold. Let the arm fall, or hold a pose.</p></div>
       <div><h3>Files with problems</h3><p>Missing shapes, masses or small mistakes do not stop you. The app lists what it would repair and asks first.</p></div>
-      <div><h3>Take the results with you</h3><p>PDF and HTML reports, and export to CSV, MATLAB, Python, MuJoCo and URDF.</p></div>
+      <div><h3>Take the results with you</h3><p>PDF and HTML reports, and export to CSV, MATLAB, Python, MuJoCo, ROS 2 and URDF.</p></div>
+      <div><h3>Obstacles</h3><p>Put tables, walls and boxes around the robot. Parts that touch them turn red.</p></div>
+      <div><h3>Try another design</h3><p>Change lengths, limits and masses, compare two robots, and save the result as a new URDF.</p></div>
     </div>
   </section>
 
   <section>
     <h2>Checked against Pinocchio</h2>
-    <p>Pinocchio is a robotics library many labs use. On all 294 robot files that both programs could open, the tool pose and Jacobian agree to better than one part in a billion, and so do gravity and mass matrix for the 187 that have mass data. <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.0.0/docs/pinocchio_comparison.md">See every robot</a>.</p>
+    <p>Pinocchio is a robotics library many labs use. On all 294 robot files that both programs could open, the tool pose and Jacobian agree to better than one part in a billion, and so do gravity and mass matrix for the 187 that have mass data. <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.1.0/docs/pinocchio_comparison.md">See every robot</a>.</p>
   </section>
 </main>
 <footer class="page">
+  <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.1.0/User%20Manual/URDF2DT_User_Manual.pdf">Manual (PDF)</a>
   <a href="https://github.com/Abdelrahman-288/URDF2DT/releases">All versions</a>
-  <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.0.0/CHANGELOG.md">What is new</a>
-  <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.0.0/README.md#limits-of-10">Known limits</a>
+  <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.1.0/CHANGELOG.md">What is new</a>
+  <a href="https://github.com/Abdelrahman-288/URDF2DT/blob/v1.1.0/README.md#limits">Known limits</a>
   <a href="https://github.com/Abdelrahman-288/URDF2DT/issues">Report a problem</a>
 </footer>
 <script>

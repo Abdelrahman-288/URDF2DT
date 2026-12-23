@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from urdf2dt.version import APP_VERSION
 
 pytest.importorskip("fastapi")
 pytest.importorskip("mujoco")
@@ -114,3 +115,24 @@ def test_obstacles_paths_payload_summary_and_edits(client, tmp_path):
     assert reach[1] - reach[0] == pytest.approx(0.2, abs=0.01)
     tree = client.get(f"/api/robots/{changed['id']}/tree").json()
     assert tree["mass_kg"]["b"] == 1 and tree["joints"][1]["effort"] == 50 and tree["joints"][1]["xyz_m"][0] == 0.6
+
+
+def test_update_check_compares_versions_and_survives_being_offline(client, monkeypatch):
+    import io
+    import urllib.request
+
+    asked = []
+
+    def answer(tag):
+        return lambda request, timeout, context: (asked.append(request), io.BytesIO(json.dumps({"tag_name": tag}).encode()))[1]
+
+    for tag, newer in (("v99.0.0", True), ("v1.10.0", True), ("v0.9.9", False), (f"v{APP_VERSION}", False)):
+        monkeypatch.setattr(urllib.request, "urlopen", answer(tag))
+        assert client.post("/api/update/check").json()["newer"] is newer
+    assert {r.get_header("User-agent") for r in asked} == {"URDF2DT"}  # nothing about the person or the robot
+
+    def offline(*_args, **_kwargs):
+        raise OSError("no network")
+
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
+    assert client.post("/api/update/check").status_code == 503

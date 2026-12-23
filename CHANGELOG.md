@@ -1,6 +1,33 @@
 # Changelog
 
 
+## 1.1.0
+
+### New
+
+- **Obstacles** (Workspace): tables, walls, boxes, posts and balls, remembered for each robot. The checks, the motion
+  check and the planner use them.
+- **Exact collision shapes.** Every mesh is split into convex pieces that together contain it, in the background after a
+  robot opens. On the UR5, 1,000 random poses give 451 warnings instead of 639.
+- **Motion:** pass smoothly through the poses, or move the tool in straight lines; set the acceleration; save a
+  `trajectory_msgs/JointTrajectory` for ROS 2.
+- **Payload** (Dynamics): torque of each motor with a weight at the tool against the limits in the file.
+- **Edit robot:** joint positions, limits and link masses of a copy; save it as a new URDF.
+- **Compare** (Verify): two robots side by side.
+- A new manual (PDF and Word), a tour for the first start, and a check for new versions that runs only when asked.
+- Python API: `open_robot(..., edits=[...])`, `robot.effort_limits()`, `urdf2dt.analysis.payload`,
+  `smooth_trajectory` and `straight_trajectory`.
+
+### Fixed
+
+- The DH table was cut off on the right. It is now shown whole at any number of decimals.
+- Table headings turned α into a capital A.
+
+### Checked by GitHub on every change
+
+- The exported Python and MATLAB scripts run in the Robotics Toolboxes and give the same tool poses.
+- The portable ZIP and the Linux `tar.gz` pass the self-test too, not only the setup files.
+
 ## 1.0.0 (22 December 2026)
 
 The first release of the rebuilt URDF2DT.

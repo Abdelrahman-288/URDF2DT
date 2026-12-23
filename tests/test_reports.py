@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from urdf2dt.version import APP_VERSION
 
 from urdf2dt import open_robot
 from urdf2dt.reports import build_content, current_versions, render_html, render_pdf, save_report
@@ -57,7 +58,7 @@ def test_content_records_inputs_versions_and_results(robot):
                       "Jacobian and manipulability", "Dynamics at this pose", "Validation"]
     html = render_html(content, GENERATED)
     assert "URDF content SHA-256" in html and "Degrees of freedom" in html
-    assert "numpy" in html and "Python" in html and "1.0.0" in html
+    assert "numpy" in html and "Python" in html and APP_VERSION in html
     tool = robot.fk(Q)
     assert f"{tool[0, 3]:.4f}" in html  # tool x, four decimals (the default)
     dh = next(t for s in content.sections for t in s.tables if t.title == "Standard DH table")

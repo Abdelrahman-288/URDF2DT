@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
-import type { FramesResponse, Visual } from "../lib/api";
+import type { FramesResponse, Obstacle, Visual } from "../lib/api";
 import { floorGrid } from "./grid";
 import { appFetch } from "../lib/transport";
 
@@ -18,13 +18,15 @@ export interface Viewport {
   setDrag(mode: "move" | "turn" | null, onDrag: (target: number[][], first: boolean) => void): void;
   /** Draw these links in the warning colour. */
   setWarnings(links: ReadonlySet<string>): void;
+  /** Draw what stands around the robot; the ones in ``hit`` take the warning colour. */
+  setObstacles(obstacles: readonly Obstacle[], hit: ReadonlySet<string>): void;
   /** Frame the robot's bounding box in view (also bound to F in the workspace). */
   fitView(): void;
   resize(): void;
   dispose(): void;
 }
 
-const COLORS = { link: 0x8b949e, warning: 0xf85149, segment: 0xe6edf3 };
+const COLORS = { link: 0x8b949e, warning: 0xf85149, segment: 0xe6edf3, obstacle: 0xd29922 };
 
 function setMatrix(object: THREE.Object3D, rows: number[][]): void {
   object.matrixAutoUpdate = false;
@@ -61,7 +63,8 @@ export function createViewport(container: HTMLElement): Viewport {
   scene.add(robot);
   const frameGroup = new THREE.Group();
   const linkGroup = new THREE.Group();
-  robot.add(floorGrid(), new THREE.AxesHelper(0.2), frameGroup, linkGroup);
+  const obstacleGroup = new THREE.Group();
+  robot.add(floorGrid(), new THREE.AxesHelper(0.2), frameGroup, linkGroup, obstacleGroup);
   const linkObjects = new Map<string, THREE.Group>();
   const linkMatrices = new Map<string, number[][]>();
 
@@ -118,6 +121,23 @@ export function createViewport(container: HTMLElement): Viewport {
   function setWarnings(links: ReadonlySet<string>): void {
     for (const [name, object] of linkObjects) {
       object.traverse((node) => { if (node instanceof THREE.Mesh) node.material = links.has(name) ? warningMaterial : material; });
+    }
+  }
+
+  function setObstacles(obstacles: readonly Obstacle[], hit: ReadonlySet<string>): void {
+    clear(obstacleGroup);
+    for (const o of obstacles) {
+      const [a, b, c] = o.size_m;
+      let shape: THREE.BufferGeometry;
+      if (o.kind === "box") shape = new THREE.BoxGeometry(a, b, c);
+      else if (o.kind === "cylinder") shape = new THREE.CylinderGeometry(a, a, b, 32).rotateX(Math.PI / 2);
+      else shape = new THREE.SphereGeometry(a, 32, 16);
+      const color = hit.has(o.name) ? COLORS.warning : COLORS.obstacle;
+      const body = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.35, roughness: 0.8, depthWrite: false }));
+      body.position.set(...(o.xyz_m as [number, number, number]));
+      body.rotation.copy(new THREE.Euler(...(o.rpy_rad as [number, number, number]), "ZYX"));
+      body.add(new THREE.LineSegments(new THREE.EdgesGeometry(shape, 30), new THREE.LineBasicMaterial({ color })));
+      obstacleGroup.add(body);
     }
   }
 
@@ -250,11 +270,12 @@ export function createViewport(container: HTMLElement): Viewport {
     renderer.setAnimationLoop(null);
     clear(frameGroup);
     clear(linkGroup);
+    clear(obstacleGroup);
     transform.detach();
     transform.dispose();
     controls.dispose();
     renderer.dispose();
   }
 
-  return { setFrames, setVisuals, setDrag, setWarnings, fitView, resize, dispose };
+  return { setFrames, setVisuals, setDrag, setWarnings, setObstacles, fitView, resize, dispose };
 }

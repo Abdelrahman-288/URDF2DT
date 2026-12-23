@@ -2,6 +2,7 @@ import { esc, button, stateBlock } from "../ui/dom";
 import { addRecent, keepExisting, readRecent, RecentItem, writeRecent } from "../lib/recent";
 import { ApiError } from "../lib/api";
 import { IN_APP, pickFile } from "../lib/native";
+import { TOUR_KEY } from "../ui/tour";
 import { errorState, Mount } from "./context";
 
 
@@ -61,6 +62,9 @@ export const mountStart: Mount = (root, ctx) => {
           <h1>URDF2DT</h1>
           <p class="muted">Robot kinematics and dynamics. Everything runs on this computer.</p>
         </header>
+        ${storage.getItem(TOUR_KEY) ? "" : `<section class="card first-time"><div class="grow"><h2>First time here?</h2>
+          <p>A tour of five short steps shows the main screens.</p></div>
+          ${button("Take the tour", 'data-action="tour"', "primary")}${button("No, thanks", 'data-action="no-tour"', "ghost")}</section>`}
         <div class="start-grid">
           <section class="card">
             <h2>Open a robot</h2>
@@ -133,6 +137,10 @@ export const mountStart: Mount = (root, ctx) => {
       // The desktop window answers this prompt with a path from the Open dialog ("" when cancelled).
       const picked = pickFile("urdf");
       if (picked) void open(() => ctx.api.openPath(picked), picked);
+    } else if (target.dataset.action === "tour" || target.dataset.action === "no-tour") {
+      storage.setItem(TOUR_KEY, "seen");
+      root.querySelector(".first-time")?.remove();
+      if (target.dataset.action === "tour") ctx.tour?.();
     } else if (target.dataset.action === "retry") {
       void paint();
     }

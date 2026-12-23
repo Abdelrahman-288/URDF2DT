@@ -106,6 +106,49 @@ jobs:
           QTWEBENGINE_DISABLE_SANDBOX: '1' # the runner has no profile for a source checkout; the .deb brings its own
         run: xvfb-run -a -s '-screen 0 1280x800x24' python -m pytest -q -ra tests/test_window.py
 
+  exports:
+    name: Run the exported scripts in the Robotics Toolboxes
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Write the scripts
+        run: |
+          python -m pip install -e . fastapi xacro mujoco trimesh pycollada
+          python scripts/check_exports.py write exported
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Python toolbox
+        run: |
+          python -m pip install roboticstoolbox-python==1.1.1 'numpy<2' 'scipy<1.13'
+          python scripts/check_exports.py python exported
+      - uses: matlab-actions/setup-matlab@aa8bbc7b76daa63c5d456d1430cbd6cb5b626ab4 # v2.7.0
+        if: ${{ !cancelled() }}
+      - name: Get the MATLAB toolbox
+        if: ${{ !cancelled() }}
+        run: |
+          get() { git init -q "$HOME/rvc/$1" && git -C "$HOME/rvc/$1" fetch -q --depth 1 "https://github.com/petercorke/$1" "$2" && git -C "$HOME/rvc/$1" checkout -q FETCH_HEAD; }
+          get robotics-toolbox-matlab 06fddf5228cbfa1132fa63b8e336b43c5ed04899
+          get spatialmath-matlab 6eeff4a79f14286705560b84f1fe72e0b7e0e7f7
+          get toolbox-common-matlab 6678f1a23e9b4f5abe98c23768de2b0e278a9362
+      - name: MATLAB toolbox
+        if: ${{ !cancelled() }}
+        uses: matlab-actions/run-command@37b454c384483087929a3d652be474ba585a9659 # v2
+        with:
+          command: >-
+            r = fullfile(getenv('HOME'), 'rvc');
+            addpath(fullfile(r, 'toolbox-common-matlab'), fullfile(r, 'spatialmath-matlab'), fullfile(r, 'robotics-toolbox-matlab'));
+            cd exported; check_exports
+
   pinocchio:
     name: Compare every robot with Pinocchio
     runs-on: ubuntu-latest

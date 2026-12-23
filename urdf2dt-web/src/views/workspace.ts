@@ -5,6 +5,7 @@ import { loadPoses, savePoses } from "../lib/pose";
 import { createRobotView, RobotView } from "../viewport/robotview";
 import { errorState, linkCountLine, Mount, needRobot, reopen } from "./context";
 import { homePose } from "../state/session";
+import { mountSurroundings } from "./surroundings";
 
 const MM = (m: number) => `${(m * 1000).toFixed(m < 0.01 ? 1 : 0)} mm`;
 
@@ -17,7 +18,7 @@ export function checkList(r: CheckResponse): string {
     ...(r.contacts.length > 8 ? [`and ${r.contacts.length - 8} more contacts`] : []),
   ];
   const shapes = r.links_with_shape === 0 ? "This file has no shapes, so collisions cannot be checked."
-    : `Collisions use the convex hull of each part.${r.always_touching.length ? ` Not compared, because they touch at rest: ${esc(r.always_touching.map((p) => p.join(" and ")).join("; "))}.` : ""}`;
+    : `${r.exact === false ? "Preparing the exact shapes; until then a warning can come early." : "Each part is checked as a few convex pieces, so a warning can come slightly early."}${r.always_touching.length ? ` Not compared, because they touch at rest: ${esc(r.always_touching.map((p) => p.join(" and ")).join("; "))}.` : ""}`;
   return `${lines.length ? `<ul class="checks">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : `<p class="all-clear">No warnings.</p>`}<p class="muted small">${shapes}</p>`;
 }
 
@@ -47,7 +48,7 @@ export const mountWorkspace: Mount = (root, ctx) => {
         <h2>Chain</h2>
         <p class="link-count" data-role="links">${linkCountLine(robot)}</p>
         <p class="muted small">${esc(robot.base_link)} → ${esc(robot.tip_link)}</p>
-        ${(robot.tip_choices?.length ?? 0) > 1 && robot.source_path ? `<label class="tip-pick small">Tip link
+        ${(robot.tip_choices?.length ?? 0) > 1 ? `<label class="tip-pick small">Tip link
           <select class="mono" data-role="tip">${robot.tip_choices!.map((t) =>
             `<option value="${esc(t)}" ${t === robot.tip_link ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
         </label>` : ""}
@@ -55,7 +56,8 @@ export const mountWorkspace: Mount = (root, ctx) => {
         <div data-role="warnings"></div>
         <h2>Checks at this pose</h2>
         <div data-role="checks" aria-live="polite"></div>
-        <label class="check small"><input type="checkbox" data-role="floor" /> Floor at the base (z = 0)</label>
+        <h2>Around the robot</h2>
+        <div data-role="surroundings"></div>
       </aside>
       <section class="viewport-wrap" aria-label="3D viewport">
         <div class="viewport" data-role="viewport"></div>
@@ -228,7 +230,10 @@ export const mountWorkspace: Mount = (root, ctx) => {
   let checkTimer: number | undefined;
   let checkCount = 0;
   const checks = root.querySelector<HTMLElement>('[data-role="checks"]')!;
-  const floorBox = root.querySelector<HTMLInputElement>('[data-role="floor"]')!;
+  const around = mountSurroundings(root.querySelector<HTMLElement>('[data-role="surroundings"]')!, robot, (now) => {
+    view?.viewport.setObstacles(now.obstacles, new Set());
+    scheduleCheck();
+  });
   function scheduleCheck(): void {
     window.clearTimeout(checkTimer);
     checkTimer = window.setTimeout(() => void runCheck(), 150);
@@ -236,15 +241,17 @@ export const mountWorkspace: Mount = (root, ctx) => {
   async function runCheck(): Promise<void> {
     const id = ++checkCount;
     try {
-      const result = await ctx.api.check(robot!.id, q(), floorBox.checked ? 0 : null);
+      const result = await ctx.api.check(robot!.id, q(), around().floor ? 0 : null, around().obstacles);
       if (disposed || id !== checkCount) return;
       checks.innerHTML = checkList(result);
-      view?.viewport.setWarnings(new Set(result.contacts.filter((c) => c.touching).flatMap((c) => [c.a, c.b])));
+      const touching = new Set(result.contacts.filter((c) => c.touching).flatMap((c) => [c.a, c.b]));
+      view?.viewport.setWarnings(touching);
+      view?.viewport.setObstacles(around().obstacles, touching);
+      if (result.exact === false) checkTimer = window.setTimeout(() => void runCheck(), 1000);
     } catch (error) {
       if (!disposed && id === checkCount) checks.innerHTML = `<p class="notice">${esc(error instanceof Error ? error.message : "The checks failed.")}</p>`;
     }
   }
-  floorBox.addEventListener("change", scheduleCheck);
 
   root.addEventListener("click", (event) => {
     const action = (event.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;

@@ -22,6 +22,8 @@ def test_browse_drag_solve_and_save_in_the_real_window(tmp_path):
     assert lines, "\n".join(t for t in (done.stdout + done.stderr).splitlines() if "texture" not in t and "pixmap" not in t)[-3000:]
     seen = json.loads(lines[0][5:])
     assert seen["tip"] == "end_effector_frame"  # Browse opened the file the dialog returned, at the arm's end
+    assert seen["dh_whole"] == [True, True]  # at 4 and at 12 decimals nothing is cut off
+    assert seen["obstacle"]
     assert seen["dragged"][0] != seen["dragged"][1] and seen["undone"] == seen["dragged"][0]
     assert seen["note"] == "Check joint 4" and " s" in seen["motion"] and seen["checks"]
     assert "solution" in seen["ik"]

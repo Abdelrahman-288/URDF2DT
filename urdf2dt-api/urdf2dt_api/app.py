@@ -8,10 +8,14 @@ from __future__ import annotations
 
 import base64
 import itertools
+import json
 import math
 import os
 import re
 import sqlite3
+import ssl
+import urllib.request
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -49,6 +53,25 @@ MAX_WORKSPACE_SAMPLES = 100_000
 MAX_WORKSPACE_POINTS = 20_000
 
 
+LATEST = "https://api.github.com/repos/Abdelrahman-288/URDF2DT/releases/latest"
+DOWNLOADS = "https://github.com/Abdelrahman-288/URDF2DT/releases/latest"
+
+
+def _certificates() -> ssl.SSLContext:
+    """The system's certificates and certifi's: a packaged Python on macOS or another Linux may find none of its own."""
+    context = ssl.create_default_context()
+    try:
+        import certifi
+    except ImportError:
+        return context
+    context.load_verify_locations(certifi.where())
+    return context
+
+
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
 class ApiError(Exception):
     def __init__(self, status: int, code: str, message: str):
         super().__init__(message)
@@ -75,6 +98,7 @@ class EditBody(_Body):
 
 class OpenRequest(_Body):
     sample: str | None = None
+    robot_id: str | None = None  # an open robot, to open again with other options
     path: str | None = None
     base: str | None = None
     tip: str | None = None
@@ -250,6 +274,18 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
     def health() -> dict[str, Any]:
         return {"status": "ok", "version": VERSION, "open_robots": len(robots)}
 
+    @app.post("/api/update/check")
+    def update() -> dict[str, Any]:
+        """The only request that leaves this computer; the screens send it when the person asks or has turned it on."""
+        ask = urllib.request.Request(LATEST, headers={"User-Agent": "URDF2DT", "Accept": "application/vnd.github+json"})
+        try:
+            with urllib.request.urlopen(ask, timeout=8, context=_certificates()) as reply:  # noqa: S310  (a fixed https address)
+                latest = str(json.load(reply)["tag_name"]).removeprefix("v")
+            newer = _version(latest) > _version(VERSION)
+        except (OSError, ValueError, KeyError) as exc:
+            raise ApiError(503, "offline", "GitHub could not be reached, so the newest version is not known.") from exc
+        return {"current": VERSION, "latest": latest, "newer": newer, "url": DOWNLOADS}
+
     @app.get("/api/samples")
     def samples() -> dict[str, Any]:
         items = [{"id": key, "name": value["name"], "path": value["path"]} for key, value in SAMPLES.items()]
@@ -257,8 +293,13 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
 
     @app.post("/api/robots")
     def open_one(body: OpenRequest) -> dict[str, Any]:
-        if (body.sample is None) == (body.path is None):
-            raise ApiError(422, "invalid_input", "Give exactly one of sample or path.")
+        if [body.sample, body.path, body.robot_id].count(None) != 2:
+            raise ApiError(422, "invalid_input", "Give exactly one of sample, path or robot_id.")
+        if body.robot_id is not None:
+            before = robot_of(body.robot_id)
+            again = _open(before.tree.source, body)
+            made = tuple(w for w in before.warnings if w.code in ("repaired", "edited"))  # already in the text it is opened from
+            return register(replace(again, warnings=made + again.warnings))
         if body.sample is not None:
             if body.sample not in SAMPLES:
                 raise ApiError(404, "unknown_sample", f"No sample '{body.sample}'.")

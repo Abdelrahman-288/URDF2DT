@@ -1,7 +1,9 @@
-import type { MotionResponse } from "../lib/api";
+import type { MotionRequest, MotionResponse } from "../lib/api";
 import { csv, download } from "../lib/download";
 import { formatAngle, formatNumber } from "../lib/format";
 import { loadPoses, savePoses } from "../lib/pose";
+import { rosTrajectory } from "../lib/ros2";
+import { loadSurroundings } from "../lib/surroundings";
 import { jointCharts } from "../ui/chart";
 import { button, esc, stateBlock } from "../ui/dom";
 import { errorState, Mount, needRobot } from "./context";
@@ -15,10 +17,11 @@ export const mountMotion: Mount = (root, ctx) => {
     return;
   }
   let poses = loadPoses(window.localStorage, robot);
+  const around = loadSurroundings(window.localStorage, robot);
   let result: MotionResponse | null = null;
   root.innerHTML = `
     <div class="page wide">
-      <header class="page-head"><h1>Motion</h1><p class="muted">The robot moves from pose to pose and stops at each one.</p></header>
+      <header class="page-head"><h1>Motion</h1><p class="muted">The robot moves through the saved poses, one after another.</p></header>
       <div class="player-grid">
         ${PLAYER}
         <aside class="panel">
@@ -26,9 +29,15 @@ export const mountMotion: Mount = (root, ctx) => {
           <div data-role="poses"></div>
           <div class="pose-actions">${button("Add current pose", 'data-action="add"')}</div>
           <form class="stack" data-form="motion">
+            <label>Path <select name="path">
+              <option value="stop">Stop at each pose</option>
+              <option value="smooth">Pass smoothly through the poses</option>
+              <option value="line">Move the tool in straight lines</option></select></label>
             <label>Speed, share of each joint's limit <input type="range" class="slider" name="speed" min="5" max="100" value="50" /></label>
-            <label class="check"><input type="checkbox" name="floor" /> Floor at the base (z = 0)</label>
+            <div class="row"><label class="grow">Acceleration (rad/s²)<input class="mono" type="number" name="turn" min="0.01" max="1000" step="any" value="3" /></label>
+              ${robot.joint_types.includes("prismatic") ? `<label class="grow">Sliding (m/s²)<input class="mono" type="number" name="slide" min="0.01" max="1000" step="any" value="1" /></label>` : ""}</div>
             <label class="check"><input type="checkbox" name="avoid" /> Find a way round collisions</label>
+            <p class="muted small" data-role="around"></p>
             ${button("Compute motion", 'type="submit"', "primary")}
           </form>
           <div data-role="summary" aria-live="polite"></div>
@@ -58,12 +67,15 @@ export const mountMotion: Mount = (root, ctx) => {
       ctx.notify("Save at least two poses first.", "error");
       return;
     }
-    const checked = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).checked;
-    summary.innerHTML = stateBlock({ kind: "loading", title: checked("avoid") ? "Looking for a way round" : "Computing the motion" });
+    const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.value;
+    const avoid = (form.elements.namedItem("avoid") as HTMLInputElement).checked;
+    const turn = Number(value("turn"));
+    const slide = Number(value("slide") ?? 1);
+    summary.innerHTML = stateBlock({ kind: "loading", title: avoid ? "Looking for a way round" : "Computing the motion" });
     try {
       const m = await ctx.api.motion(robot!.id, {
-        poses: poses.map((p) => p.q), speed: Number((form.elements.namedItem("speed") as HTMLInputElement).value) / 100,
-        floor_m: checked("floor") ? 0 : null, avoid: checked("avoid"),
+        poses: poses.map((p) => p.q), speed: Number(value("speed")) / 100, path: value("path") as MotionRequest["path"],
+        floor_m: around.floor ? 0 : null, obstacles: around.obstacles, avoid, turn_acceleration: turn, slide_acceleration: slide,
       });
       if (!root.isConnected) return;
       result = m;
@@ -78,11 +90,12 @@ export const mountMotion: Mount = (root, ctx) => {
         jointCharts(c, "Motor torque", ["N m", "N"], m.t, names, types, m.tau),
       ]);
       summary.innerHTML = `
-        <p><strong>${formatNumber(m.duration_s, 2)} s</strong>${m.waypoints.length > poses.length ? `, with ${m.waypoints.length - poses.length} extra stops to go round` : ""}.</p>
+        <p><strong>${formatNumber(m.duration_s, 2)} s</strong>${m.waypoints.length > poses.length ? `, with ${m.waypoints.length - poses.length} extra ${value("path") === "smooth" ? "poses" : "stops"} to go round` : ""}.</p>
+        ${m.note ? `<p class="notice">${esc(m.note)}</p>` : ""}
         ${m.collisions.length ? `<ul class="checks">${m.collisions.map((k) => `<li><b>${esc(k.a)}</b> touches <b>${esc(k.b)}</b> from ${formatNumber(k.from_s, 2)} s</li>`).join("")}</ul>` : `<p class="all-clear">No collision found on the way.</p>`}
-        ${m.assumed_speed.length ? `<p class="muted small">The file gives no speed limit for ${esc(m.assumed_speed.join(", "))}: 1 rad/s or 0.25 m/s is assumed. Acceleration is always assumed (3 rad/s², 1 m/s²).</p>` : `<p class="muted small">Speed limits come from the file; acceleration is assumed (3 rad/s², 1 m/s²).</p>`}
+        ${m.assumed_speed.length ? `<p class="muted small">The file gives no speed limit for ${esc(m.assumed_speed.join(", "))}: 1 rad/s or 0.25 m/s is assumed.</p>` : `<p class="muted small">Speed limits come from the file; the acceleration is the one set above, times the speed share.</p>`}
         ${robot!.inertia_issues.length ? `<p class="muted small">Torque leaves out what the file gives no mass for; see Dynamics.</p>` : ""}
-        ${button("Save as CSV", 'data-action="csv"')}`;
+        <div class="pose-actions">${button("Save as CSV", 'data-action="csv"')}${button("Save for ROS 2", 'data-action="ros2" title="A trajectory_msgs/JointTrajectory message in YAML. Try it in simulation first."')}</div>`;
     } catch (error) {
       summary.innerHTML = errorState(error);
     }
@@ -97,6 +110,10 @@ export const mountMotion: Mount = (root, ctx) => {
     if (el.dataset.up) {
       const i = Number(el.dataset.up);
       poses = poses.map((p, k) => (k === i - 1 ? poses[i] : k === i ? poses[i - 1] : p));
+    }
+    if (el.dataset.action === "ros2" && result) {
+      download(`${robot.name}-trajectory.yaml`, rosTrajectory(robot.joint_names, result), "application/yaml");
+      return;
     }
     if (el.dataset.action === "csv" && result) {
       const names = robot.joint_names;
@@ -115,6 +132,16 @@ export const mountMotion: Mount = (root, ctx) => {
     event.preventDefault();
     void compute(event.target as HTMLFormElement);
   });
+  // A straight line cannot go round anything, so the two choices exclude each other.
+  root.querySelector('[name="path"]')!.addEventListener("change", (event) => {
+    const box = root.querySelector<HTMLInputElement>('[name="avoid"]')!;
+    box.disabled = (event.target as HTMLSelectElement).value === "line";
+    if (box.disabled) box.checked = false;
+  });
+  const things = [...(around.floor ? ["the floor"] : []), ...around.obstacles.map((o) => o.name)];
+  root.querySelector('[data-role="around"]')!.textContent = things.length
+    ? `Around the robot: ${things.join(", ")}. Change this in the Workspace.` : "Nothing is around the robot. Add a table, walls or boxes in the Workspace.";
+  player.setObstacles(around.obstacles);
   paintPoses();
   return () => player.dispose();
 };

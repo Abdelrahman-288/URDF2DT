@@ -108,6 +108,12 @@ jobs:
           Start-Process "$env:LOCALAPPDATA\Programs\URDF2DT\unins000.exe" -ArgumentList '/VERYSILENT' -Wait
           Start-Sleep 3
           if (Test-Path $app) { throw "the uninstaller left the app behind" }
+          Expand-Archive (Get-ChildItem *-portable.zip).FullName "$PWD\portable"  # the version without installing
+          $app = (Get-ChildItem portable -Recurse -Filter URDF2DT.exe).FullName
+          $test = Start-Process $app -ArgumentList '--self-test',"$PWD\portable-test.json" -PassThru
+          if (-not $test.WaitForExit(180000)) { $test.Kill(); "timed out" }
+          Get-Content portable-test.json -ErrorAction SilentlyContinue
+          if ($test.ExitCode -ne 0) { throw "the self-test of the portable version failed" }
       - name: macOS
         if: runner.os == 'macOS'
         run: |
@@ -127,6 +133,11 @@ jobs:
           cat self-test.json || true
           sudo apt-get remove -y urdf2dt
           test ! -e /opt/urdf2dt/URDF2DT
+          mkdir portable && tar -xzf URDF2DT-linux-x64.tar.gz -C portable  # the version without installing
+          # Extracted by hand it has no AppArmor profile, which Ubuntu 24.04 wants for the browser part's sandbox.
+          QTWEBENGINE_DISABLE_SANDBOX=1 timeout 180 xvfb-run -a -s '-screen 0 1280x800x24' \
+            "$(find portable -name URDF2DT -type f)" --self-test "$PWD/portable-test.json" || code=$?
+          cat portable-test.json || true
           exit ${code:-0}
 
   publish:
