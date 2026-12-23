@@ -317,6 +317,7 @@ def _python_script(robot: Robot) -> tuple[str, str]:
     links = _links(robot, "    PrismaticDH(theta={theta}, a={a}, alpha={alpha}, offset={d}),",
                    "    RevoluteDH(d={d}, a={a}, alpha={alpha}, offset={theta}),")
     return "_dh.py", ("# Standard DH model from URDF2DT, for the Robotics Toolbox for Python. Metres and radians.\n"
+                      "# Tested with: pip install roboticstoolbox-python==1.1.1 spatialgeometry==1.1.0 \"numpy<2\" \"scipy<1.13\"\n"
                       "from roboticstoolbox import DHRobot, PrismaticDH, RevoluteDH\nfrom spatialmath import SE3\n\n"
                       f"{_toolboxes(robot)[1]}\nrobot = DHRobot([\n{links}\n], name=\"{_name(robot)}\", base=base, tool=tool)\n")
 

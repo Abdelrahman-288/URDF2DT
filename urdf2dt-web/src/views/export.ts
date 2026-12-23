@@ -21,7 +21,7 @@ export const mountExport: Mount = (root, ctx) => {
     <div class="page narrow">
       <header class="page-head"><h1>Export</h1><p class="muted">Use <span class="mono">${esc(robot.name)}</span> in other tools. All values are in metres, radians and kilograms.</p></header>
       ${FORMATS.map(([kind, title, body]) => `<section class="card row"><div class="grow"><h2>${title}</h2><p class="muted">${body}</p></div>${button("Save…", `data-export="${kind}" aria-label="Save ${title}"`)}</section>`).join("")}
-      <p class="muted small">The MuJoCo file is tested in MuJoCo. The two scripts have not been run in their toolboxes yet: check the first pose before relying on them.</p>
+      <p class="muted small">The MuJoCo file is tested in MuJoCo, and the two scripts in their toolboxes, with three robots: a UR5, a Panda and a SCARA.</p>
     </div>`;
   root.addEventListener("click", (event) => {
     const kind = (event.target as HTMLElement).closest<HTMLElement>("[data-export]")?.dataset.export;

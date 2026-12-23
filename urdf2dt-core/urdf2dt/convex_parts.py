@@ -67,7 +67,7 @@ def _split(triangles: np.ndarray, max_parts: int) -> list[_Part]:
 
 def _part(solid: np.ndarray, surface: np.ndarray, low: tuple[float, ...], high: tuple[float, ...]) -> _Part:
     """The hull of the surface and of the solid's inside: where three cuts meet there is no surface point."""
-    points = surface.reshape(-1, 3)
+    points: np.ndarray = surface.reshape(-1, 3)
     ends = [[v for v in pair if np.isfinite(v)] for pair in zip(low, high)]
     if all(ends):
         meet = np.array([[x, y, z] for x in ends[0] for y in ends[1] for z in ends[2]])
