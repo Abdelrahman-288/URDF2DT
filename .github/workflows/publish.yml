@@ -1,0 +1,64 @@
+# Publishes the setup files of a "Setup files" run whose install test passed, system by system. Run it again to add
+# a system that came later: GitHub sometimes has no free Mac for hours.
+name: Publish tested files
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, such as v1.1.0
+        required: true
+      run:
+        description: Id of the "Setup files" run of that tag
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Publish what passed
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .head_sha)" = "$(git rev-parse "$TAG^{commit}")"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?filter=all&per_page=100" --jq '.jobs[]' | jq -s . > jobs.json
+          mkdir files
+          if gh release view "$TAG" --json assets --jq '.assets[].name' > released; then
+            gh release download "$TAG" -p SHA256SUMS -D files
+          fi
+          for system in windows-x64 linux-x64 macos-arm64; do
+            if grep -q "$system" released; then echo "$system: already published"; continue; fi
+            # Every install test of the system passed in one and the same attempt.
+            if ! jq -e --arg name "Install and test $system" 'map(select(.name == $name)) | group_by(.run_attempt)
+                | any(length > 0 and all(.[]; .conclusion == "success"))' jobs.json > /dev/null; then
+              echo "::warning::$system: not tested, so not published"; continue
+            fi
+            gh run download "$RUN" -n "setup-$system" -D "new/$system"
+            (cd "new/$system" && sha256sum -- *) >> files/SHA256SUMS
+            mv "new/$system"/* files/
+          done
+          cat files/SHA256SUMS
+          cp "docs/releases/$TAG.md" notes.md
+          if ! grep -q macos files/SHA256SUMS; then
+            old=https://github.com/$GITHUB_REPOSITORY/releases/download/v1.0.0/URDF2DT-macos-arm64.dmg
+            sed -i "s#\`URDF2DT-macos-arm64.dmg\`#Coming later. Until then: [version 1.0.0]($old)#" notes.md
+          fi
+          if [ -s released ]; then
+            gh release upload "$TAG" files/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" files/* --verify-tag --latest --title "URDF2DT ${TAG#v}" --notes-file notes.md
+          fi
